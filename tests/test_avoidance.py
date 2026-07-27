@@ -7,8 +7,9 @@ change the algorithm even where no recorded data covers it.
 import numpy as np
 import pytest
 
-from i3dvo import (ELLIPSE, Params, classify_conic, cone, escape_velocity,
-                   is_collision_imminent, optimal_plane, plane_normal)
+from i3dvo import (ELLIPSE, Params, buffer_velocity, classify_conic, cone,
+                   escape_velocity, is_collision_imminent, optimal_plane,
+                   plane_normal)
 from i3dvo.geometry import cpm, elevation_azimuth
 from i3dvo.avoidance import _heuristic
 
@@ -130,13 +131,24 @@ def test_escape_preserves_speed_when_gain_is_one():
 
 
 def test_escape_velocity_leaves_the_velocity_obstacle():
-    """The whole point: after the maneuver the collision is no longer imminent."""
+    """The whole point: after the maneuver the collision is no longer imminent.
+
+    Checked against the **buffered** intruder velocity, which is what the law
+    actually solves against. Testing against the raw velocity would be weaker:
+    buffering inflates the obstacle, so clearing the inflated cone implies
+    clearing the raw one but not the reverse -- the test would pass even where
+    the algorithm failed to clear the cone it was solving.
+    """
     p = Params(d_sens=50.0)
     sol = escape_velocity(HEAD_ON["x_own"], HEAD_ON["v_own"], HEAD_ON["x_int"],
                           HEAD_ON["v_int"], p)
+    assert sol.engaged
+
     c = cone(HEAD_ON["x_own"], HEAD_ON["x_int"], p)
+    v_buffered, _, _ = buffer_velocity(c, HEAD_ON["v_int"], p)
+
     assert not is_collision_imminent(HEAD_ON["x_own"], HEAD_ON["x_int"],
-                                     sol.v_target, HEAD_ON["v_int"],
+                                     sol.v_target, v_buffered,
                                      c.alpha_vo, c.d_oi, p.d_sens)
 
 

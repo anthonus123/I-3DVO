@@ -61,17 +61,18 @@ python3 -m pytest tests/ -q
 
 The regression tests replay the August 2021 flight logs and require the port to
 reproduce the recorded turn angles and the 400-point velocity-obstacle curve
-**exactly** (1e-9). 18 of the 34 recorded runs reproduce bit-for-bit; the rest
-are the runs the campaign itself annotated "no trigger", "did not engage" or
-"weird". The logs live outside this repo — point `I3DVO_FLIGHT_LOGS` at them, or
-the tests skip.
+**exactly** (1e-9). 47 of 66 recorded runs reproduce bit-for-bit — 18 real
+flights plus 29 Gazebo SITL runs; the rest are the runs the campaign itself
+annotated "no trigger", "did not engage" or "weird". The logs live outside this
+repo — point `I3DVO_FLIGHT_LOGS` at them (os.pathsep-separated), or the tests
+skip.
 
 `tests/make_manifest.py` regenerates the manifest of reproducible runs.
 
 ## Status
 
 Ported: the core avoidance law (`i3dvo/`), the MAVSDK flight layer (`flight/`)
-and the RL problem (`rl/`) — 85 tests. The Chapter 2 Monte-Carlo simulation is
+and the RL problem (`rl/`) — 151 tests. The Chapter 2 Monte-Carlo simulation is
 queued — see `SPIKE_LOG.md`. Working rules, the thesis
 ground-truth facts, and the catalogue of divergences between the flown code and
 the thesis text are in `CLAUDE.md`.

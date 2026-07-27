@@ -98,6 +98,24 @@ def test_manifest_matches_available_logs(logs):
 
 
 def test_reproducible_count_is_not_regressing(logs):
-    """18 of 34 recorded runs reproduce exactly. The rest are the runs the
-    campaign itself annotated 'no trigger' / 'did not engage' / 'weird'."""
-    assert len(REPRODUCIBLE) == 18
+    """47 of 66 recorded runs reproduce exactly: 18 real flights (Aug 17) and
+    29 Gazebo SITL runs. The rest are the runs the campaign itself annotated
+    'no trigger' / 'did not engage' / 'weird'."""
+    assert len(REPRODUCIBLE) == 47
+
+
+def test_buffer_rate_splits_flights_from_simulations(logs):
+    """The w=1 vs w=2 discrepancy is not random -- it tracks the calendar.
+
+    Every Gazebo run (Aug 31 - Sep 3, after the campaign) reproduces at w=2,
+    matching the archived source. Most Aug 17 flights need w=1. Together with
+    the git history -- the flight script was edited 2021-08-18, the day after
+    the last flight -- this says the buffer constant was changed post-campaign
+    and the surviving source is not what flew.
+    """
+    sim = {e["buffer_rate"] for e in REPRODUCIBLE if e["day"] == "IRIS"}
+    assert sim == {2.0}
+
+    flight = [e["buffer_rate"] for e in REPRODUCIBLE if e["day"] != "IRIS"]
+    assert flight.count(1.0) == 13
+    assert flight.count(2.0) == 5

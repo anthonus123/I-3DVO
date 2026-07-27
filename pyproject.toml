@@ -20,4 +20,7 @@ packages = ["i3dvo", "flight", "rl"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-filterwarnings = ["ignore::RuntimeWarning"]
+# No global RuntimeWarning filter: numpy's "invalid value in sqrt" and
+# "divide by zero" are exactly the signals that surfaced D12 and D14. Tests that
+# deliberately feed degenerate geometry silence them locally with np.seterr.
+filterwarnings = ["error::RuntimeWarning"]

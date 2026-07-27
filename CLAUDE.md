@@ -187,6 +187,7 @@ numbers.
 | D10 | The speed-up gain loop had **no iteration cap**. The port adds `Params.max_gain` (default 50). |
 | D11 | `VelocityAviary._computeDone` has a fifth termination criterion (`>40 m` from goal, "outside the domain") absent from §4.2.5's list of four. |
 | D12 | `optimal_plane` divides by `sin(theta)`, so a **perfectly level encounter is singular** — numpy silently returns `±pi/2`, collapsing the "optimal" plane to a fixed vertical plane regardless of azimuth. Level encounters are the common urban case. Not mentioned in the thesis. |
+| D14 | **Fixed, not reproduced.** The speed-up loop can leave a turn angle `NaN`: if the discriminant is negative for only *one* bounding line, that line's `sqrt` yields `NaN`, and the loop's own guard cannot catch it because every comparison against `NaN` is False. The original returned an **all-`NaN` velocity with `engaged=True`** — and the flight layer would have commanded it. Reachable in the hyperbolic (short-sensing) branch, ~1 in 4000 random short-range encounters. The port degrades safely: `engaged=False`, hold the previous target, `Solution.degenerate=True`. |
 | D13 | §4.2.3 states Eq (4.4) as a **0.01 m/s** gate on `‖v_targ − v_curr‖` before the agent may act again. The code that trained both agents gated on the **angle** between current and target velocity, converted to **degrees**, at the same numeric 0.01 — a ~175× tighter and dimensionally different condition. The m/s form is present but commented out. This is the gate behind the "effective turn is 1.15° not 3°" note, so it bears directly on the agent's agility. |
 
 ## Reproducing the flight logs: the buffer constant
@@ -201,8 +202,9 @@ data" or "weird".
 script.** Every archived version of `main_virtual_intruder{,2}.py` and `main.py`
 sets `self.w = 2`, `self.delta_t = 0.1`. Reproduction requires:
 
-- `w = 1` for **13** runs,
-- `w = 2` for **5** runs.
+- `w = 1` for **13** of the Aug 17 flights,
+- `w = 2` for **5** of them,
+- `w = 2` for **all 29** reproducible Gazebo SITL runs.
 
 This was established by least-squares inverting the ellipse formula for the
 intruder velocity that produced a logged curve (residual 3e-15) and recovering
@@ -212,15 +214,23 @@ confirms: commit `4b6f145`, 2021-08-18, changed a `1.3*` turn gain and the
 velocity tolerance 0.04 -> 0.25, one day after the Aug 17 flights). Treat the
 archived scripts as *near*, not identical, to what flew.
 
-Consequence for any revision: `Params.buffer_rate` is a real free parameter that
-changes the answer, is undocumented in the thesis, and was evidently changed
-mid-campaign. `tests/golden_manifest.json` records which rate each run needs.
+The split tracks the calendar, which is the likeliest reading: the flights were
+17 Aug, the script was edited 18 Aug (`4b6f145`), and the Gazebo runs are dated
+31 Aug - 3 Sep and match the edited source. So `w` was very probably changed from
+1 to 2 immediately after the campaign, and **the thesis's flight results were
+produced with a buffer constant that no longer exists in any file.**
 
-**Untested by golden data:** all 18 reproducible runs cut an **ellipse**. The
+Consequence for any revision: `Params.buffer_rate` is a real free parameter that
+changes the answer and is undocumented in the thesis.
+`tests/golden_manifest.json` records which rate each run needs.
+
+**Untested by recorded data:** all 47 reproducible runs cut an **ellipse**. The
 HYPERBOLA and PLANE branches — the entire short-sensing contribution, which is
-the thesis's headline result — have **no recorded coverage**. Chapter 2's Monte
-Carlo is the only thing that can exercise them, which raises the priority of the
-`sim/` port.
+the thesis's headline result — have **no golden coverage at all**. They are
+covered instead by constructed short-range geometry in
+`tests/test_short_sensing.py`, which asserts they terminate and stay finite;
+that is what found D14. Numerical agreement with the thesis for those branches
+still depends on the `sim/` port (Table 2.2).
 
 ## Code style
 

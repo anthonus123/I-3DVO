@@ -18,8 +18,13 @@ import os
 
 import numpy as np
 
-DEFAULT_ROOT = ("/home/anthony/Documents/GitRepos/TonySimulinkCode/"
-                "Linux_Testing/Flight Test Results")
+_ARCHIVE = "/home/anthony/Documents/GitRepos/TonySimulinkCode/Linux_Testing"
+
+# Two sources in the same format: the real flights, and the Gazebo SITL runs
+# that preceded and followed them (Section 3.2). Separate with os.pathsep to
+# override.
+DEFAULT_ROOTS = (f"{_ARCHIVE}/Flight Test Results",
+                 f"{_ARCHIVE}/Simulation results")
 
 # Column layout of the InitPos matrix (21 columns).
 T = 0
@@ -33,8 +38,9 @@ RPZ = 17
 V_TARGET = slice(18, 21)
 
 
-def logs_root():
-    return os.environ.get("I3DVO_FLIGHT_LOGS", DEFAULT_ROOT)
+def logs_roots():
+    override = os.environ.get("I3DVO_FLIGHT_LOGS")
+    return tuple(override.split(os.pathsep)) if override else DEFAULT_ROOTS
 
 
 class FlightLog:
@@ -70,9 +76,15 @@ def _read(path):
     return data if data.size else None
 
 
-def discover(root=None):
-    """Yield every run that has both a state trace and a golden Results file."""
-    root = root or logs_root()
+def discover(roots=None):
+    """Every run across all roots that has a state trace and a golden Results."""
+    found = []
+    for root in (roots or logs_roots()):
+        found.extend(_discover_one(root))
+    return found
+
+
+def _discover_one(root):
     if not os.path.isdir(root):
         return []
 

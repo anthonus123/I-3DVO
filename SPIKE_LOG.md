@@ -8,7 +8,7 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
 
 ## Status
 
-- **Repo holds `i3dvo/` + `flight/` + `rl/`**, `pyproject.toml`, 85 passing tests, the
+- **Repo holds `i3dvo/` + `flight/` + `rl/`**, `pyproject.toml`, 151 passing tests, the
   thesis PDF, `CLAUDE.md` and this log. Stage 4 (`sim/`, the Chapter 2 Monte Carlo) is the
   only one not started.
 - **Subject:** Anthony Maalouly, *Geometric and Learning-based Collision Avoidance for
@@ -30,13 +30,14 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   `main_virtual_intruder2.py`, and again inside `VelocityAviary.py:661+`). It is now written
   once in `i3dvo/` (`geometry.py`, `velocity_obstacle.py`, `avoidance.py`) with no I/O, no
   asyncio and no simulator dependency, so all three consumers can call it.
-- **The port is validated bit-exactly against real flight data**, not eyeballed: 18 of the
-  34 recorded August-2021 runs reproduce the logged `[turn_upper, turn_lower, phi]` **and**
-  all 400 velocity-obstacle curve samples to 1e-9. The 16 that don't are exactly the runs
-  the campaign annotated "no trigger" / "did not engage" / "no data" / "weird".
-  `tests/golden_manifest.json` records the mapping.
-- **Thirteen divergences between the flown code and the thesis text are catalogued** in
-  `CLAUDE.md` (D1-D13) and tagged in the source. The port reproduces *what flew*.
+- **The port is validated bit-exactly against recorded data**, not eyeballed: **47 of 66**
+  runs — 18 real Aug-2021 flights and 29 Gazebo SITL runs — reproduce the logged
+  `[turn_upper, turn_lower, phi]` **and** all 400 velocity-obstacle curve samples to 1e-9.
+  The 19 that don't are exactly the runs the campaign annotated "no trigger" / "did not
+  engage" / "no data" / "weird". `tests/golden_manifest.json` records the mapping.
+- **Fourteen divergences between the flown code and the thesis text are catalogued** in
+  `CLAUDE.md` (D1-D14) and tagged in the source. The port reproduces *what flew* — with one
+  deliberate exception, **D14, a NaN-command bug that is fixed rather than reproduced**.
 - Python env: system `python3` 3.10.12 with `--user` numpy 2.2.6 + pytest 9.1.1.
   `python3 -m venv` does **not** work on this box (`python3-venv` is not installed).
 - **STAGE 2 DONE — `flight/`, 63 tests green.** The 865-line `main_virtual_intruder2.py`
@@ -56,17 +57,20 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
 
 1. **Stage 4 — `sim/`, the only stage left:** port the Chapter 2 Matlab Monte Carlo.
    **Priority raised:** all 18
-   golden runs cut an *ellipse*, so the HYPERBOLA and PLANE branches — the thesis's actual
-   short-sensing contribution — currently have **zero** test coverage. Table 2.2 is the only
-   thing that exercises them. Needs `quadrotor.m` (213 lines) + `PIDFunc.m` (150) + `ode4.m`.
+   golden runs cut an *ellipse*, so the HYPERBOLA and PLANE branches have no golden
+   coverage. They now have *behavioural* coverage (`tests/test_short_sensing.py`), but
+   numerical agreement with Table 2.2 still needs the dynamics. Needs `quadrotor.m`
+   (213 lines) + `PIDFunc.m` (150) + `ode4.m` + `initialization_MC.m`.
 2. **Install the RL stack and smoke-test `rl/env.py`** (one short episode, then a brief
    training run). It is written but has never been executed. Note the upstream
    `gym-pybullet-drones` in `../gym-pybullet-drones2/` is a 2021 checkout using the old
    `gym` API, not `gymnasium`; SB3 v2 will not accept it without a shim. Decide whether to
    pin old versions or port to `gymnasium`.
-3. **Decide what to do about the buffer constant.** `w=1` vs `w=2` splits the golden runs
-   13/5, and no surviving script says `w=1`. Undocumented in the thesis. This is a real
-   open question about what was flown, not a porting detail.
+3. **Decide what to do about the buffer constant.** Largely explained now: the Gazebo runs
+   (all `w=2`) postdate the flights, and the script was edited the day after the campaign,
+   so `w` was very probably 1 during the Aug 17 flights and 2 ever after. That means the
+   thesis's flight results were produced with a constant that survives in no file. Worth an
+   explicit decision — and a sentence in any revision.
 4. **Not yet inventoried:** `../gym-pybullet-drones2/` has `mvp.m` / `mvp2.m` / `circle.m`,
    `assignments/`, `experiments/`, `ros2/`. Also `../TonySimulinkCode/` has
    `jad source code/`, `Quad_Control_from_Corey/`, `quad_sim/`, `old/` — likely third-party
@@ -328,3 +332,63 @@ directly on the agent's agility and on any attempt to fix that defect.
 - No agent has been retrained, so none of the thesis's RL numbers have been reproduced.
 
 **Next** — see `## Next` above. Stage 4 (`sim/`) is the only stage left.
+
+## Session 2026-07-27e (safety fix D14, short-sensing coverage, 29 more golden runs)
+
+**Did**
+
+1. **Found and fixed a NaN-command bug (D14)** in the speed-up loop.
+2. **Wrote `tests/test_short_sensing.py`** — behavioural coverage for the HYPERBOLA and
+   PLANE branches, which had none.
+3. **Discovered 32 more recorded runs** in `Linux_Testing/Simulation results/IRIS/` — Gazebo
+   SITL, in the *identical* `InitPos`/`Results`/`VO` format. 29 reproduce exactly. The
+   golden harness now spans two roots; total exact reproduction is **47 of 66**.
+4. **Escalated RuntimeWarning to an error** in pytest and tightened the VO-clearance test.
+
+**Why**
+
+- *D14 is fixed, not reproduced* — the only place the port deliberately departs from what
+  flew. Everything else is faithful because the flight results validate it; this one would
+  have had `flight/mission.py` send `set_velocity_ned(nan, nan, nan)` to a real aircraft.
+  Reproducing it faithfully in something presented as cleaned-up flight software would be
+  indefensible. Safe degradation is `engaged=False` + hold the previous target, flagged as
+  `Solution.degenerate` so it is logged rather than lost.
+- *Coverage before dynamics:* the branch is chosen by `classify_conic`, which is pure
+  geometry — so the short-sensing paths can be exercised with constructed encounters and no
+  quadrotor model at all. That decoupled the coverage gap from the stage-4 port, and is
+  what surfaced D14.
+- *`filterwarnings = ["error::RuntimeWarning"]`:* the previous global `ignore` suppressed
+  exactly the `invalid value in sqrt` / `divide by zero` signals that point at D12 and D14.
+  Tests that deliberately feed degenerate geometry silence them locally instead.
+
+**Verified**
+
+- **151/151 tests pass**, with RuntimeWarning now an error.
+- **D14 is real and reachable**, not theoretical: a direct probe of
+  `_turns_from_bounding_lines(m_upper=0.2, m_lower=8.0, px=3.0, py=0.5, speed=1.0)` returns
+  `turn_lower=nan`, and a random sweep hits an all-NaN `v_target` with `engaged=True` in
+  **1 of 4000** short-range encounters — in the HYPERBOLA branch. Mechanism: when only one
+  bounding line has a negative discriminant, its `sqrt` gives NaN, and the loop's guard
+  `abs(turn_lower) > pi/2` is False for NaN, so the loop exits believing it succeeded.
+- **All three conic branches are reached** by the constructed sweep (asserted, so the other
+  branch tests cannot go vacuous), and the **speed-up gain k > 1 fires** — a path no
+  recorded run exercises.
+- **The buffer-constant story now has a clean explanation.** Every reproducible Gazebo run
+  (dated 31 Aug - 3 Sep, *after* the campaign) needs `w=2`, matching the archived source;
+  13 of 18 Aug-17 flights need `w=1`. With the 18 Aug commit in between, the reading is that
+  `w` was 1 during the flights and 2 from then on. Asserted in
+  `test_buffer_rate_splits_flights_from_simulations`.
+- The VO-clearance test now checks against the **buffered** intruder velocity — the cone the
+  law actually solves against. The previous version used the raw velocity, which is a
+  strictly weaker claim and could have passed while the algorithm failed.
+
+**NOT verified**
+
+- Stage 4 (`sim/`) is still not started, so Table 2.2 has not been regenerated and the
+  short-sensing branches still have no *numerical* comparison against the thesis.
+- `MC_results/` turned out to hold only an empty `2021-04-20` directory under `intruder/`
+  and `ownship/` — no usable Monte-Carlo golden data. Stage 4 will be best-effort against
+  Table 2.2 rather than log-validated like stages 1-2.
+- Nothing has been pushed to the remote.
+
+**Next** — see `## Next` above.

@@ -29,6 +29,7 @@ class Solution:
     turn_lower: float = 0.0
     turn_angle: float = 0.0             # the one actually applied
     gain: int = 1                       # speed-up gain k
+    degenerate: bool = False            # solver produced a non-finite target
     vo_curve: np.ndarray = field(default=None, repr=False)
 
 
@@ -348,6 +349,22 @@ def escape_velocity(x_own, v_own, x_int, v_int, params=None, v_current_target=No
     R = (e @ e.T + np.cos(turn_angle) * (np.identity(3) - e @ e.T)
          + np.sin(turn_angle) * cpm(n))
     v_target = R @ (k * v_own)
+
+    # Divergence D14 (fixed here, not reproduced): the speed-up loop can leave a
+    # turn angle NaN. If the discriminant is negative for only ONE bounding
+    # line, that line's `sqrt` yields NaN, and the loop's guard cannot catch it
+    # because every comparison against NaN is False -- so the original returned
+    # an all-NaN velocity with engaged=True, and the flight layer would have
+    # commanded it. Reachable in the hyperbolic (short-sensing) branch.
+    #
+    # Degrading to "no escape found, hold the current target" is the safe
+    # reading: the law could not solve this geometry, so it must not pretend it
+    # did. Flagged on the Solution so callers can log it rather than lose it.
+    if not np.all(np.isfinite(v_target)):
+        return Solution(v_target=np.asarray(v_current_target, dtype=float),
+                        engaged=False, conic=conic, phi=phi,
+                        turn_upper=turn_upper, turn_lower=turn_lower,
+                        gain=k, degenerate=True, vo_curve=vo_curve)
 
     return Solution(v_target=v_target, engaged=True, conic=conic, phi=phi,
                     turn_upper=turn_upper, turn_lower=turn_lower,
