@@ -16,8 +16,23 @@ i3dvo/                  the algorithm — pure numpy, no I/O, no simulator
   geometry.py           rotations, cross-product matrix, elevation/azimuth
   velocity_obstacle.py  the cone, the buffer, the imminence test  (Section 2.1)
   avoidance.py          optimal plane, conic section, escape velocity (Section 2.2)
+flight/                 PX4/MAVSDK offboard flight tests           (Chapter 3)
+  intruder.py           the simulated point-mass intruder
+  recorder.py           run logger, 21-column campaign format
+  mission.py            the offboard scenario
+  run_scenario.py       CLI
 tests/                  unit tests + regression against the 2021 flight logs
 ```
+
+## Flying a scenario
+
+```bash
+python3 -m flight.run_scenario --intruder 13 -2 7 --dsens 15 --speed 2
+```
+
+Take off and hand over in offboard mode first; land manually afterwards. The
+intruder offset is relative to the collision point, matching the 2021 run naming
+(`InitPos[13 -2  7]`).
 
 ## Use
 
@@ -50,7 +65,11 @@ the tests skip.
 
 ## Status
 
-Ported so far: the core avoidance law and its test suite. The MAVSDK flight
-layer, the RL environment and the Monte-Carlo simulation are queued — see
-`SPIKE_LOG.md`. Working rules and the thesis ground-truth facts are in
-`CLAUDE.md`.
+Ported so far: the core avoidance law (`i3dvo/`) and the MAVSDK flight layer
+(`flight/`), with 63 tests. The RL environment and the Chapter 2 Monte-Carlo
+simulation are queued — see `SPIKE_LOG.md`. Working rules, the thesis
+ground-truth facts, and the catalogue of divergences between the flown code and
+the thesis text are in `CLAUDE.md`.
+
+Note: `flight/mission.py` has not been run against a vehicle or SITL. It is a
+restructuring of code that flew in 2021, not newly validated flight software.

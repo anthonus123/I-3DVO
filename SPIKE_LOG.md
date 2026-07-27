@@ -8,8 +8,8 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
 
 ## Status
 
-- **Repo is scaffolding only.** `main` holds `README.md`, the thesis PDF, `CLAUDE.md` and
-  this log. No code, no build, no tests yet. Single commit `ff51009` "Initial commit".
+- **Repo holds the ported core + flight layer**, `pyproject.toml`, 63 passing tests, the
+  thesis PDF, `CLAUDE.md` and this log. Stages 3 (`rl/`) and 4 (`sim/`) are not started.
 - **Subject:** Anthony Maalouly, *Geometric and Learning-based Collision Avoidance for
   Quadrotors*, MSc, McGill Mechanical Engineering, submitted 2021-12-15 (PDF compiled
   2022-03-30), 104 pages. Supervisors Inna Sharf, Iraj Mantegh. Chapter 2 = ICUAS 2021 [44].
@@ -38,26 +38,28 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   `CLAUDE.md` (D1-D12) and tagged in the source. The port reproduces *what flew*.
 - Python env: system `python3` 3.10.12 with `--user` numpy 2.2.6 + pytest 9.1.1.
   `python3 -m venv` does **not** work on this box (`python3-venv` is not installed).
+- **STAGE 2 DONE — `flight/`, 63 tests green.** The 865-line `main_virtual_intruder2.py`
+  is now four small modules: `intruder.py` (virtual point-mass intruder), `recorder.py`
+  (the 21-column campaign log format, preserved exactly so old and new runs stay
+  comparable), `mission.py` (MAVSDK offboard scenario, calling `i3dvo`), `run_scenario.py`
+  (CLI). The 400-line inline copy of the algorithm is gone. **Zero try/except in the repo**
+  — offboard engagement is confirmed with `is_active()` instead of catching `OffboardError`.
+  **Not run against a vehicle or SITL.**
 
 ## Next
 
-1. **Stage 2 — `flight/`:** port the MAVSDK/PX4 offboard layer out of
-   `main_virtual_intruder2.py` (the owner's named priority) so it calls `i3dvo` instead of
-   its own inline copy. Replace the `try/except OffboardError` with an explicit result check
-   (user's global no-try/catch rule). Strip the dead multi-vehicle scaffolding, the
-   commented-out intruder telemetry, and the hardcoded `/home/anthony/...` log path.
-2. **Stage 3 — `rl/`:** lift the collision-avoidance environment out of the vendored
+1. **Stage 3 — `rl/`:** lift the collision-avoidance environment out of the vendored
    `VelocityAviary.py` (1053 lines, mostly upstream boilerplate plus commented-out
    experiments) into a standalone env that calls `i3dvo`. Keep obs (10-dim, Eq 4.2), action
    `Discrete(3)`, reward Eq (4.5), and the five termination criteria (four documented + D11).
-3. **Stage 4 — `sim/`:** port the Chapter 2 Matlab Monte Carlo. **Priority raised:** all 18
+2. **Stage 4 — `sim/`:** port the Chapter 2 Matlab Monte Carlo. **Priority raised:** all 18
    golden runs cut an *ellipse*, so the HYPERBOLA and PLANE branches — the thesis's actual
    short-sensing contribution — currently have **zero** test coverage. Table 2.2 is the only
    thing that exercises them. Needs `quadrotor.m` (213 lines) + `PIDFunc.m` (150) + `ode4.m`.
-4. **Decide what to do about the buffer constant.** `w=1` vs `w=2` splits the golden runs
+3. **Decide what to do about the buffer constant.** `w=1` vs `w=2` splits the golden runs
    13/5, and no surviving script says `w=1`. Undocumented in the thesis. This is a real
    open question about what was flown, not a porting detail.
-5. **Not yet inventoried:** `../gym-pybullet-drones2/` has `mvp.m` / `mvp2.m` / `circle.m`,
+4. **Not yet inventoried:** `../gym-pybullet-drones2/` has `mvp.m` / `mvp2.m` / `circle.m`,
    `assignments/`, `experiments/`, `ros2/`. Also `../TonySimulinkCode/` has
    `jad source code/`, `Quad_Control_from_Corey/`, `quad_sim/`, `old/` — likely third-party
    or superseded, not opened.
@@ -195,4 +197,62 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   target; only the end-of-run `Results` and `VO` files are.
 - Whether `w=1` was a deliberate mid-campaign change or an uncommitted edit is unknown.
 
-**Next** — see `## Next` above. Stage 2 is `flight/`.
+**Next** — see `## Next` above.
+
+## Session 2026-07-27c (Stage 2: `flight/` — the MAVSDK layer)
+
+**Did**
+
+Replaced the 865-line `main_virtual_intruder2.py` with four modules totalling ~330 lines:
+
+- `flight/intruder.py` — `VirtualIntruder`, a constant-velocity point mass. Constructed
+  from *(collision point, offset, time-to-collision)* rather than from a velocity, because
+  that is how Table 3.3 specifies a run and how the log directories are named
+  (`InitPos[13 -2  7]`).
+- `flight/recorder.py` — `RunRecorder`, writing the **same 21-column layout** plus
+  `Results`/`VO`. Deliberately unchanged so 2021 and future runs stay comparable and the
+  golden harness keeps working on both.
+- `flight/mission.py` — `ScenarioConfig` + `AvoidanceMission`: connect, engage offboard,
+  two telemetry observers, accelerate onto the collision course, then the avoidance loop.
+  Calls `i3dvo.escape_velocity`; no algorithm here.
+- `flight/run_scenario.py` — CLI (`python3 -m flight.run_scenario --intruder 13 -2 7
+  --dsens 15`), with test-case 1-18 vs 19-23 timing exposed as flags rather than edited
+  in source.
+
+**Why**
+
+- *`try/except OffboardError` removed*, per the user's global no-try/catch rule. PX4 needs
+  a set-point stream before offboard will engage, so the mission now sends a neutral
+  set-point, calls `start()`, and **confirms with `is_active()`** — an explicit state check
+  rather than exception handling, and a better check besides: it catches silent
+  non-engagement, not just a raised error.
+- *Dropped without replacement:* the dead `drone_id` list and multi-vehicle TODO scaffolding,
+  the entirely commented-out second-vehicle telemetry path, the ulog download helpers
+  (PX4 logs are pulled with standard tooling), the hardcoded
+  `/home/anthony/.../src/logs/` path, and the matplotlib debug plotting inside the control
+  loop.
+- *`velocity_tolerance` kept as a config field* rather than hardcoded: it is 0.04 for test
+  cases 1-18 and 0.25 for 19-23, and the change is one of the post-campaign edits git shows.
+- *`buffer_rate` defaults to 1.0* here, since that is what reproduces most of the 2021 logs
+  — but it is a flag, because the question is open (see `## Next` item 3).
+
+**Verified**
+
+- **63/63 tests pass.** Eight new ones cover the intruder model (arrives on time, starts
+  where placed, constant velocity, offset constructor) and the recorder (21-column layout
+  with the column map asserted, diagnostics round-trip, disengaged runs write no `Results`
+  — which is what the campaign's "no trigger" directories look like).
+- `flight/` byte-compiles; `ast` confirms **zero `Try` nodes**, and grep confirms no
+  `except` anywhere in `i3dvo/`, `flight/` or `tests/`.
+- `mission.py` imports MAVSDK, so it is deliberately not imported by `flight/__init__.py`
+  — `intruder` and `recorder` stay testable without the dependency installed.
+
+**NOT verified**
+
+- **`mission.py` has never been run** — no vehicle, no SITL, no `mavsdk` package installed
+  on this box. It is a restructuring of code that flew in 2021, not validated flight
+  software. Anything beyond a SITL run before the next real flight would be reckless.
+- The control-loop timing (queue-driven at 20 Hz telemetry) is structurally the same as the
+  original but has not been timed.
+
+**Next** — see `## Next` above. Stage 3 is `rl/`.
