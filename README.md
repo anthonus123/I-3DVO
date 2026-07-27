@@ -21,6 +21,11 @@ flight/                 PX4/MAVSDK offboard flight tests           (Chapter 3)
   recorder.py           run logger, 21-column campaign format
   mission.py            the offboard scenario
   run_scenario.py       CLI
+rl/                     reinforcement-learning approach            (Chapter 4)
+  scenario.py           observation, action, reward, termination — no deps
+  env.py                gym env gluing scenario to gym-pybullet-drones
+  train.py              DQN training (now with checkpointing)
+  evaluate.py           resolved-collision / goal-attainment metrics
 tests/                  unit tests + regression against the 2021 flight logs
 ```
 
@@ -65,11 +70,14 @@ the tests skip.
 
 ## Status
 
-Ported so far: the core avoidance law (`i3dvo/`) and the MAVSDK flight layer
-(`flight/`), with 63 tests. The RL environment and the Chapter 2 Monte-Carlo
-simulation are queued — see `SPIKE_LOG.md`. Working rules, the thesis
+Ported: the core avoidance law (`i3dvo/`), the MAVSDK flight layer (`flight/`)
+and the RL problem (`rl/`) — 85 tests. The Chapter 2 Monte-Carlo simulation is
+queued — see `SPIKE_LOG.md`. Working rules, the thesis
 ground-truth facts, and the catalogue of divergences between the flown code and
 the thesis text are in `CLAUDE.md`.
 
-Note: `flight/mission.py` has not been run against a vehicle or SITL. It is a
-restructuring of code that flew in 2021, not newly validated flight software.
+Not yet executed: `flight/mission.py` (needs a vehicle or SITL) and `rl/env.py`
+(needs PyBullet and stable-baselines3, neither installed here). Both are
+restructurings of code that ran in 2021, not newly validated software. Their
+dependency-free logic — the intruder model, the log format, and the whole RL
+problem definition — is covered by tests.

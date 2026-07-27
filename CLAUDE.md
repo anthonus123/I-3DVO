@@ -187,6 +187,7 @@ numbers.
 | D10 | The speed-up gain loop had **no iteration cap**. The port adds `Params.max_gain` (default 50). |
 | D11 | `VelocityAviary._computeDone` has a fifth termination criterion (`>40 m` from goal, "outside the domain") absent from §4.2.5's list of four. |
 | D12 | `optimal_plane` divides by `sin(theta)`, so a **perfectly level encounter is singular** — numpy silently returns `±pi/2`, collapsing the "optimal" plane to a fixed vertical plane regardless of azimuth. Level encounters are the common urban case. Not mentioned in the thesis. |
+| D13 | §4.2.3 states Eq (4.4) as a **0.01 m/s** gate on `‖v_targ − v_curr‖` before the agent may act again. The code that trained both agents gated on the **angle** between current and target velocity, converted to **degrees**, at the same numeric 0.01 — a ~175× tighter and dimensionally different condition. The m/s form is present but commented out. This is the gate behind the "effective turn is 1.15° not 3°" note, so it bears directly on the agent's agility. |
 
 ## Reproducing the flight logs: the buffer constant
 

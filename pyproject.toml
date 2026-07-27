@@ -16,7 +16,7 @@ rl = ["stable-baselines3", "gym", "pybullet"]
 dev = ["pytest"]
 
 [tool.setuptools]
-packages = ["i3dvo", "flight"]
+packages = ["i3dvo", "flight", "rl"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -8,8 +8,9 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
 
 ## Status
 
-- **Repo holds the ported core + flight layer**, `pyproject.toml`, 63 passing tests, the
-  thesis PDF, `CLAUDE.md` and this log. Stages 3 (`rl/`) and 4 (`sim/`) are not started.
+- **Repo holds `i3dvo/` + `flight/` + `rl/`**, `pyproject.toml`, 85 passing tests, the
+  thesis PDF, `CLAUDE.md` and this log. Stage 4 (`sim/`, the Chapter 2 Monte Carlo) is the
+  only one not started.
 - **Subject:** Anthony Maalouly, *Geometric and Learning-based Collision Avoidance for
   Quadrotors*, MSc, McGill Mechanical Engineering, submitted 2021-12-15 (PDF compiled
   2022-03-30), 104 pages. Supervisors Inna Sharf, Iraj Mantegh. Chapter 2 = ICUAS 2021 [44].
@@ -34,8 +35,8 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   all 400 velocity-obstacle curve samples to 1e-9. The 16 that don't are exactly the runs
   the campaign annotated "no trigger" / "did not engage" / "no data" / "weird".
   `tests/golden_manifest.json` records the mapping.
-- **Twelve divergences between the flown code and the thesis text are catalogued** in
-  `CLAUDE.md` (D1-D12) and tagged in the source. The port reproduces *what flew*.
+- **Thirteen divergences between the flown code and the thesis text are catalogued** in
+  `CLAUDE.md` (D1-D13) and tagged in the source. The port reproduces *what flew*.
 - Python env: system `python3` 3.10.12 with `--user` numpy 2.2.6 + pytest 9.1.1.
   `python3 -m venv` does **not** work on this box (`python3-venv` is not installed).
 - **STAGE 2 DONE — `flight/`, 63 tests green.** The 865-line `main_virtual_intruder2.py`
@@ -45,17 +46,24 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   (CLI). The 400-line inline copy of the algorithm is gone. **Zero try/except in the repo**
   — offboard engagement is confirmed with `is_active()` instead of catching `OffboardError`.
   **Not run against a vehicle or SITL.**
+- **STAGE 3 DONE — `rl/`, 85 tests green.** The 1053-line modified `VelocityAviary.py` is
+  replaced by `scenario.py` (the whole problem definition — observation, action, reward,
+  termination — dependency-free and unit-tested), a thin `env.py` subclassing *upstream*
+  `VelocityAviary` instead of vendoring a fork, plus `train.py` and `evaluate.py`.
+  **Not run — pybullet / stable-baselines3 / gym are not installed on this box.**
 
 ## Next
 
-1. **Stage 3 — `rl/`:** lift the collision-avoidance environment out of the vendored
-   `VelocityAviary.py` (1053 lines, mostly upstream boilerplate plus commented-out
-   experiments) into a standalone env that calls `i3dvo`. Keep obs (10-dim, Eq 4.2), action
-   `Discrete(3)`, reward Eq (4.5), and the five termination criteria (four documented + D11).
-2. **Stage 4 — `sim/`:** port the Chapter 2 Matlab Monte Carlo. **Priority raised:** all 18
+1. **Stage 4 — `sim/`, the only stage left:** port the Chapter 2 Matlab Monte Carlo.
+   **Priority raised:** all 18
    golden runs cut an *ellipse*, so the HYPERBOLA and PLANE branches — the thesis's actual
    short-sensing contribution — currently have **zero** test coverage. Table 2.2 is the only
    thing that exercises them. Needs `quadrotor.m` (213 lines) + `PIDFunc.m` (150) + `ode4.m`.
+2. **Install the RL stack and smoke-test `rl/env.py`** (one short episode, then a brief
+   training run). It is written but has never been executed. Note the upstream
+   `gym-pybullet-drones` in `../gym-pybullet-drones2/` is a 2021 checkout using the old
+   `gym` API, not `gymnasium`; SB3 v2 will not accept it without a shim. Decide whether to
+   pin old versions or port to `gymnasium`.
 3. **Decide what to do about the buffer constant.** `w=1` vs `w=2` splits the golden runs
    13/5, and no surviving script says `w=1`. Undocumented in the thesis. This is a real
    open question about what was flown, not a porting detail.
@@ -256,3 +264,67 @@ Replaced the 865-line `main_virtual_intruder2.py` with four modules totalling ~3
   original but has not been timed.
 
 **Next** — see `## Next` above. Stage 3 is `rl/`.
+
+## Session 2026-07-27d (Stage 3: `rl/` — the reinforcement-learning problem)
+
+**Did**
+
+Replaced the 1053-line modified `VelocityAviary.py` with four modules (~430 lines):
+
+- `rl/scenario.py` — **the whole problem definition, dependency-free**: `ScenarioConfig`
+  (Section 4.2 setup, plus `second_agent()` for the Section 4.4 variant that lifts the
+  intruder off the goal plane), `observation` (Eq 4.2), `turn_matrix` (Eq 4.3, Table 4.2),
+  `reward` (Eq 4.5), `termination` (Section 4.2.5's four criteria + the undocumented fifth),
+  `may_act` (the settle gate), and the observation bounds.
+- `rl/env.py` — a ~110-line gym env that **subclasses upstream `VelocityAviary`** rather
+  than vendoring a fork of it, overriding only the six methods that carry thesis content.
+- `rl/train.py` — DQN with Table 4.1's hyperparameters (SB3 defaults except
+  `exploration_fraction` 0.1 -> 0.4) and `net_arch=[256]*4`.
+- `rl/evaluate.py` — the Section 4.3.2 metrics.
+
+**Why**
+
+- *Problem definition split out from the simulator:* in the original, the reward,
+  termination rules and action mapping were interleaved with PyBullet plumbing and about
+  fifteen commented-out reward experiments, so they could only be exercised by launching a
+  training run. As pure functions they are unit-testable, which is how D13 was found.
+- *Subclass upstream, don't vendor:* the 1053-line file was ~90% unmodified upstream code.
+  Only six methods carried thesis content. Keeping the fork would have meant re-reviewing
+  upstream boilerplate forever.
+- *Added periodic checkpointing to `train.py`* — the one change made deliberately rather
+  than faithfully. Section 4.3.1 records that the best agents (2.5M and 3.5M steps) were
+  lost because only the 5M-step weights were kept, and recommends exactly this. Called out
+  here because it is a behaviour change, not a port.
+- *`evaluate.py` counts episodes, not wall-clock time.* The thesis evaluated "over six
+  hours of wall-clock time", which is not reproducible on different hardware.
+
+**Verified**
+
+- **85/85 tests pass.** 22 new tests over `rl/scenario.py`: the Eq (4.2) observation
+  layout element by element, the turn matrix (direction, exact 3-degree step, speed and
+  altitude preserved, bad action rejected), the reward (sign, magnitude equals distance
+  closed, the 10-point bonus), all five termination outcomes plus their precedence, the
+  intruder spawn boxes for both agents, and observations staying inside the declared `Box`
+  at all eight corners of the spawn volume.
+- `rl/` byte-compiles. Repo still contains **zero** try/except (the original
+  `_preprocessAction` had a bare `except:` swallowing everything).
+
+**Found while testing (new divergence D13)**
+
+§4.2.3 states Eq (4.4) as a **0.01 m/s** gate on the velocity error before the agent may
+act again. The code that trained both agents gated on the **angle** between current and
+target velocity converted to **degrees**, at the same numeric 0.01 — a dimensionally
+different and ~175x tighter condition. The m/s form is present but commented out. This is
+the gate behind the thesis's "effective turn is 1.15 degrees, not 3" remark, so it bears
+directly on the agent's agility and on any attempt to fix that defect.
+
+**NOT verified**
+
+- **`rl/env.py` has never been run.** pybullet, gym and stable-baselines3 are not installed
+  here. The env class, the training script and the evaluation script are all unexecuted.
+- The upstream `gym-pybullet-drones` checkout in `../gym-pybullet-drones2/` is from 2021 and
+  uses the old `gym` API; modern SB3 expects `gymnasium`. Whether `env.py` composes with
+  either is untested — see `## Next` item 2.
+- No agent has been retrained, so none of the thesis's RL numbers have been reproduced.
+
+**Next** — see `## Next` above. Stage 4 (`sim/`) is the only stage left.
