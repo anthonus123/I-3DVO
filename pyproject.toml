@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "i3dvo"
+version = "0.1.0"
+description = "Improved 3D velocity-obstacle collision avoidance for quadrotors"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+flight = ["mavsdk"]
+rl = ["stable-baselines3", "gym", "pybullet"]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["i3dvo"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::RuntimeWarning"]

@@ -20,27 +20,47 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   `CLAUDE.md`): Ch 2 Matlab in `../TonySimulinkCode/`, Ch 3 flight code and raw Aug 2021
   flight logs in `../TonySimulinkCode/Linux_Testing/`, Ch 4 RL and trained weights in
   `../gym-pybullet-drones2/`. **This makes the work a port-and-extend, not a rewrite.**
-- **DIRECTION IS OPEN — this is the blocker.** "Improve the thesis" has not been resolved
-  into code work / manuscript work / both. Everything below assumes it is still unanswered.
-  See `## Next`.
+- **DIRECTION RESOLVED (owner, 2026-07-27):** consolidate the code from
+  `../TonySimulinkCode/` and `../gym-pybullet-drones2/` into THIS repo, cleaned up,
+  essentials only, no fluff. The MAVSDK flight implementation was named specifically.
+  Not a manuscript revision.
+- **STAGE 1 DONE — `i3dvo/` core + test suite, 55 tests green.** The avoidance law existed
+  as **three drifting copies** (Matlab `velocity_obstacle.m`, flight
+  `main_virtual_intruder2.py`, and again inside `VelocityAviary.py:661+`). It is now written
+  once in `i3dvo/` (`geometry.py`, `velocity_obstacle.py`, `avoidance.py`) with no I/O, no
+  asyncio and no simulator dependency, so all three consumers can call it.
+- **The port is validated bit-exactly against real flight data**, not eyeballed: 18 of the
+  34 recorded August-2021 runs reproduce the logged `[turn_upper, turn_lower, phi]` **and**
+  all 400 velocity-obstacle curve samples to 1e-9. The 16 that don't are exactly the runs
+  the campaign annotated "no trigger" / "did not engage" / "no data" / "weird".
+  `tests/golden_manifest.json` records the mapping.
+- **Twelve divergences between the flown code and the thesis text are catalogued** in
+  `CLAUDE.md` (D1-D12) and tagged in the source. The port reproduces *what flew*.
+- Python env: system `python3` 3.10.12 with `--user` numpy 2.2.6 + pytest 9.1.1.
+  `python3 -m venv` does **not** work on this box (`python3-venv` is not installed).
 
 ## Next
 
-1. **Resolve the direction question** (asked at the end of session 2026-07-27, unanswered
-   at time of writing). Three branches, each implying a different repo shape:
-   - *Code — reproduce & extend:* port Ch 2 Matlab to Python in this repo, re-run the
-     Monte Carlo, then attack the defect backlog. Needs the validation gate below.
-   - *Manuscript — revise for publication:* journal version of the thesis. Needs a LaTeX
-     source, which has **not** been located yet — only the compiled PDF is here.
-   - *Both:* code the extensions, then write them up.
-2. **Whichever branch: reproduce a baseline before claiming anything.** Highest-value
-   single target is Table 2.2 (`3DVO-Dyn-Own` = 250/343/500 collisions at `d_sens` 4/3/2 vs
-   `I-3DVO-Dyn-Own` = 0/0/9). Nothing is an "improvement" until this regenerates locally.
-3. **Find the LaTeX source** if the manuscript branch is live. Not in this repo and not
-   looked for elsewhere yet.
-5. **Not yet inventoried:** `../gym-pybullet-drones2/` has `mvp.m` / `mvp2.m` / `circle.m`
-   and `assignments/`, `experiments/`, `ros2/` that were not opened this session. Unclear
-   which relate to the thesis.
+1. **Stage 2 — `flight/`:** port the MAVSDK/PX4 offboard layer out of
+   `main_virtual_intruder2.py` (the owner's named priority) so it calls `i3dvo` instead of
+   its own inline copy. Replace the `try/except OffboardError` with an explicit result check
+   (user's global no-try/catch rule). Strip the dead multi-vehicle scaffolding, the
+   commented-out intruder telemetry, and the hardcoded `/home/anthony/...` log path.
+2. **Stage 3 — `rl/`:** lift the collision-avoidance environment out of the vendored
+   `VelocityAviary.py` (1053 lines, mostly upstream boilerplate plus commented-out
+   experiments) into a standalone env that calls `i3dvo`. Keep obs (10-dim, Eq 4.2), action
+   `Discrete(3)`, reward Eq (4.5), and the five termination criteria (four documented + D11).
+3. **Stage 4 — `sim/`:** port the Chapter 2 Matlab Monte Carlo. **Priority raised:** all 18
+   golden runs cut an *ellipse*, so the HYPERBOLA and PLANE branches — the thesis's actual
+   short-sensing contribution — currently have **zero** test coverage. Table 2.2 is the only
+   thing that exercises them. Needs `quadrotor.m` (213 lines) + `PIDFunc.m` (150) + `ode4.m`.
+4. **Decide what to do about the buffer constant.** `w=1` vs `w=2` splits the golden runs
+   13/5, and no surviving script says `w=1`. Undocumented in the thesis. This is a real
+   open question about what was flown, not a porting detail.
+5. **Not yet inventoried:** `../gym-pybullet-drones2/` has `mvp.m` / `mvp2.m` / `circle.m`,
+   `assignments/`, `experiments/`, `ros2/`. Also `../TonySimulinkCode/` has
+   `jad source code/`, `Quad_Control_from_Corey/`, `quad_sim/`, `old/` — likely third-party
+   or superseded, not opened.
 
 ---
 
@@ -108,4 +128,71 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   Serialized SB3 policies from 2021 frequently do not.
 - Which of the two `main_virtual_intruder*.py` scripts produced which flight-test dates.
 
-**Next** — see `## Next` above. Blocking item is the direction question.
+**Next** — see `## Next` above.
+
+## Session 2026-07-27b (direction resolved; Stage 1: `i3dvo/` core + golden harness)
+
+**Did**
+
+1. **Owner set the direction mid-session:** consolidate the code from the two sibling
+   folders into this repo, cleaned, essentials only. MAVSDK flight code named as the piece
+   that matters.
+2. **Read the three implementations end to end** and found the central problem: the
+   avoidance law exists **three times** — `TonySimulinkCode/velocity_obstacle.m`,
+   `Linux_Testing/src/main_virtual_intruder2.py` (a 400-line method with nested function
+   defs), and a third pasted into `gym-pybullet-drones2/.../VelocityAviary.py:661+`.
+3. **Built the golden regression harness FIRST, before refactoring** — the flight logger
+   dumps `Results[...]` = `[turn_upper, turn_lower, phi]` and `VO[...]` = 400 curve samples
+   per run, which is a recorded state -> output mapping from the code that actually flew.
+4. **Wrote `i3dvo/`**: `geometry.py`, `velocity_obstacle.py` (`Params`, `Cone`,
+   `buffer_velocity`, `is_collision_imminent`), `avoidance.py` (`optimal_plane`,
+   `classify_conic`, `escape_velocity` -> `Solution` carrying the diagnostics the logger
+   recorded). Pure numpy; no asyncio, no MAVSDK, no simulator.
+5. **Wrote 55 tests** — `tests/test_golden_flight.py` (replays the logs) and
+   `tests/test_avoidance.py` (properties: Eq 2.1-2.3 closed forms, the 45-degree heuristic
+   floor, escape leaves the VO, speed preserved at k=1, gain cap, and the D8/D12 defects
+   asserted so nobody silently "fixes" them). Plus `pyproject.toml` and a real README.
+
+**Why**
+
+- *Golden harness before refactor:* CLAUDE.md's invariant is "no reproduced baseline, no
+  improvement claim". Without a numeric target, a 400-line method rewritten into modules is
+  indistinguishable from a broken one. This turned out to matter — see Verified.
+- *Port what flew, not what the thesis says:* the 25/27 result validates the flown code.
+  Twelve divergences (D1-D12) are catalogued in CLAUDE.md instead of being silently
+  normalized. D1 (the whole law runs inertially, though §2.1.2 describes a body frame) would
+  have been very easy to "clean up" into different numbers.
+- *`Solution` returns diagnostics, not just `v_target`:* that is precisely what makes the
+  logs usable as a regression target.
+
+**Verified**
+
+- **55/55 tests pass** (`python3 -m pytest tests/ -q`).
+- **18 of 34 recorded runs reproduce bit-exactly at 1e-9** — all three logged scalars *and*
+  all 400 VO curve samples. The 16 non-reproducing runs are exactly those the campaign
+  annotated "no trigger" / "did not engage" / "no data" / "weird"; under the port they
+  correctly produce no engagement.
+- **The archived source is NOT the code that flew.** The port initially missed the logs.
+  Root-caused by least-squares inverting the ellipse formula for the intruder velocity that
+  produced a logged curve (residual **3e-15**, so the geometry was already exact) and
+  recovering `w*delta_t = 0.1`. Every surviving script says `w = 2`. Git confirms the file
+  was edited the day *after* the last flights (`4b6f145`, 2021-08-18: removed a `1.3*` turn
+  gain, changed the velocity tolerance 0.04 -> 0.25). 13 golden runs need `w=1`, 5 need `w=2`.
+- **Coverage gap found:** all 18 reproducible runs cut an **ellipse**. The HYPERBOLA and
+  PLANE branches — the thesis's actual short-sensing contribution — have **zero** recorded
+  coverage. This raises the priority of the Chapter 2 Monte Carlo port.
+- **New defect found by testing (D12):** `optimal_plane` divides by `sin(theta)`, so a
+  perfectly level encounter is singular; numpy returns `±pi/2` silently rather than raising,
+  collapsing the "optimal" plane to a fixed vertical plane regardless of azimuth. Level
+  encounters are the common urban case. Not mentioned in the thesis.
+- Aug 12 and Aug 5 flight folders contain **only** PX4 `.ulg` files — the custom text logger
+  was written mid-campaign (commit `a35ffb9`, 2021-08-12), so only Aug 17 has golden data.
+
+**NOT verified**
+
+- No MAVSDK, PX4, Gazebo, PyBullet or Matlab was run. Stages 2-4 are untouched.
+- The `v_target` column of the logs (a per-step trace) is not yet used as a regression
+  target; only the end-of-run `Results` and `VO` files are.
+- Whether `w=1` was a deliberate mid-campaign change or an uncommitted edit is unknown.
+
+**Next** — see `## Next` above. Stage 2 is `flight/`.

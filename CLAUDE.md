@@ -136,16 +136,90 @@ Beyond the eight items in §5.2:
 - **Perfect intruder state is assumed throughout.** PX4 position estimate drifted up to
   1 m in flight, against a 3 m sensing distance in 23c.
 
-## Regenerating the thesis text
+## Reading the thesis
 
-The PDF is not searchable from a tool call. Extract it first:
+Two routes, and you need both:
 
-```bash
-pdftotext -layout anthony_maalouly_thesis.pdf /tmp/thesis.txt   # 104 pages → ~3600 lines
-```
+- **Text / fast search** — extract once per session:
+  ```bash
+  pdftotext -layout anthony_maalouly_thesis.pdf /tmp/thesis.txt   # 104 pages → ~3600 lines
+  ```
+  Line landmarks: Ch 1 ≈ 300, Ch 2 ≈ 700, Ch 3 ≈ 1620, Ch 4 ≈ 2320, Ch 5 ≈ 3240,
+  Bibliography ≈ 3360.
+- **Figures** — `pdftotext` discards every figure, and here the figures carry diagnostic
+  content the text only summarizes. Use `Read` with the `pages` parameter (max 20 pages per
+  call) to see them. Figures worth actually looking at: **3.11** (the −0.4 m vs 0.14 m VO
+  centroid offset that explains why 16a failed and 16b passed), **3.14** (23c's turn angle
+  already at π/2), **4.4d / 4.8d** (trajectories — where agent #2's always-veer-left
+  behavior is visible), **4.2 / 4.6** (training curves, incl. agent #1's catastrophic
+  forgetting from 2.5M→4M).
 
-Line landmarks in that extract: Ch 1 ≈ 300, Ch 2 ≈ 700, Ch 3 ≈ 1620, Ch 4 ≈ 2320,
-Ch 5 ≈ 3240, Bibliography ≈ 3360.
+## Known inconsistencies in the thesis itself
+
+- **Agent #1's test-case count contradicts itself.** §4.3.2 states 494 test cases (80
+  collisions → 83.8%); §4.4.2 refers back to it as "(384 vs 490)". 494 is used throughout
+  this file since it's the number the arithmetic works against. Worth resolving from the
+  raw data in `../gym-pybullet-drones2/Data for thesis/` before any revision reprints it.
+- **There is an undocumented flight day.** `Flight Test Results/` on disk holds
+  **August 5**, 12 and 17, but §3.3.1 reports only Aug 12 (exp 1–7) and Aug 17 (exp 8–23).
+  Whether Aug 5 is shakedown flying or dropped data is unknown and unexamined.
+
+## Divergences: flown code vs. thesis text
+
+The port in `i3dvo/` reproduces **what flew**, because that is what the 25/27
+flight-test results validate. Where the flown code disagrees with the thesis,
+the flown behaviour wins and the disagreement is tagged `Dn` in the source. Do
+not "tidy" any of these without deciding, explicitly, that you want different
+numbers.
+
+| ID | Divergence |
+|---|---|
+| D1 | The law runs entirely in the **NED inertial frame**. The flown code computed body-frame states and then never used them (`vr_i = vr_b`, transpose commented out); §2.1.2 describes `d_vo` in the body frame. Highest-risk item. |
+| D2 | A smallest-turn selector was computed and then unconditionally overwritten by `turn_angle = turn_lower` (always climb). §3.3.1 documents the upward-only choice; §3.3.4 blames it for the 23c failure. The selector was dead code and is not reproduced. |
+| D3 | `optimal_plane` takes **one** root of Eq (2.24)/(2.25) folded into `[0, pi)`. The thesis says both roots must be tested against Condition (2.7). |
+| D4 | The hyperbola test is a **band** around `pi/2` (`abs(pi/2 - delta) <= alpha_vo`), not the negation of Eq (2.7)'s half-space. |
+| D5 | A **PLANE** branch handles the apex-on-plane / V-shape case that §2.1.2 drops from consideration. |
+| D6 | The intruder-velocity **buffer** step is absent from the thesis and Table 3.2, and the Matlab header lists it as an unimplemented TODO. See the reproduction note below — its constant is the single biggest unknown in the port. |
+| D7 | Imminence compares `abs(cos)` against `abs(cos(alpha_vo))`, so it also fires when the relative velocity points *away* from the intruder. Eq (2.5) is signed. |
+| D8 | `elevation_azimuth` uses plain `arctan`, losing the quadrant when `delta_x < 0` and dividing by zero at `delta_x == 0`. |
+| D8b | The first turn-angle pass uses `arctan2`; the speed-up retries use plain `arctan`. Inconsistent within one function. |
+| D9 | `D_vo`'s z-component is `-sin(theta)` where Eq (2.4) prints `+sin(theta)`, paired with a negated `delta_z`. The two cancel — verify the composition, never one half. |
+| D10 | The speed-up gain loop had **no iteration cap**. The port adds `Params.max_gain` (default 50). |
+| D11 | `VelocityAviary._computeDone` has a fifth termination criterion (`>40 m` from goal, "outside the domain") absent from §4.2.5's list of four. |
+| D12 | `optimal_plane` divides by `sin(theta)`, so a **perfectly level encounter is singular** — numpy silently returns `±pi/2`, collapsing the "optimal" plane to a fixed vertical plane regardless of azimuth. Level encounters are the common urban case. Not mentioned in the thesis. |
+
+## Reproducing the flight logs: the buffer constant
+
+The August 2021 logs record `[turn_upper, turn_lower, phi]` and the 400-point VO
+curve per run. The port reproduces **18 of 34 runs bit-exactly (1e-9)** — all
+three scalars and all 400 curve samples. The 16 that do not reproduce are
+precisely the runs the campaign annotated "no trigger", "did not engage", "no
+data" or "weird".
+
+**But the buffer rate that reproduces them is not the one in any surviving
+script.** Every archived version of `main_virtual_intruder{,2}.py` and `main.py`
+sets `self.w = 2`, `self.delta_t = 0.1`. Reproduction requires:
+
+- `w = 1` for **13** runs,
+- `w = 2` for **5** runs.
+
+This was established by least-squares inverting the ellipse formula for the
+intruder velocity that produced a logged curve (residual 3e-15) and recovering
+`w*delta_t = 0.1`. So the source in `../TonySimulinkCode/` is **not** the exact
+code that produced the flight results — it was edited after the campaign (git
+confirms: commit `4b6f145`, 2021-08-18, changed a `1.3*` turn gain and the
+velocity tolerance 0.04 -> 0.25, one day after the Aug 17 flights). Treat the
+archived scripts as *near*, not identical, to what flew.
+
+Consequence for any revision: `Params.buffer_rate` is a real free parameter that
+changes the answer, is undocumented in the thesis, and was evidently changed
+mid-campaign. `tests/golden_manifest.json` records which rate each run needs.
+
+**Untested by golden data:** all 18 reproducible runs cut an **ellipse**. The
+HYPERBOLA and PLANE branches — the entire short-sensing contribution, which is
+the thesis's headline result — have **no recorded coverage**. Chapter 2's Monte
+Carlo is the only thing that can exercise them, which raises the priority of the
+`sim/` port.
 
 ## Code style
 

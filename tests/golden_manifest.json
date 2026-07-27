@@ -1,0 +1,350 @@
+[
+ {
+  "buffer_rate": 1.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   1.1820639024870687,
+   -1.499396493758765,
+   0.541007067724862
+  ],
+  "row": 91,
+  "rows": 142,
+  "run": "[ 11  16 -20]-2021-08-17 11:36:03.478493 dsens 3",
+  "status": "exact"
+ },
+ {
+  "buffer_rate": 1.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   1.2137971616142382,
+   -0.9916643477240508,
+   0.7516997154138367
+  ],
+  "row": 73,
+  "rows": 142,
+  "run": "[ 11  16 -20]-2021-08-17 11:39:03.294751 dsens 9",
+  "status": "exact"
+ },
+ {
+  "buffer_rate": 1.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   1.150330643359899,
+   -1.1820639024870685,
+   0.6699189802609133
+  ],
+  "row": 83,
+  "rows": 142,
+  "run": "[ 11  16 -20]-2021-08-17 11:42:01.762120 dsens 5",
+  "status": "exact"
+ },
+ {
+  "buffer_rate": 1.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   1.0868641251055597,
+   -1.0233976068512205,
+   0.8770177747736654
+  ],
+  "row": 56,
+  "rows": 141,
+  "run": "[ 18  15 -13]-2021-08-17 11:44:00.979218",
+  "status": "exact"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 302,
+  "run": "[ 6 -9  4]-2021-08-17 11:42:29.347398 no trigger",
+  "status": "unreproduced"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 262,
+  "run": "[ 7  0 -3]-2021-08-17 11:41:49.384491",
+  "status": "unreproduced"
+ },
+ {
+  "buffer_rate": 2.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   1.0551308659783902,
+   -0.9599310885968813,
+   2.3425832243814826
+  ],
+  "row": 111,
+  "rows": 302,
+  "run": "[ 7 -3 -4]-2021-08-17 11:37:19.767684",
+  "status": "exact"
+ },
+ {
+  "buffer_rate": 2.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   1.2137971616142382,
+   -1.05513086597839,
+   2.7697657409783636
+  ],
+  "row": 152,
+  "rows": 302,
+  "run": "[ 8 -2 -9]-2021-08-17 11:40:08.502451",
+  "status": "exact"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 302,
+  "run": "[ 9 -2  0]-2021-08-17 11:39:27.187389",
+  "status": "unreproduced"
+ },
+ {
+  "buffer_rate": 1.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   0.991664347724051,
+   -0.9916643477240508,
+   1.7228190200142324
+  ],
+  "row": 150,
+  "rows": 302,
+  "run": "[ 9 -2  0]-2021-08-17 11:41:51.109753",
+  "status": "exact"
+ },
+ {
+  "buffer_rate": 1.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   0.896464570342542,
+   -1.2455304207414077,
+   0.024255176273313132
+  ],
+  "row": 152,
+  "rows": 302,
+  "run": "[10  3 -5]-2021-08-17 11:36:30.310303",
+  "status": "exact"
+ },
+ {
+  "buffer_rate": 2.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   0.991664347724051,
+   -1.0868641251055597,
+   0.3744204929400738
+  ],
+  "row": 107,
+  "rows": 302,
+  "run": "[10  4 -8]-2021-08-17 11:35:48.469444",
+  "status": "exact"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 302,
+  "run": "[10  6 -3]-2021-08-17 11:36:19.202739",
+  "status": "unreproduced"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 302,
+  "run": "[10  6 -3]-2021-08-17 11:38:25.840487",
+  "status": "unreproduced"
+ },
+ {
+  "buffer_rate": 2.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   0.8329980520882028,
+   -1.2455304207414077,
+   0.5356020285979447
+  ],
+  "row": 105,
+  "rows": 302,
+  "run": "[10  6 -3]-2021-08-17 11:38:29.341366",
+  "status": "exact"
+ },
+ {
+  "buffer_rate": 1.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   0.8647313112153725,
+   -1.404196716377256,
+   0.9024450099614193
+  ],
+  "row": 161,
+  "rows": 302,
+  "run": "[11 -5  9]-2021-08-17 11:36:48.938718 - fail",
+  "status": "exact"
+ },
+ {
+  "buffer_rate": 1.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   1.1820639024870687,
+   -1.05513086597839,
+   0.3669046634042813
+  ],
+  "row": 151,
+  "rows": 302,
+  "run": "[11 -5  9]-2021-08-17 11:40:08.766570",
+  "status": "exact"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 302,
+  "run": "[11 -5  9]-2021-08-17 11:46:15.081039 - did not engage",
+  "status": "unreproduced"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 302,
+  "run": "[12  6  7]-2021-08-17 11:35:45.104023 did not engage",
+  "status": "unreproduced"
+ },
+ {
+  "buffer_rate": 1.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   1.245530420741408,
+   -1.0868641251055597,
+   2.5780851818863306
+  ],
+  "row": 160,
+  "rows": 302,
+  "run": "[12  6  7]-2021-08-17 11:37:26.867091 pass",
+  "status": "exact"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 302,
+  "run": "[12  6  7]-2021-08-17 11:44:20.577270 weird",
+  "status": "unreproduced"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 302,
+  "run": "[12 -9  4]-2021-08-17 11:38:25.430054 no trigger",
+  "status": "unreproduced"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 262,
+  "run": "[12 -9  4]-2021-08-17 11:38:28.917827 many triggers",
+  "status": "unreproduced"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 302,
+  "run": "[12 -9  4]-2021-08-17 11:42:18.233804 no trigger",
+  "status": "unreproduced"
+ },
+ {
+  "buffer_rate": 2.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   1.499396493758765,
+   -1.4359299755044255,
+   2.1863915886987453
+  ],
+  "row": 117,
+  "rows": 302,
+  "run": "[13  3  2]-2021-08-17 11:41:27.389741",
+  "status": "exact"
+ },
+ {
+  "buffer_rate": 1.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   0.991664347724051,
+   -0.9281978294697115,
+   0.22207757105732115
+  ],
+  "row": 37,
+  "rows": 141,
+  "run": "[13 -2  7]-2021-08-17 11:47:31.794969",
+  "status": "exact"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 302,
+  "run": "[14  2  1]-2021-08-17 11:37:01.916413",
+  "status": "unreproduced"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 302,
+  "run": "[14  4 -6]-2021-08-17 11:36:17.120284 triggered after",
+  "status": "unreproduced"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 302,
+  "run": "[14  4 -6]-2021-08-17 11:36:35.316762 triggered after",
+  "status": "unreproduced"
+ },
+ {
+  "buffer_rate": 1.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   1.3089969389957474,
+   -1.0233976068512205,
+   0.9281068620899074
+  ],
+  "row": 172,
+  "rows": 302,
+  "run": "[14  4 -6]-2021-08-17 11:39:28.088185",
+  "status": "exact"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 142,
+  "run": "[15  3 -3]-2021-08-17 11:36:09.040589 no trigger",
+  "status": "unreproduced"
+ },
+ {
+  "day": "Flight Test August 17",
+  "rows": 142,
+  "run": "[15  3 -3]-2021-08-17 11:36:39.258100 late trigger",
+  "status": "unreproduced"
+ },
+ {
+  "buffer_rate": 1.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   0.991664347724051,
+   -0.9281978294697115,
+   0.912989683628353
+  ],
+  "row": 42,
+  "rows": 141,
+  "run": "[15  3 -3]-2021-08-17 11:40:13.640383",
+  "status": "exact"
+ },
+ {
+  "buffer_rate": 1.0,
+  "conic": "ellipse",
+  "day": "Flight Test August 17",
+  "golden": [
+   0.991664347724051,
+   -0.9916643477240508,
+   2.040432977849923
+  ],
+  "row": 51,
+  "rows": 141,
+  "run": "[15 14  7]-2021-08-17 11:36:35.782447",
+  "status": "exact"
+ }
+]
