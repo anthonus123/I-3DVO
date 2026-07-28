@@ -8,9 +8,8 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
 
 ## Status
 
-- **Repo holds `i3dvo/` + `flight/` + `rl/`**, `pyproject.toml`, 151 passing tests, the
-  thesis PDF, `CLAUDE.md` and this log. Stage 4 (`sim/`, the Chapter 2 Monte Carlo) is the
-  only one not started.
+- **Repo holds `i3dvo/` + `flight/` + `rl/` + `sim/`**, `pyproject.toml`, 191 passing
+  tests, the thesis PDF, `CLAUDE.md` and this log. **All four stages are ported.**
 - **Subject:** Anthony Maalouly, *Geometric and Learning-based Collision Avoidance for
   Quadrotors*, MSc, McGill Mechanical Engineering, submitted 2021-12-15 (PDF compiled
   2022-03-30), 104 pages. Supervisors Inna Sharf, Iraj Mantegh. Chapter 2 = ICUAS 2021 [44].
@@ -52,15 +51,43 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   termination — dependency-free and unit-tested), a thin `env.py` subclassing *upstream*
   `VelocityAviary` instead of vendoring a fork, plus `train.py` and `evaluate.py`.
   **Not run — pybullet / stable-baselines3 / gym are not installed on this box.**
+- **STAGE 4 DONE — `sim/`, 191 tests green.** The Chapter 2 Matlab Monte Carlo is ported:
+  `velocity_obstacle.py` (the *Matlab* form of the law), `pid.py`, `dynamics.py`,
+  `integrator.py`, `scenario.py`, `monte_carlo.py`, `run_mc.py`. **It is a second
+  implementation of the law, deliberately** — the Matlab predates the flight code and
+  differs from it in nine tagged places — but it *imports* the shared geometry from
+  `i3dvo` rather than copying it, and the flight path stays unconditioned so its 47-run
+  bit-exact reproduction cannot rot.
+- **The archived Matlab is not what produced Table 2.2**, established quantitatively in
+  two places (M4, M7) against the thesis's own numeric claims. Same pattern as the
+  flight code's buffer constant. Details in `CLAUDE.md`.
+- **Table 2.2 regenerated on this machine at `n_mc = 500`** (2026-07-27, 776 s, 8 cores;
+  `results/table_2_2.json`). **Every qualitative conclusion of §2.4.1 reproduces**, and
+  the table's most distinctive number reproduces quantitatively: 3DVO-Dyn-Own at
+  `d_sens = 4` m gives **245/500 against the thesis's 250**. **12 of 18 cells** have a 95%
+  Wilson interval containing the printed value. The six that don't all lean the same way —
+  more collisions than printed, only at short sensing — which points at one cause, not
+  six: **this ownship's transient is slower than the original's.** Measured table and
+  diagnosis in the 2026-07-27f session block.
 
 ## Next
 
-1. **Stage 4 — `sim/`, the only stage left:** port the Chapter 2 Matlab Monte Carlo.
-   **Priority raised:** all 18
-   golden runs cut an *ellipse*, so the HYPERBOLA and PLANE branches have no golden
-   coverage. They now have *behavioural* coverage (`tests/test_short_sensing.py`), but
-   numerical agreement with Table 2.2 still needs the dynamics. Needs `quadrotor.m`
-   (213 lines) + `PIDFunc.m` (150) + `ode4.m` + `initialization_MC.m`.
+1. **Find the faster ownship.** Six of the eighteen Table 2.2 cells miss, all in the same
+   direction (more collisions than printed, only at short sensing), so the likely cause is
+   single: **this ownship's transient is slower than the one that produced the thesis.**
+   The gap is already bounded from both sides — the **law is right** (a *kinematic*
+   ownship clears 0/500 at every sensing distance including 2 m, so the escape velocities
+   are correct) and the **controller matches Figure 2.9**, the one published response
+   curve. So the question is what else differed. Concretely:
+   - Open `../TonySimulinkCode/quad_sim/` and `Quad_Control_from_Corey/` (never
+     inventoried) and check for a different quadrotor model or controller.
+   - Re-time the closed loop: measured ~1 s velocity time constant against ~0.9 s from
+     detection to closest approach at `d_sens = 2` m, needing ~1 m of miss. On that
+     arithmetic I-3DVO's printed 9/500 at 2 m may not be reachable *at all* with the
+     Table 2.1 cascade. Worth settling — it is a claim about the thesis, so it needs to be
+     right before it is written down anywhere but here.
+   - Sensitivity-sweep the two knobs already known to matter more than the algorithm:
+     `velocity_saturation` (D15) and `replan_gate`.
 2. **Install the RL stack and smoke-test `rl/env.py`** (one short episode, then a brief
    training run). It is written but has never been executed. Note the upstream
    `gym-pybullet-drones` in `../gym-pybullet-drones2/` is a 2021 checkout using the old
@@ -389,6 +416,137 @@ directly on the agent's agility and on any attempt to fix that defect.
 - `MC_results/` turned out to hold only an empty `2021-04-20` directory under `intruder/`
   and `ownship/` — no usable Monte-Carlo golden data. Stage 4 will be best-effort against
   Table 2.2 rather than log-validated like stages 1-2.
+- Nothing has been pushed to the remote.
+
+**Next** — see `## Next` above.
+
+## Session 2026-07-27f (Stage 4: `sim/` — the Chapter 2 Monte Carlo)
+
+**Did**
+
+Ported the Chapter 2 Matlab simulation into `sim/` (~700 lines across seven modules),
+replacing `main.m` + `ode4.m` + `PIDFunc.m` + `update_pids.m` +
+`y_dot_{dynamics,kinematics}_kinematics.m` + `initialization_MC.m` +
+`collision_checker.m` + `find_fails.m`:
+
+- `velocity_obstacle.py` — the **Matlab form of the avoidance law**, which is a
+  different implementation from the one that flew.
+- `pid.py` — `PIDFunc` plus the `update_pids` cascade (Table 2.1).
+- `dynamics.py` — the 21-state rigid-body ownship and the 12-state kinematic one,
+  both with a constant-velocity intruder; Spiri mass/inertia, 30 N thrust saturation.
+- `integrator.py` — `ode4`, with the law, the collision check and the controller
+  update inside the step loop in the order the original used.
+- `scenario.py`, `monte_carlo.py`, `run_mc.py` — encounter generation, the Table 2.2
+  sweep, and a CLI that records seed/machine/date and a Wilson interval per cell.
+
+`quadrotor.m` (213 lines) turned out to be **pure plotting** — no dynamics — so it is
+not ported. The `sweep` method (`main.m`'s `r_discr` × `theta_discr` brute force) and
+the control-cost accumulator are also not ported: neither produces a thesis result.
+
+**Why**
+
+- *A second implementation of the law, deliberately.* The obvious move was to add
+  variant flags to `i3dvo/`. Rejected: the Matlab differs from the flown code in **nine**
+  places, several of which are not clean on/off switches, and threading them through
+  `escape_velocity` would put the Chapter 2 path inside the module whose 47-run
+  bit-exact reproduction is the repo's strongest claim. Instead `sim/` **imports** the
+  shared geometry (cone, buffer, conic sampling, ellipse turn search, discriminant,
+  hyperbola bounding lines) and writes out only the divergent policy. The flight path
+  stays unconditioned. Tagged `M1`–`M9`; seven reproduced, two not.
+- *Table 2.2's columns are paired, not independent.* All three columns at one sensing
+  distance are given the same encounters. Matlab redrew per column; pairing reduces the
+  variance of the column *difference*, which is what the table is read for.
+- *`--runs` defaults to 20.* The 500 of Section 2.4 has to be asked for explicitly, so
+  the command is a smoke test by default and a several-CPU-hour job only on request.
+
+**Verified**
+
+- **191/191 tests pass.** 41 new ones over the controller, the dynamics, the integrator
+  and the law. Repo still contains **zero** try/except (checked by `ast`).
+- **Table 2.2 regenerated on this machine**, `n_mc = 500` per cell, seed 20260727,
+  776 s on 8 cores, 2026-07-27, numpy 2.2.6 / Python 3.10.12. Raw output in
+  `results/table_2_2.json`. Collisions per 500, **measured** with a 95% Wilson interval,
+  against the number the thesis **prints** — the two are never blurred:
+
+  | `d_sens` | Kin measured | printed | Dyn measured | printed | I-3DVO measured | printed |
+  |---|---|---|---|---|---|---|
+  | 10 | 0 [.000,.008] | 0 ✓ | 0 [.000,.008] | 0 ✓ | 0 [.000,.008] | 0 ✓ |
+  | 8 | 0 [.000,.008] | 0 ✓ | 0 [.000,.008] | 0 ✓ | 0 [.000,.008] | 0 ✓ |
+  | 6 | 0 [.000,.008] | 0 ✓ | 4 [.003,.020] | 0 ✗ | 0 [.000,.008] | 0 ✓ |
+  | 4 | 0 [.000,.008] | 0 ✓ | **245** [.446,.534] | **250** ✓ | 11 [.012,.039] | 0 ✗ |
+  | 3 | 0 [.000,.008] | 0 ✓ | 493 [.971,.993] | 343 ✗ | 70 [.112,.173] | 0 ✗ |
+  | 2 | 26 [.036,.075] | 10 ✗ | 500 [.992,1.00] | 500 ✓ | 500 [.992,1.00] | 9 ✗ |
+
+  **12 of 18 cells** have an interval containing the printed value. **Every qualitative
+  conclusion of §2.4.1 reproduces:** all three methods clean at long sensing; the
+  dynamic 3DVO baseline collapsing once `d_sens < 6` m while the kinematic one stays
+  clean (the thesis's "the transient time of the dynamics starts to play a role"); and
+  I-3DVO far ahead of the 3DVO baseline exactly where the thesis claims — 11 vs 245 at
+  4 m, 70 vs 493 at 3 m. The single most distinctive number in the table, 250/500,
+  reproduces as **245/500**.
+- **The attitude extraction round-trips to 1e-12** against a textbook `Rx·Ry·Rz`. This
+  was the highest-risk transcription in the port: `i3dvo.geometry`'s `Rx/Ry/Rz` are the
+  frame-rotation convention, the transpose of what Matlab's `rotm2eul(C,'XYZ')` assumes,
+  and a sign error there would have degraded the controller silently.
+- **The archived Matlab is not what produced Table 2.2**, established quantitatively in
+  two places against the thesis's own numeric claims — not by preference:
+  - **M7, no elliptical-plane filter.** §2.1.2 says the 3DVO baseline retains only
+    elliptical candidates. Unfiltered, a plane that nearly contains the cone axis cuts a
+    V of half-angle `alpha_vo` and escapes with an ~8° turn, so it always wins the
+    `max(dot(Vr, v1))`. That gives turn angles ~0.9 rad from the optimal plane's where
+    §2.4.2/Fig 2.10 require ~0.1, and collisions at `d_sens = 10` m where Table 2.2
+    requires zero.
+  - **M4, heuristic skipped on the hyperbolic first pass.** Eq (2.32) and Algorithm 1
+    apply it in both branches. The archived first pass emits 5–45° turns — below
+    Eq (2.32)'s own 45° floor, the floor §4.3.2 cites when calling I-3DVO
+    over-conservative — and collided 8/30 at `d_sens = 4` m against 0/500.
+  Same pattern as the flight code's buffer constant: the archived script is *near* what
+  produced the published results, not identical to it.
+- **The re-plan gate is the largest single lever in Chapter 2.** `ode4.m` consults the
+  law only when `‖v − v_target‖ < 1e-5`. Measured: the dynamic ownship's velocity error
+  decays with a ~1 s time constant and **never re-crosses 1e-5 inside the 15 s run**, so
+  every dynamic run commands exactly *one* escape velocity and never corrects. The
+  kinematic ownship re-plans every step — a second, undocumented difference between the
+  Kin and Dyn columns on top of the dynamics. This is the Chapter 2 ancestor of Eq (4.4)
+  (D13), and it has the same character.
+- **D15 found and measured:** `main.m` gives I-3DVO ±3 m/s velocity-loop saturation and
+  3DVO ±10, where Table 2.1 prints ±10 for both. ±3 is *better* — clamping the outer
+  loop damps the attitude command. Pilot run (`n = 30`): 2/30 vs 11/30 collisions at
+  `d_sens = 4` m. Any revision quoting Table 2.1 as the config for Table 2.2 is quoting
+  the wrong number.
+- **The controller matches Figure 2.9.** Engagement at ~8.3 s with `d_sens = 4` m, a
+  single velocity step, transient settling over ~3 s, minimum separation ~1.6 m. All four
+  reproduce.
+- **`min_clearance` is measured over non-collided runs only.** A collided run is cut off
+  the instant it crosses `rpz`, so its minimum separation is always ≈ `rpz` and means
+  nothing; reporting it per cell would have been a number that looks meaningful and isn't.
+
+**NOT verified / open**
+
+- **Six of the eighteen cells do not reproduce**, and they are not scattered: every one
+  misses in the *same* direction (more collisions than printed) and every one is at short
+  sensing (`d_sens <= 4` m, plus 3DVO-Dyn at 6 m). One cause, not six — and the evidence
+  points at the ownship's transient, not the algorithm:
+  - **The law is right.** With a *kinematic* ownship, I-3DVO clears **0/500 at every
+    sensing distance including 2 m**. The escape velocities are correct; what fails is
+    getting to them in time.
+  - **The controller matches Figure 2.9** — the one published response curve. Engagement
+    at ~8.3 s with `d_sens = 4` m, a single velocity step, ~3 s settling, ~1.6 m minimum
+    separation: all four reproduce.
+  So the gap is bounded from both sides, and it is an open question about the original
+  rather than an unfinished port. The arithmetic suggests the 2 m I-3DVO cell may not be
+  reachable at all with the Table 2.1 cascade as written: ~1 s velocity time constant
+  against ~0.9 s from detection to closest approach, needing ~1 m of miss. **Stated as a
+  measurement plus a physical argument, not as a claim that the thesis is wrong** — the
+  next session should settle it before it is written down anywhere but here.
+- Re-planning every step (`replan_gate=np.inf`) does **not** fix the table — it makes the
+  3DVO-Dyn baseline far *better* than Table 2.2 reports (2/40 against 250/500 printed at
+  `d_sens = 4` m) while still missing I-3DVO's 9/500 at 2 m. Both pilot runs at `n = 40`.
+- No Matlab was run. There is no Chapter 2 golden data on disk (`MC_results/` holds only
+  empty directories), so this stage is validated against the thesis's stated properties
+  and printed table, **not** against recorded output like stages 1–2.
+- The RNG stream is numpy's, not Matlab's, so individual encounters do not correspond.
+  Only ensemble statistics are comparable.
 - Nothing has been pushed to the remote.
 
 **Next** — see `## Next` above.

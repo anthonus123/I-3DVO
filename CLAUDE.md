@@ -81,6 +81,11 @@ Table 2.2 — collisions out of `n_mc = 500` per cell:
 | 3 | 0 | 343 | 0 |
 | 2 | 10 | 500 | 9 |
 
+**Regenerated on this machine** (2026-07-27, `n_mc = 500`, seed 20260727):
+`results/table_2_2.json`, table and diagnosis in `SPIKE_LOG.md`. 12 of 18 cells agree
+within a 95% Wilson interval; 250 at `d_sens = 4` m comes out at **245**. Quote the
+regenerated numbers as measured and these as the thesis's — never blur the two.
+
 Flight tests (Table 3.4): **27 flights, 23 unique, 25 pass / 2 fail** (16a, 23c).
 Avoidance computation ≈ **0.1 ms** on an i7-9700K.
 
@@ -96,7 +101,9 @@ RL (Ch 4), DQN via SB3, 4 fully-connected hidden layers × 256, 5M steps, 5 h wa
 Ch 2 Matlab: RK4 `ode4`, timestep **0.005 s**, total **15 s**, thrust saturation **30 N**,
 mass **1 kg**, principal inertias **(2, 2, 4) kg·m²** (Spiri), `n_vert = 100`, `r_pz = 1 m`,
 `k` step 1. Ownship starts `[-10,0,0]` m at `[1,0,0]` m/s; intruder `x_i ∈ [10,13]`,
-`y_i, z_i ∈ [-8,8]`, velocity set to reach the origin in 10 s. Controller gains: Table 2.1.
+`y_i, z_i ∈ [-8,8]`, velocity set to reach the origin in 10 s. Controller gains: Table 2.1
+— **but see D15**: `main.m` actually used ±3 m/s velocity-loop saturation for I-3DVO and
+±10 for 3DVO, not the ±10 Table 2.1 prints for both, and the difference is large.
 
 Ch 3 flight: PX4 **1.12.0-stable** on mRo PixRacer R15, Raspberry Pi 2 Model B companion
 (Ubuntu 18.04, Python 3.6, NumPy 1.19.5, **MAVSDK-Python 0.19.0**), EKF2, PX4 default
@@ -189,6 +196,55 @@ numbers.
 | D12 | `optimal_plane` divides by `sin(theta)`, so a **perfectly level encounter is singular** — numpy silently returns `±pi/2`, collapsing the "optimal" plane to a fixed vertical plane regardless of azimuth. Level encounters are the common urban case. Not mentioned in the thesis. |
 | D14 | **Fixed, not reproduced.** The speed-up loop can leave a turn angle `NaN`: if the discriminant is negative for only *one* bounding line, that line's `sqrt` yields `NaN`, and the loop's own guard cannot catch it because every comparison against `NaN` is False. The original returned an **all-`NaN` velocity with `engaged=True`** — and the flight layer would have commanded it. Reachable in the hyperbolic (short-sensing) branch, ~1 in 4000 random short-range encounters. The port degrades safely: `engaged=False`, hold the previous target, `Solution.degenerate=True`. |
 | D13 | §4.2.3 states Eq (4.4) as a **0.01 m/s** gate on `‖v_targ − v_curr‖` before the agent may act again. The code that trained both agents gated on the **angle** between current and target velocity, converted to **degrees**, at the same numeric 0.01 — a ~175× tighter and dimensionally different condition. The m/s form is present but commented out. This is the gate behind the "effective turn is 1.15° not 3°" note, so it bears directly on the agent's agility. |
+| D15 | `main.m` gives the I-3DVO Monte-Carlo runs velocity-loop saturation limits of **±3 m/s** and the 3DVO runs **±10 m/s**, while Table 2.1 prints ±10 for both. The two dynamic columns of Table 2.2 therefore differ by more than the avoidance algorithm. **Measured, and it matters:** ±3 is *better*, not worse — at `d_sens = 4` m I-3DVO collides 2/30 with ±3 against 11/30 with ±10 (pilot run, `n = 30`, so the interval is wide; the direction is the claim, not the ratio), because clamping the outer loop damps the attitude command. Any revision quoting Table 2.1 as the configuration for Table 2.2 is quoting the wrong number. |
+
+## The Chapter 2 law is a different implementation from the flown one
+
+`sim/velocity_obstacle.py` is the Matlab (Chapter 2) member of the family;
+`i3dvo/avoidance.py` is the flown one. They share the cone, the buffer, the
+conic sampling, the ellipse turn search and the discriminant — imported, not
+copied — and diverge in nine places tagged `Mn` in that module's docstring.
+The flight path stays unconditioned so its 47-run bit-exact reproduction cannot
+rot; do **not** merge the two behind flags.
+
+Two of the nine are places where the **archived Matlab cannot be what produced
+the published numbers**, established quantitatively, not by preference:
+
+- **M7 — no elliptical-plane filter.** §2.1.2 says the 3DVO baseline retains
+  only elliptical candidates (hyperbolic ones were added in §2.4.1 purely as a
+  short-sensing fallback). The archived `twelve_planes` maximises over all
+  twelve. Unfiltered, a plane that nearly contains the cone axis cuts a V of
+  half-angle `alpha_vo` and escapes with an ~8° turn, so it always wins — giving
+  turn angles ~0.9 rad from the optimal plane's where §2.4.2 requires ~0.1, and
+  collisions at `d_sens = 10` m where Table 2.2 requires zero.
+- **M4 — the heuristic is skipped on the hyperbolic first pass.** Eq (2.32) and
+  Algorithm 1 apply it in both branches. The archived first pass emits 5–45°
+  turns, below Eq (2.32)'s own 45° floor (the floor §4.3.2 cites when calling
+  I-3DVO over-conservative), and collides 8/30 at `d_sens = 4` m against 0/500.
+
+This is the same pattern already established for the flight code's buffer
+constant: the archived script is *near* what produced the published results,
+not identical to it. Follow the thesis text where they disagree, and say so.
+
+## The re-plan gate is the largest single lever in Chapter 2
+
+`ode4.m` consults the avoidance law only when `‖v − v_target‖ < 1e-5`. Measured
+here: the dynamic ownship's velocity error decays with a ~1 s time constant and
+**never re-crosses 1e-5 inside the 15 s run**, so each dynamic Monte-Carlo run
+commands exactly *one* escape velocity and never corrects as the geometry
+evolves. The kinematic ownship, snapped onto its target every step, re-plans
+continuously — which is a second, undocumented difference between the Kin and
+Dyn columns, on top of the dynamics.
+
+This is the Chapter 2 ancestor of Eq (4.4)'s gate in the RL chapter (D13), and
+it has the same character: a convergence threshold doing far more than it looks.
+`sim.simulate(..., replan_gate=np.inf)` re-plans every step; the effect is large
+and it does **not** simply improve the table — it makes the 3DVO-Dyn baseline
+far *better* than Table 2.2 reports (2/40, against 250/500 printed, at
+`d_sens = 4` m) while still not reaching I-3DVO's reported 9/500 at 2 m. Both
+figures are pilot runs at `n = 40`. Neither setting reproduces
+the whole table; the 1e-5 gate of `ode4.m` is the default because it is what the
+source says and it reproduces the baseline column well.
 
 ## Reproducing the flight logs: the buffer constant
 

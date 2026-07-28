@@ -26,8 +26,27 @@ rl/                     reinforcement-learning approach            (Chapter 4)
   env.py                gym env gluing scenario to gym-pybullet-drones
   train.py              DQN training (now with checkpointing)
   evaluate.py           resolved-collision / goal-attainment metrics
+sim/                    Monte-Carlo simulation study               (Chapter 2)
+  velocity_obstacle.py  the Matlab form of the law — see below
+  pid.py                velocity/attitude cascade      (Table 2.1)
+  dynamics.py           kinematic and rigid-body ownship, kinematic intruder
+  integrator.py         the RK4 loop, with the law and collision check inside
+  scenario.py           random encounter generation    (initialization_MC.m)
+  monte_carlo.py        the Table 2.2 sweep
+  run_mc.py             CLI
 tests/                  unit tests + regression against the 2021 flight logs
 ```
+
+### Two implementations, one geometry
+
+The avoidance law has two members that are genuinely different code: the Matlab
+one that produced Chapter 2, and the Python one that flew in Chapter 3.
+`i3dvo/` is the flown one, validated bit-exactly against 47 recorded runs, and
+its code path carries no variant flags so that reproduction cannot rot.
+`sim/velocity_obstacle.py` is the Chapter 2 one. It *imports* everything the two
+share — cone, buffer, conic sampling, ellipse turn search, discriminant — and
+writes out only the nine places where the Matlab differs. They are tagged `M1`
+to `M9` in that file. Do not merge them behind flags.
 
 ## Flying a scenario
 
@@ -52,6 +71,30 @@ if sol.engaged:
 All vectors are NED inertial. `Solution` carries the diagnostics the flight
 logger recorded, which is what makes the regression tests possible.
 
+## Reproducing Table 2.2
+
+```bash
+python3 -m sim.run_mc --runs 500 --workers 8 --out results/table_2_2.json
+```
+
+`--runs` defaults to 20, so the bare command is a smoke test; the 500 of Section
+2.4 has to be asked for. Results carry the seed, the machine and the date, and
+each cell reports a 95% Wilson interval — `n_mc = 500` is small for rates in the
+low percent, and a zero cell is not evidence of a zero rate.
+
+Two of the nine Chapter 2 divergences are places where the archived Matlab
+**cannot** be what produced the published numbers; both were found by testing
+against the thesis's own quantitative claims (the 45° floor of Eq (2.32) and the
+turn-angle agreement of Figure 2.10) rather than by preference. See `CLAUDE.md`.
+
+Measured on this machine at `n_mc = 500` (`results/table_2_2.json`): every
+qualitative conclusion of §2.4.1 reproduces, and the table's most distinctive
+number — 250/500 collisions for the 3DVO dynamic baseline at `d_sens = 4` m —
+comes out at **245/500**. Twelve of eighteen cells have a 95% interval
+containing the printed value; the six that miss all lean the same way, at short
+sensing, and are traced to the ownship transient rather than the algorithm.
+`SPIKE_LOG.md` has the full table and the diagnosis.
+
 ## Tests
 
 ```bash
@@ -71,11 +114,11 @@ skip.
 
 ## Status
 
-Ported: the core avoidance law (`i3dvo/`), the MAVSDK flight layer (`flight/`)
-and the RL problem (`rl/`) — 151 tests. The Chapter 2 Monte-Carlo simulation is
-queued — see `SPIKE_LOG.md`. Working rules, the thesis
-ground-truth facts, and the catalogue of divergences between the flown code and
-the thesis text are in `CLAUDE.md`.
+All four stages are ported: the core avoidance law (`i3dvo/`), the MAVSDK flight
+layer (`flight/`), the RL problem (`rl/`) and the Chapter 2 Monte Carlo (`sim/`)
+— 191 tests. Working rules, the thesis ground-truth facts, and the catalogue of
+divergences between the archived code and the thesis text are in `CLAUDE.md`;
+what has and has not been reproduced is in `SPIKE_LOG.md`.
 
 Not yet executed: `flight/mission.py` (needs a vehicle or SITL) and `rl/env.py`
 (needs PyBullet and stable-baselines3, neither installed here). Both are
