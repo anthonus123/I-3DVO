@@ -1,0 +1,76 @@
+# The OWNSHIP leg of the I-3DVO encounter. Fly this on Drone 1.
+# The intruder leg is i3dvo_intruder.yaml, on Drone 2. Run both.
+#
+# `controller_name: "i3dvo"` is deliberately a name AAS does not have in its
+# `controller_map_`; that sends px4_offboard.cpp:181-190 down its failsafe branch
+# so it publishes no references and the i3dvo_avoidance node owns the setpoint
+# stream uncontested. See ros2/README.md.
+#
+# GEOMETRY -- this is not decoration, the law refuses to turn outside it:
+#
+#   * The ownship flies NORTH and the intruder approaches FROM THE NORTH. The
+#     regime guard's "intruder ahead" test is `delta_x > 0`, which under D1
+#     (the law is NED-inertial, with no body rotation) means geographic north,
+#     not the ownship's heading. A southbound encounter is rejected.
+#   * The ownship cruises 0.5 m ABOVE the intruder. The usable elevation band is
+#     narrow: below ~2 deg the guard rejects the geometry as singular (D12),
+#     above the collision cone's half-angle the two simply miss and the law
+#     never engages. 0.5 m holds the band from 10 m separation down to 4 m.
+#     The ownship is the higher of the two because D2 makes every escape a
+#     climb, so it must climb away from the intruder, not into it.
+#   * The intruder's track is offset 2 m EAST of the ownship's, which decides
+#     which conic the law cuts. Measured here: symmetric head-on gives a
+#     HYPERBOLA (the branch with no golden-log coverage), 2 m of lateral offset
+#     gives an ELLIPSE, which is what all 47 reproducible 2021 runs cut.
+#
+# FLAT WORLD REQUIRED. `takeoff_altitude` and `reposition altitude` are
+# per-drone PX4-local, referenced to each vehicle's own home, but the tracks
+# arrive as absolute LLA. The 0.5 m split below is only a real 0.5 m if both
+# aircraft spawn on ground of the same elevation. AAS's default world
+# `impalpable_greyness` is a flat `ground_plane` with no heightmap, so it holds;
+# a world with terrain relief (e.g. swiss_town) would silently break it.
+#
+# TIMING IS UNTUNED. The legs below have never been run; the two aircraft have
+# to arrive in the same place at the same time for the law to see anything.
+# Expect to adjust the waits on the first SITL run.
+
+type: Sequence
+name: I3DVO_Ownship
+children:
+  - action: takeoff
+    name: "Takeoff to 20.5m, 0.5m above the intruder"
+    params:
+      takeoff_altitude: 20.5
+
+  - action: speed
+    name: "Cruise at 2 m/s, as Table 3.3"
+    params:
+      speed: 2.0
+
+  - action: wait
+    name: "Let the speed setting and the intruder's run-up settle"
+    params:
+      duration: 12.0
+
+  # Establish the ownship on its cruise before handing over: the re-plan gate in
+  # aas.scenario only re-solves once the vehicle has settled onto its target.
+  - action: reposition
+    name: "Run north into the encounter"
+    params:
+      east: 0.0
+      north: 100.0
+      altitude: 20.5
+
+  - action: offboard
+    name: "I-3DVO referencing"
+    params:
+      controller_name: "i3dvo"
+      max_duration_sec: 60.0
+
+  - action: land
+    name: "Return and land"
+    params:
+      landing_altitude: 20.5
+
+run_with:
+  ros2 run mission mission --conops i3dvo_ownship.yaml --ros-args -r __ns:=/Drone$DRONE_ID -p use_sim_time:=true

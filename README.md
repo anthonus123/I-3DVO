@@ -47,7 +47,15 @@ sim/                    Monte-Carlo simulation study              (Chapter 2)
   scenario.py           random encounter generation
   monte_carlo.py        the Table 2.2 sweep
   run_mc.py             CLI
-tests/                  196 tests; regression against the 2021 flight logs
+aas/                    bridge to the aerial-autonomy-stack simulator
+  geodesy.py            WGS84 geodetic to local NED
+  tracks.py             SwarmObs track picture to intruder state
+  scenario.py           preconditions, regime guard, re-plan gate
+ros2/                   the ROS 2 side of that bridge — see ros2/README.md
+  i3dvo_avoidance/      the node (a thin shell over aas/)
+  missions/             ownship + intruder behaviour-tree missions
+  install_overlay.sh    copies the overlay into the AAS workspace
+tests/                  222 tests; regression against the 2021 flight logs
   fingerprint.py        refactor guard for the short-sensing paths (see Tests)
 ```
 
@@ -132,11 +140,17 @@ Take off and hand over in offboard mode first; land manually afterwards. The
 intruder offset is relative to the collision point, matching the 2021 run naming
 (`InitPos[13 -2  7]`).
 
+That path needs a real vehicle. For a simulator, `aas/` and `ros2/` run the same
+law inside the [aerial-autonomy-stack](https://github.com/JacopoPan/aerial-autonomy-stack)
+(PX4 SITL + Gazebo), pinned as a submodule and attached **without patching it** —
+see `ros2/README.md` for how, and for the two caveats that matter (the D8/D12
+regime guard, and `/tracks` at 1 Hz).
+
 ## Tests
 
 ```bash
 pip install -e ".[dev]"
-python3 -m pytest tests/ -q          # 196 tests
+python3 -m pytest tests/ -q          # 222 tests
 ```
 
 The regression tests replay the August 2021 logs and require the port to
@@ -181,8 +195,12 @@ every tracked module.
 All four stages are ported: the core law (`i3dvo/`), the MAVSDK flight layer
 (`flight/`), the RL problem (`rl/`) and the Chapter 2 Monte Carlo (`sim/`).
 
-**Not yet executed:** `flight/mission.py` (needs a vehicle or SITL) and
-`rl/env.py` (needs PyBullet and stable-baselines3). Both are restructurings of
+A fifth stage, `aas/` + `ros2/`, carries the law into the aerial-autonomy-stack
+simulator.
+
+**Not yet executed:** `flight/mission.py` (needs a vehicle or SITL),
+`rl/env.py` (needs PyBullet and stable-baselines3), and the `ros2/` node (needs
+the AAS docker images built). All are restructurings of
 code that ran in 2021, not newly validated software — anything beyond a SITL run
 before the next real flight would be reckless. Their dependency-free logic (the
 intruder model, the log format, the whole RL problem definition) is covered by

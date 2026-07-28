@@ -301,6 +301,37 @@ covered instead by constructed short-range geometry in
 that is what found D14. Numerical agreement with the thesis for those branches
 still depends on the `sim/` port (Table 2.2).
 
+## The simulator: aerial-autonomy-stack
+
+There is no simulator in the thesis artifacts, so Jacopo Panerati's
+**aerial-autonomy-stack** (PX4/ArduPilot SITL + Gazebo + ROS 2; ICUAS 2026,
+co-authored by **Iraj Mantegh**) is pinned as a submodule at
+`third_party/aerial-autonomy-stack`. `aas/` is the ROS-free decision layer,
+`ros2/` the node. Full rationale in `ros2/README.md`.
+
+**AAS is never patched.** The hook is the `controller_name` string: a name AAS
+does not have in `controller_map_` sends `px4_offboard.cpp:181-190` down its
+failsafe branch, so it publishes nothing, while `dds_topics.yaml:112,130` leave
+`/fmu/in/offboard_control_mode` and `/fmu/in/trajectory_setpoint` open to any
+DDS participant. Do not "simplify" this by forking AAS or porting the law to
+C++ — that would recreate the multiple-drifting-copies problem `i3dvo/` exists
+to solve.
+
+Two things the thesis results do **not** cover on this path:
+
+- **D8 and D12 are live here.** AAS's normal case is level cruise (D12's
+  singular `sin(theta)`) with tracks on arbitrary bearings (D8's lost quadrant).
+  The 2021 campaign flew neither. `aas.scenario.regime_reason` detects and
+  reports both and holds the previous target rather than turning. Do not fix
+  D8/D12 in `i3dvo/` to make an AAS scenario work — that breaks the 47-run
+  bit-exact reproduction. Design the encounter instead: intruder ahead, a few
+  degrees of elevation offset, in the band between ~2 deg and the cone
+  half-angle.
+- **`/tracks` is 1 Hz**, against the 20 Hz telemetry Chapter 3 ran on. Ownship
+  state comes from `fmu/out/vehicle_local_position_v1` at 100 Hz; intruder
+  tracks are dead-reckoned and clamped at 2 s. This is a real degradation of the
+  sensing assumption.
+
 ## Code style
 
 - **Never use try/except.** Explicit result/error checks, per the user's global rule.

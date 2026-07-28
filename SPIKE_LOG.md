@@ -8,8 +8,9 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
 
 ## Status
 
-- **Repo holds `i3dvo/` + `flight/` + `rl/` + `sim/`**, `pyproject.toml`, 191 passing
-  tests, the thesis PDF, `CLAUDE.md` and this log. **All four stages are ported.**
+- **Repo holds `i3dvo/` + `flight/` + `rl/` + `sim/` + `aas/` + `ros2/`**, `pyproject.toml`,
+  222 passing tests, the thesis PDF, `CLAUDE.md` and this log. **All four thesis stages are
+  ported**, plus a fifth bridging them to a simulator.
 - **Subject:** Anthony Maalouly, *Geometric and Learning-based Collision Avoidance for
   Quadrotors*, MSc, McGill Mechanical Engineering, submitted 2021-12-15 (PDF compiled
   2022-03-30), 104 pages. Supervisors Inna Sharf, Iraj Mantegh. Chapter 2 = ICUAS 2021 [44].
@@ -79,6 +80,15 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   docstrings that cited the thesis **wrongly** were corrected, and the handling of the
   two corrections to Jenie [27] is now measured rather than asserted — see the
   2026-07-28 session block.
+
+- **STAGE 5 DONE — `aas/` + `ros2/`, 222 tests green. The repo now has a simulator.**
+  Jacopo Panerati's **aerial-autonomy-stack** (PX4/ArduPilot SITL + Gazebo + ROS 2,
+  co-authored with **Iraj Mantegh**, the thesis's own co-supervisor) is pinned as a
+  submodule at `third_party/aerial-autonomy-stack` (`114d5275`, 2026-07-28) and the
+  Chapter 3 law is attached to it **without patching it** — no fork, no C++ port, one
+  copy of the algorithm. `aas/` is ROS-free numpy and unit-tested here; the ROS 2 node
+  is a thin shell. **Written, not run against SITL** — the docker images have not been
+  built on this box. Details and caveats in `ros2/README.md`.
 
 ## Next
 
@@ -798,3 +808,108 @@ removal. Corrected here rather than silently.
 - `flight/mission.py` and `rl/env.py` remain unexecuted.
 
 **Next** — see `## Next` above; unchanged.
+
+---
+
+## Session 2026-07-28b
+
+**Did** — Gave the repo a simulator. Pinned Jacopo Panerati's
+**aerial-autonomy-stack** as a submodule (`third_party/aerial-autonomy-stack`,
+`114d5275`, 2026-07-28) and attached the Chapter 3 law to it. New `aas/` package
+(ROS-free numpy: `geodesy.py`, `tracks.py`, `scenario.py`) and `ros2/` overlay
+(ament_python node, two mission YAMLs, `install_overlay.sh`). 26 new tests, 222
+green. Nothing in the submodule is modified.
+
+**Why** — `flight/` needs a real vehicle, so Chapter 3 had no executable path on
+this box. AAS supplies PX4 SITL + Gazebo + a ground system, and its ICUAS 2026
+paper is co-authored by **Iraj Mantegh**, this thesis's co-supervisor.
+
+**Verified**
+
+- **No patch to AAS is needed, and the first design was wrong.** The initial plan
+  added a thin C++ controller to `px4_offboard.cpp`, on the belief that only a
+  registered controller may publish setpoints. Reading the source killed that:
+  (a) `/fmu/in/offboard_control_mode` and `/fmu/in/trajectory_setpoint` are both
+  in the uXRCE-DDS `subscriptions` list (`dds_topics.yaml:112,130`), so any DDS
+  participant may publish them; (b) an unknown `controller_name` leaves
+  `active_controller_func_` null and AAS's own loop then publishes **nothing**
+  (`px4_offboard.cpp:181-190,338-347`) — an explicit failsafe branch; (c)
+  `/offboard_flag` is raised a full second before PX4 is commanded into OFFBOARD
+  (`px4_interface.cpp:598-623`), which is precisely the window a substitute
+  reference generator needs. So `controller_name: "i3dvo"` is the whole hook.
+- **The law is translation-invariant**, so the local-frame origin is free and the
+  AMSL-vs-ellipsoidal ambiguity in `DroneObs.altitude_m`
+  (`state_sharing_node.cpp:92` vs `:109`) cancels within one autopilot type.
+  Measured, not assumed: `test_a_common_altitude_datum_offset_cancels`.
+- **Geodesy is only good to ~1 mm** — positions are differenced at ECEF
+  magnitudes of 6.4e6 m. The test tolerances say so rather than asserting
+  precision that does not exist. Scale checked against 30.9 m/arcsec.
+- **D8 and D12 are live hazards here, unlike in the 2021 campaign.** AAS's normal
+  case is level cruise (`theta ~ 0`, D12 singular) with tracks from arbitrary
+  bearings (`delta_x < 0`, D8's lost quadrant). The campaign only ever flew an
+  intruder ahead with an elevation offset, so neither was ever exercised.
+  `aas.scenario.regime_reason` detects and reports both and holds the previous
+  target instead of turning — the same degrade-safely idiom as the D14 fix.
+  Deliberately **not** fixed in `i3dvo/`: that would break the 47-run bit-exact
+  reproduction.
+- **The useful elevation band is narrow**, found by a test that first failed:
+  below ~2 deg the regime guard rejects the geometry, above the cone half-angle
+  (~7 deg at 8 m with `rpz = 1`) the two simply miss and imminence never fires.
+  The test's intruder velocity is now *solved* for a collision course rather than
+  guessed.
+- The closing sweep in `test_the_held_target_is_never_nan` is **hyperbolic
+  throughout** (measured, asserted) — the branch `CLAUDE.md` records as having no
+  golden-log coverage at all. `arccos` does go out of domain in
+  `hyperbola_bounding_lines`, but the other bounding line recovers it, so no
+  degenerate solve occurs and no NaN reaches the setpoint.
+- **The lateral offset alone selects the conic — the single most useful finding
+  of the session.** Swept `d_sens` (10, 15), `buffer_rate` (1, 2), closing speed
+  (2.5-4 m/s) and lateral offset (0, 2 m): a *perfectly symmetric* head-on
+  encounter cuts a **HYPERBOLA** at every setting, and 2 m of lateral offset
+  cuts an **ELLIPSE** at every setting. Nothing else changed the branch. This
+  explains why all 47 reproducible 2021 runs cut ellipses — the campaign always
+  flew a lateral offset, which is what run names like `InitPos[13 -2 7]` record.
+  It also means an obvious-looking "clean head-on" test scenario lands on the
+  branch with **no golden coverage at all**. The shipped intruder mission
+  therefore offsets its track 2 m east, and the finding is pinned by
+  `test_lateral_offset_is_what_selects_the_conic`.
+- **The shipped mission geometry is measured, not argued**: 0.5 m vertical and
+  2 m lateral keeps `regime_reason` satisfied from 10 m separation down to 3 m,
+  engages from 9 m inward, cuts an ellipse throughout, and turns 1.02-1.31 rad
+  (59-75 deg) — consistent with Eq (2.32)'s 45 deg floor.
+- Hygiene (`test_hygiene.py`) runs off `git ls-files`, so the new files were
+  staged before it was re-run. Zero try/except; pyflakes clean.
+
+**Corrected before shipping** (all three found by review, none by the tests):
+
+- The first mission was a *single* file applied to both aircraft, so both flew
+  to `altitude: 20.0` — identical altitude, `delta_z = 0`, and the D12 guard
+  would have rejected every single cycle. The node would have held forever
+  without ever turning, and the first SITL run would have looked like a bug in
+  the integration. Now two files with a 0.5 m altitude split.
+- The publisher QoS left `reliability` unset while AAS's `rclcpp::QoS(10)`
+  resolves to RELIABLE. A publisher offering less than the subscriber requests
+  is a QoS incompatibility, which ROS 2 reports as **total silence with no
+  error** — indistinguishable from PX4 refusing offboard. Now pinned explicitly.
+- `regime_reason`'s `delta_x > 0` is a **north** test, not an "ahead" test,
+  because D1 keeps the law NED-inertial with no body rotation. A valid head-on
+  encounter flown *southbound* is rejected. The 2021 campaign satisfied this
+  implicitly by always flying north. Now stated in `ros2/README.md` and in the
+  mission files rather than left to be rediscovered.
+
+**Not verified** — **nothing has been run against SITL.** The AAS images are not
+built on this box (`sim_build.sh` is a ~45 min first build). The node has never
+been loaded by `rclpy`; `px4_msgs`, `ground_system_msgs` and
+`autopilot_interface_msgs` are not importable here, so `ros2/i3dvo_avoidance`
+is checked only by pyflakes. No thesis number has been re-measured through this
+path, and the validation gate has not been touched.
+
+**Next** — build the AAS images and fly the two-quad encounter
+(`ros2/missions/i3dvo_ownship.yaml` + `i3dvo_intruder.yaml`, one per aircraft).
+The first thing to confirm is that PX4 actually accepts OFFBOARD from our stream
+inside the one-second window; the second is the mission timing, which is untuned
+— the two aircraft have to arrive together or the law sees nothing. Beyond
+that, `aas-gym` (Gymnasium wrapper, `AsyncVectorEnv`, 10x faster than real time)
+is the obvious lever for regenerating a Table-2.2-style sweep against real
+rigid-body physics instead of `sim/`'s point mass — but that is Chapter 2/4 work
+and the validation gate applies to it in full.

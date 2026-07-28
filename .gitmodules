@@ -1,0 +1,3 @@
+[submodule "third_party/aerial-autonomy-stack"]
+	path = third_party/aerial-autonomy-stack
+	url = https://github.com/JacopoPan/aerial-autonomy-stack.git

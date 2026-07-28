@@ -1,0 +1,80 @@
+# The INTRUDER leg of the I-3DVO encounter. Fly this on Drone 2.
+# The ownship leg is i3dvo_ownship.yaml, on Drone 1. Run both.
+#
+# The intruder is an ordinary AAS aircraft: it runs no avoidance and never
+# reacts. That is deliberate -- it stands in for the virtual point-mass intruder
+# of Chapter 3 (`flight/intruder.py`), against which all 27 flight tests were
+# flown. The whole burden of the encounter is on the ownship.
+#
+# It cruises 0.5 m BELOW the ownship (20.0 vs 20.5) and approaches from the
+# north; see the geometry note in i3dvo_ownship.yaml for why both of those are
+# load-bearing rather than arbitrary.
+#
+# TIMING IS UNTUNED -- see i3dvo_ownship.yaml.
+
+type: Sequence
+name: I3DVO_Intruder
+children:
+  - action: takeoff
+    name: "Takeoff to 20.0m, 0.5m below the ownship"
+    params:
+      takeoff_altitude: 20.0
+
+  - action: speed
+    name: "Transit north quickly to take station"
+    params:
+      speed: 6.0
+
+  - action: wait
+    name: "Wait 2s for the speed to be set"
+    params:
+      duration: 2.0
+
+  # The 2 m east offset is load-bearing, and measured: a perfectly symmetric
+  # head-on encounter cuts a HYPERBOLA, the branch with no golden-log coverage
+  # at all, while 2 m of lateral offset cuts an ELLIPSE -- which is what all 47
+  # reproducible 2021 runs cut. It is also why those runs are named like
+  # `InitPos[13 -2 7]`: they always had a lateral offset.
+  - action: reposition
+    name: "Take station 60m north, 2m east of the ownship's track"
+    params:
+      east: 2.0
+      north: 60.0
+      altitude: 20.0
+
+  - action: wait
+    name: "Fly out and settle"
+    params:
+      duration: 12.0
+
+  - action: speed
+    name: "Close at 2 m/s, matching the ownship"
+    params:
+      speed: 2.0
+
+  - action: wait
+    name: "Wait 2s for the speed to be set"
+    params:
+      duration: 2.0
+
+  # Head-on: the ownship is northbound from its home, this is southbound past
+  # it, so they close at ~4 m/s and meet around 40 m north.
+  - action: reposition
+    name: "Run south past the ownship, holding the 2m east offset"
+    params:
+      east: 2.0
+      north: -60.0
+      altitude: 20.0
+
+  - action: wait
+    name: "Hold the collision course through the encounter"
+    params:
+      duration: 60.0
+
+  - action: land
+    name: "Return and land"
+    params:
+      landing_altitude: 20.0
+
+run_with:
+  ros2 run mission mission --conops i3dvo_intruder.yaml --ros-args -r __ns:=/Drone$DRONE_ID -p use_sim_time:=true
