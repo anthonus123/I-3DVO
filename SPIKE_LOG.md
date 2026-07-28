@@ -743,3 +743,58 @@ removal. Corrected here rather than silently.
 - `flight/mission.py` and `rl/env.py` are still unexecuted.
 
 **Next** — see `## Next` above; unchanged.
+
+## Session 2026-07-28c (turn the lessons into enforced tests)
+
+**Did**
+
+1. **`tests/test_hygiene.py`, 5 tests** covering what no unit test did:
+   - `pyflakes` over `git ls-files '*.py'` — the undefined-name check whose
+     absence let the broken `inertial_to_body` survive 191 green tests.
+   - the zero-try/except rule, previously only ever checked ad hoc from a shell.
+   - the fingerprint tool's branch coverage and its `run_cell`/`COLUMNS`
+     contract, so the guard cannot rot silently until the moment it is needed.
+   `pyflakes` added to the `[dev]` extra, so `pytest tests/ -q` now enforces all
+   of it.
+2. **Fixed a real defect in `tests/fingerprint.py`.** Its sweep claimed to
+   construct every third encounter onto the PLANE branch from
+   `v_int . plane_normal(phi) == 0`. **That never worked:** `classify_conic`
+   runs on the *buffered* intruder velocity, and `buffer_velocity` shifts it
+   along `D_vo`, destroying the alignment. The plain random sweep reaches PLANE
+   more often than the "constructed" one did. Removed it — PLANE coverage went
+   **24 -> 35** encounters, and the tool no longer imports `cone` or
+   `optimal_plane` at all, which structurally removes the input-confounding
+   worry the `_inputs` guard was patching over.
+
+**Why**
+
+- The previous session's log said "pyflakes is now run over `git ls-files`".
+  That described something done once, not something the repo does. A lesson
+  that is not enforced is a lesson that gets re-learned.
+- The first version of the coverage test counted `classify_conic` labels. That
+  was **wrong and would have passed vacuously**: classification ignores `v_own`,
+  so the test stayed green under a deliberately introduced change that stopped
+  the law engaging on 2797 of 3000 encounters. It now counts the branch the
+  *solver* actually took, which is sensitive to both engagement and geometry.
+
+**Verified**
+
+- **196/196 tests pass**; `pyflakes` clean over all tracked Python.
+- **Each new test was checked against a deliberately broken tree**, not just
+  observed to pass: reintroducing a function that calls deleted names fails
+  `test_no_undefined_names`; slowing the ownship so the law stops engaging fails
+  the coverage test with `{'': 2797, ...}`. A test that has never failed has not
+  been shown to test anything.
+- **No source module changed** — `git diff` touches only `pyproject.toml` and
+  `tests/`, so no numeric claim in this repo is affected. The fingerprint tool
+  is deterministic across two consecutive runs (IDENTICAL), and a fresh baseline
+  is regenerated because the encounter set legitimately moved.
+
+**NOT verified**
+
+- The new baseline is not comparable to the pre-session one: the sweep changed
+  on purpose, so `--compare` against an older dump will (correctly) report
+  "the ENCOUNTER SET changed".
+- `flight/mission.py` and `rl/env.py` remain unexecuted.
+
+**Next** — see `## Next` above; unchanged.

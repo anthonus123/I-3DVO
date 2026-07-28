@@ -20,7 +20,7 @@ import sys
 
 import numpy as np
 
-from i3dvo import Params, cone, escape_velocity, optimal_plane
+from i3dvo import Params, escape_velocity
 from sim.monte_carlo import COLUMNS, run_cell
 from sim.velocity_obstacle import (METHOD_OPTIMAL, METHOD_TWELVE,
                                    escape_velocity_ch2)
@@ -29,35 +29,28 @@ from sim.velocity_obstacle import (METHOD_OPTIMAL, METHOD_TWELVE,
 def encounters(n=3000, seed=0, max_range=4.0):
     """Short-range sweep, built so the law actually ENGAGES.
 
-    A random sweep mostly fails the imminence test and returns before choosing a
-    conic, so it fingerprints nothing. Here the ownship is aimed at the intruder,
-    which puts the relative velocity inside the cone. Every third encounter is
-    constructed to land on the PLANE branch: `classify_conic` takes it when
-    `v_int[2] cos(phi) - v_int[1] sin(phi)` is ~0, i.e. when the intruder's
-    (y, z) velocity is parallel to `(cos phi, sin phi)`.
+    A purely random sweep mostly fails the imminence test and returns before
+    choosing a conic, so it would fingerprint nothing. Two choices fix that: aim
+    the ownship at the intruder, and keep the intruder slow, so the relative
+    velocity stays inside the cone half-angle (~20 deg at these ranges).
+
+    There is no point trying to *construct* PLANE encounters from
+    `v_int . plane_normal(phi) == 0`: `classify_conic` runs on the BUFFERED
+    intruder velocity, and `buffer_velocity` shifts it along `D_vo`, destroying
+    any such alignment. The plain sweep reaches all three branches on its own;
+    `test_hygiene.py` pins the counts.
     """
     rng = np.random.default_rng(seed)
     x_own = np.array([0.0, 0.0, -5.0])
     out = []
-    for i in range(n):
+    for _ in range(n):
         offset = rng.uniform(-max_range, max_range, 3)
         offset[0] = abs(offset[0]) + 1.0
-        x_int = x_own + offset
 
-        # Aim fast and keep the intruder slow, so the relative velocity stays
-        # inside the cone half-angle (~20 deg at these ranges) and the law
-        # engages instead of returning early.
         v_own = offset / np.linalg.norm(offset) * rng.uniform(2.0, 4.0)
+        v_int = rng.uniform(-1.0, 1.0, 3)
 
-        c = cone(x_own, x_int, Params(d_sens=50.0))
-        phi = optimal_plane(c.theta, c.psi)
-        if i % 3 == 0:
-            t = rng.uniform(-1.0, 1.0)
-            v_int = np.array([rng.uniform(-1.0, 1.0),
-                              t * np.cos(phi), t * np.sin(phi)])
-        else:
-            v_int = rng.uniform(-1.0, 1.0, 3)
-        out.append((x_own, v_own, x_int, v_int))
+        out.append((x_own, v_own, x_own + offset, v_int))
     return out
 
 
@@ -88,10 +81,9 @@ def fingerprint():
     params = Params(d_sens=50.0)
     out = {}
 
-    # The short sweep calls `cone` and `optimal_plane` to place its PLANE-branch
-    # intruders, so it is built with the very code this tool guards. Record the
-    # inputs too: if a refactor shifts the encounter set, `--compare` must fail
-    # as "inputs differ" rather than let it masquerade as an output change.
+    # Record the inputs, not just the outputs: if a future change shifts the
+    # encounter set, `--compare` must fail as "inputs differ" rather than let
+    # that masquerade as an output change.
     sweeps = (("short", encounters()), ("long", long_range_encounters()))
     out["_inputs"] = [[repr(float(v)) for a in e for v in np.asarray(a).ravel()]
                       for _, sweep in sweeps for e in sweep]
@@ -129,9 +121,8 @@ def compare(path_a, path_b):
     # Inputs first: an output diff means nothing if the encounters moved.
     if a["_inputs"] != b["_inputs"]:
         n = sum(1 for x, y in zip(a["_inputs"], b["_inputs"]) if x != y)
-        print(f"FAIL: the ENCOUNTER SET changed ({n} differ) -- the sweep is "
-              f"built with `cone`/`optimal_plane`, so a change to those moves "
-              f"the inputs. Output comparison below would be meaningless.")
+        print(f"FAIL: the ENCOUNTER SET changed ({n} differ). Comparing the "
+              f"outputs below would be meaningless.")
         return 1
 
     bad = 0
