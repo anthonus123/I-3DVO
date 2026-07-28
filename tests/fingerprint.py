@@ -1,20 +1,24 @@
 """Numeric fingerprint of both avoidance implementations, all three conic branches.
 
-Refactoring guard: the golden flight logs only cover ELLIPSE, so HYPERBOLA and
-PLANE have no value-level coverage. Run this before and after a refactor and
-require EXACT equality.
+**Refactoring guard, not a test.** The 47 golden flight runs all cut an ELLIPSE,
+so the HYPERBOLA and V-shaped paths have no value-level coverage anywhere: a
+green `pytest` run does *not* mean a refactor left those branches alone. Run this
+before and after any change to the law's shared geometry and require EXACT
+equality -- `allclose` would hide precisely the last-bit drift worth catching.
 
-    python3 fingerprint.py before.json
-    python3 fingerprint.py after.json
-    python3 fingerprint.py --compare before.json after.json
+    python3 -m tests.fingerprint before.json
+    #  ... refactor ...
+    python3 -m tests.fingerprint after.json
+    python3 -m tests.fingerprint --compare before.json after.json
+
+Deliberately not named `test_*`: it is a two-run differential check with no
+fixed expected values, so there is nothing for pytest to assert against.
 """
 
 import json
 import sys
 
 import numpy as np
-
-sys.path.insert(0, "/home/anthony/Documents/GitRepos/I-3DVO")
 
 from i3dvo import Params, cone, escape_velocity, optimal_plane
 from sim.monte_carlo import COLUMNS, run_cell

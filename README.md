@@ -119,6 +119,19 @@ skip.
 
 `tests/make_manifest.py` regenerates the manifest of reproducible runs.
 
+Those logs all cut an **ellipse**, so a green suite does not by itself protect the
+hyperbolic and V-shaped paths — the short-sensing contribution. Before changing the
+law's shared geometry, guard it with the differential fingerprint:
+
+```bash
+python3 -m tests.fingerprint before.json     # ... refactor ...
+python3 -m tests.fingerprint after.json
+python3 -m tests.fingerprint --compare before.json after.json
+```
+
+It records 13,500 solver results across all three conic branches and requires them
+to be **exactly** equal, not merely close.
+
 ## Status
 
 All four stages are ported: the core avoidance law (`i3dvo/`), the MAVSDK flight
