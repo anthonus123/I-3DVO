@@ -88,7 +88,15 @@ def fingerprint():
     params = Params(d_sens=50.0)
     out = {}
 
-    for tag, sweep in (("short", encounters()), ("long", long_range_encounters())):
+    # The short sweep calls `cone` and `optimal_plane` to place its PLANE-branch
+    # intruders, so it is built with the very code this tool guards. Record the
+    # inputs too: if a refactor shifts the encounter set, `--compare` must fail
+    # as "inputs differ" rather than let it masquerade as an output change.
+    sweeps = (("short", encounters()), ("long", long_range_encounters()))
+    out["_inputs"] = [[repr(float(v)) for a in e for v in np.asarray(a).ravel()]
+                      for _, sweep in sweeps for e in sweep]
+
+    for tag, sweep in sweeps:
         out[f"i3dvo_{tag}"] = [
             record(escape_velocity(a, b, c, d, params,
                                    v_current_target=np.array([1.0, 0.0, 0.0])))
@@ -118,8 +126,18 @@ def compare(path_a, path_b):
         print(f"FAIL: key sets differ {a.keys()} vs {b.keys()}")
         return 1
 
+    # Inputs first: an output diff means nothing if the encounters moved.
+    if a["_inputs"] != b["_inputs"]:
+        n = sum(1 for x, y in zip(a["_inputs"], b["_inputs"]) if x != y)
+        print(f"FAIL: the ENCOUNTER SET changed ({n} differ) -- the sweep is "
+              f"built with `cone`/`optimal_plane`, so a change to those moves "
+              f"the inputs. Output comparison below would be meaningless.")
+        return 1
+
     bad = 0
     for key in a:
+        if key == "_inputs":
+            continue
         if a[key] == b[key]:
             print(f"  OK   {key:28s} {len(a[key])} records identical")
             continue

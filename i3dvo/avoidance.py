@@ -93,11 +93,26 @@ def classify_conic(phi, v_int, D_vo, d_vo, alpha_vo):
 def conic_curve(c, phi, v_int, n_vertices, hyperbolic):
     """Sample the conic section in avoidance-plane coordinates. Eqs (2.13)/(2.14).
 
-    `den` below is Eq (2.14) verbatim, **including both of the thesis's
-    corrections to Jenie [27]** -- in particular the second term is
-    `cos phi sin theta_oi`, not Jenie's `cos phi sin psi_oi`. Verified
-    numerically: `den` matches Eq (2.14) as printed to 3e-16, and differs from
-    the uncorrected form by O(1). Do not "simplify" this expression.
+    The thesis makes two corrections to Jenie [27] here. They land differently,
+    and the difference matters if anyone ever "tidies" this function:
+
+    * **Eq (2.14), `cos phi sin theta_oi` for Jenie's `cos phi sin psi_oi`:**
+      present verbatim. `den` matches Eq (2.14) as printed to 3e-16 and differs
+      from the uncorrected form by O(1). Do not "simplify" this expression.
+    * **Eq (2.13), the negative sign in front of the fraction:** *not* present
+      literally -- this computes `a_c = num / den`, where the thesis writes
+      `a = -num / D`. It is not a dropped correction. The sign composes with
+      divergence D9 (`elevation_azimuth` negates delta_z, and `D_vo` carries
+      `-sin(theta)`), and the composition is what is correct, exactly as D9
+      warns. Measured: as written, an elliptical section lands on the forward
+      nappe of the double cone -- the half that is actually the obstacle -- in
+      2837 of 2965 random elliptical encounters, and negating `a_c` to match
+      Eq (2.13) literally would invert every one of those. **Verify the
+      composition, never one half of it.**
+
+    The remaining 128 (4.3%) land on the backward nappe as written. They are all
+    *closing* encounters, so divergence D7 does not explain them; whether that
+    is a real geometric case or a defect is open and untested.
 
     The two branches differ only in the sign of `tan(alpha_vo)`, which is
     exactly a shift of `beta` by pi: they trace the *same* curve from opposite

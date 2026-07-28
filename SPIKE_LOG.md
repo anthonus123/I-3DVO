@@ -74,9 +74,11 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   is now a named public contract instead of six underscore imports reaching across
   packages; the duplicated line/circle algebra is written once; dead code is gone.
   Verified bit-identical on a 13,500-record fingerprint spanning all three conic
-  branches. Three docstrings that cited the thesis **wrongly** were corrected — see
-  the 2026-07-28 session block; one of them was actively misleading about which
-  code carries the thesis's corrections to Jenie [27].
+  branches (`tests/fingerprint.py`, kept as a repo tool — the golden logs cover only
+  the ELLIPSE branch, so pytest alone cannot guard the short-sensing paths). Three
+  docstrings that cited the thesis **wrongly** were corrected, and the handling of the
+  two corrections to Jenie [27] is now measured rather than asserted — see the
+  2026-07-28 session block.
 
 ## Next
 
@@ -617,11 +619,25 @@ the control-cost accumulator are also not ported: neither produces a thesis resu
   full float repr, plus 9 `run_cell` Monte-Carlo cells end to end. Coverage per
   sweep: 1904 ellipse, 138 hyperbola, 24 plane, plus degenerate and `k > 1` cases.
   Before vs after: **every record identical**, not `allclose`.
-- **`conic_curve` implements Eqs (2.13)/(2.14) correctly, including both of the
-  thesis's corrections to Jenie [27].** Checked numerically, not by eye: the
-  denominator matches Eq (2.14) as printed to **3e-16**, and differs from the
-  uncorrected `cos φ sin ψ_oi` form by **O(1)**. So the second correction is
-  demonstrably live in the code.
+- **The thesis's two corrections to Jenie [27] land differently in the code, and
+  only one is present literally.** Checked numerically, not by eye:
+  - *Eq (2.14)'s `cos φ sin θ_oi` second term:* **present verbatim.** The
+    denominator matches Eq (2.14) as printed to **3e-16** and differs from the
+    uncorrected `cos φ sin ψ_oi` form by **O(1)**.
+  - *Eq (2.13)'s negative sign in front of the fraction:* **not present
+    literally** — the code computes `a_c = num/den` where the thesis writes
+    `a = −num/D`. **This is not a dropped correction.** It composes with D9
+    (`elevation_azimuth` negates `delta_z`, `D_vo` carries `−sin θ`), and the
+    composition is what is right. Discriminating measurement: an ellipse cuts
+    one nappe of the double cone, so its sign is unambiguous — as written, the
+    section lands on the **forward** nappe (the half that is the actual
+    obstacle) in **2837 of 2965** random elliptical encounters, and negating
+    `a_c` to match Eq (2.13) literally inverts **every one** of them. So the
+    literal reading would be wrong here and the code is right.
+  - **Open, small, and recorded rather than smoothed over:** the remaining
+    **128 (4.3%)** land on the backward nappe as written. All are *closing*
+    encounters, so D7 does not explain them. Whether that is a genuine
+    geometric case or a defect is untested.
 - **Both conic branches are exact, and are the same curve.** Every sample of both
   branches lies on the VO cone and in the avoidance plane to **2e-14 rad** (checked
   coordinate-free, against the definition "cone ∩ plane", so it is immune to the
