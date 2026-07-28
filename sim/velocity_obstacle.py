@@ -1,74 +1,37 @@
 """The Chapter 2 form of the avoidance law, ported from `velocity_obstacle.m`.
 
-WHY THIS EXISTS ALONGSIDE `i3dvo.avoidance`
--------------------------------------------
-There are two members of the I-3DVO family, and they are not the same code:
+This is what produced Table 2.2. `i3dvo.avoidance` is what *flew*; the two are
+genuinely different code and must not be merged behind flags -- that would put
+the Chapter 2 path inside the module whose 47-run golden reproduction is the
+repo's strongest claim. Everything they share is imported from `i3dvo`, never
+copied; only the divergent policy is written out below.
 
-* `i3dvo.avoidance` reproduces **what flew** in August 2021. It is validated
-  bit-exactly against 47 recorded runs. Its code path is deliberately
-  unconditioned -- no variant flags -- so that reproduction cannot rot.
-* This module reproduces **what produced Table 2.2**, which is the Matlab
-  implementation. It predates the flight code and differs from it in nine
-  places (M1-M9 below), several of which are not clean on/off switches. Seven
-  of the nine are reproduced faithfully; **M4 and M7 are not** -- in those two
-  the archived Matlab contradicts the thesis's own published numbers, and the
-  evidence is set out at each one.
+Nine divergences from the flown code, tagged `Mn` (CLAUDE.md points here as
+their home). Seven are reproduced; M4 and M7 are not, because there the
+archived Matlab contradicts the thesis's own published numbers.
 
-Everything the two share is imported from `i3dvo` and is *not* rewritten here:
-the collision cone, the intruder-velocity buffer, the conic-section sampling
-(Eqs 2.13/2.14 with the thesis's two corrections to Jenie [27]), the ellipse
-turn search, the discriminant, and the bounding-line construction. Only the
-genuinely divergent policy lives below. Do not "consolidate" these two modules
-into one with flags -- that was considered and rejected, because it puts the
-Chapter 2 path inside the module whose golden reproduction is the repo's
-strongest claim.
-
-MATLAB-VS-FLOWN DIVERGENCES (Chapter 2 behaviour, tagged Mn)
------------------------------------------------------------
-M1  Imminence adds a third condition, `dot(v_int, D_oi) < 0` (the intruder must
-    be closing), and rounds both cosines to 3 decimals before comparing.
-    `i3dvo.is_collision_imminent` has neither.
-M2  Plane selection. The 3DVO baseline brute-forces twelve candidate planes and
-    keeps the escape velocity most aligned with the current one; I-3DVO uses the
-    Eq (2.24) optimal plane. This is contribution 1 of the thesis.
-M3  Ellipse turn selection is *alive* here: smallest |turn|, with a 0.1 rad
-    dead-band. In the flown code the same selector was computed and then
-    unconditionally overwritten with "always climb" (divergence D2).
-M4  In the hyperbolic/V-shaped branch the archived Matlab's first pass returns
-    a raw `1.1 * |atan2(...)|`, applying the Eq (2.32) heuristic only on the
-    speed-up retries. Not reproduced: it emits turns below Eq (2.32)'s own
-    45 degree floor and collides where Table 2.2 reports zero. Evidence in
+M1  Imminence also requires `dot(v_int, D_oi) < 0`, and rounds both cosines to
+    3 decimals. `i3dvo.is_collision_imminent` does neither.
+M2  Plane search: twelve brute-forced candidates (baseline) vs the Eq (2.24)
+    optimal plane (I-3DVO). Contribution 1 of the thesis.
+M3  Ellipse turn selection is alive here -- smallest |turn|, 0.1 rad dead-band.
+    The flown code computed it and then always climbed instead (D2).
+M4  NOT reproduced. Matlab applies Eq (2.32) only from the second pass; see
     `_turns_from_bounding_lines_ch2`.
-M5  The speed-up gain `k` is computed for both methods but applied to the
-    commanded speed only by I-3DVO. The baseline therefore exits the loop
-    holding a turn angle solved at `k * speed` while commanding `speed`.
-M6  The hyperbola's asymptote slopes come from `line1`/`line2` in source order,
-    with no max/min ordering, and fall back to +-pi/2 when the asymptotes are
-    complex. We keep `i3dvo`'s max/min ordering -- see `_hyperbola_lines`.
-M7  The archived `twelve_planes` neither restricts the candidates to elliptical
-    sections (Section 2.1.2) nor indexes its own filtered maximum correctly.
-    Neither behaviour is reproduced; the thesis text is followed instead, on
-    quantitative evidence set out in `_twelve_planes`. This is the one place
-    where this module departs from the archived Matlab rather than from the
-    flight code.
-M8  In the V-shaped (PLANE) branch the line-of-sight angle is measured against
-    the fixed inertial axis `[1,0,0]`, not against the ownship's current
-    heading. The flown code normalises `v_own` instead. Reproduced here -- see
-    `_plane_lines`.
-M9  The conic section is sampled on `beta = linspace(-pi, pi, 100)` in the
-    hyperbolic branch and `linspace(0, 2*pi, 100)` in the elliptical one, and
-    both use the sign convention `i3dvo` applies only to its hyperbolic branch.
-    The flown ellipse formula is the Matlab one with `beta` shifted by pi, so it
-    traces the same curve on a grid offset by half a step. We reuse `i3dvo`'s
-    sampler: the curve is identical, only the 100 sample positions along it
-    move, and that shifts turn angles at the 1e-3 rad level.
+M5  The speed-up gain `k` is computed by both methods, applied only by I-3DVO,
+    so the baseline commands `speed` while holding a turn solved at `k*speed`.
+M6  Asymptote slopes are unordered in Matlab and fall back to +-pi/2 when
+    complex; we keep `i3dvo`'s max/min ordering. See `_hyperbola_lines`.
+M7  NOT reproduced. The archived `twelve_planes` drops Section 2.1.2's
+    elliptical filter and misindexes its own maximum; see `_twelve_planes`.
+M8  The V-shape line-of-sight angle is measured against inertial `[1,0,0]`, not
+    the ownship heading. Reproduced. See `_plane_lines`.
+M9  Matlab samples `beta` on a grid offset by half a step from `i3dvo`'s. Same
+    curve; shifts turn angles at the 1e-3 rad level.
 
-D14 (the NaN-command bug fixed rather than reproduced in `i3dvo`) is reachable
-here too, and is handled the same way: degrade to "no escape found", flag it on
-the Solution, and let the caller count it. Matlab did something different and
-worse -- a negative discriminant there yields a *complex* square root, so the
-turn angle, the rotation matrix and the commanded velocity all silently go
-complex. That is not reproduced. `run_mc` reports how often it fires.
+D14 (the NaN-command bug) is reachable here too and degrades the same way.
+Matlab was worse -- a negative discriminant gave a *complex* root that flowed
+silently into the commanded velocity. Not reproduced; `run_mc` counts it.
 """
 
 import numpy as np
@@ -76,7 +39,7 @@ import numpy as np
 # This is the shared geometry the two implementations provably have in common.
 # It is imported rather than copied so a fix reaches both; only the policy that
 # differs is written out below.
-from i3dvo.avoidance import (ELLIPSE, HYPERBOLA, PLANE, Solution,
+from i3dvo.avoidance import (ELLIPSE, PLANE, Solution,
                              classify_conic, conic_curve, discriminant,
                              dynamics_heuristic, ellipse_turns,
                              hyperbola_bounding_lines, line_circle_intersection,
@@ -112,24 +75,17 @@ def is_collision_imminent_ch2(x_own, x_int, v_own, v_int, alpha_vo, d_oi, d_sens
 def _hyperbola_lines(c, phi, v_int, beta, vx, vy):
     """Asymptote slopes for a hyperbolic section, with the M6 fallback.
 
-    Matlab solved for the two asymptote parameters twice: once in closed form
-    (`t1`/`t2`, which its own comments call "produces wrong outputs") and once
-    as a page-long `exp(...*1i)` expression from the symbolic toolbox, and used
-    the latter. The closed form is wrong only because it takes `atan(C/B)`,
-    losing the quadrant; `i3dvo` uses `arctan2(C, B)`, which fixes exactly that
-    defect and is what the flight code used. We reuse it rather than transcribe
-    5000-character symbolic expressions that cannot be checked by eye.
-
-    Matlab's `imag(abs(aa)) < 1e-2` guard -- complex asymptotes mean no real
-    solution -- appears here as a finiteness check with the same +-pi/2 fallback.
+    Matlab's own closed form loses the quadrant (`atan(C/B)`); `i3dvo` uses
+    `arctan2(C, B)`, which is both the fix and what flew, so we reuse it rather
+    than transcribe its unreadable symbolic-toolbox alternative. Matlab's
+    complex-asymptote guard becomes the finiteness check below.
     """
     with np.errstate(invalid="ignore"):
         m_upper, m_lower, px, py = hyperbola_bounding_lines(
             c, phi, v_int, beta, vx, vy)
 
-    # px, py come from the same call and must be checked too: a NaN apex would
-    # make every `discriminant` comparison False, silently taking the k = 1
-    # path as though a solution had been found.
+    # px, py must be checked too: a NaN apex makes every `discriminant`
+    # comparison False, silently taking the k = 1 path as if it had solved.
     if not np.all(np.isfinite([m_upper, m_lower, px, py])):
         return np.pi / 2, -np.pi / 2, px, py
 
@@ -139,11 +95,9 @@ def _hyperbola_lines(c, phi, v_int, beta, vx, vy):
 def _plane_lines(c, phi, x_own, x_int, v_int):
     """Bounding lines when the VO apex lies on the avoidance plane (V-shape).
 
-    Divergence M8: the line-of-sight angle is measured against the fixed
-    inertial axis `[1, 0, 0]`, not the ownship's current heading. That is exact
-    only while the ownship still flies along +x, which is true at the moment of
-    first engagement in every Chapter 2 encounter and progressively less true
-    afterwards. The flown code normalised `v_own` here instead.
+    Divergence M8: the line-of-sight angle is measured against inertial
+    `[1, 0, 0]`, not the ownship heading -- exact only while it still flies
+    along +x, i.e. at first engagement and progressively less so after.
     """
     u = np.asarray(x_int, dtype=float) - np.asarray(x_own, dtype=float)
     u = u / np.linalg.norm(u)
@@ -161,32 +115,15 @@ def _plane_lines(c, phi, x_own, x_int, v_int):
 def _turns_from_bounding_lines_ch2(m_upper, m_lower, px, py, speed, params):
     """Turn angles for hyperbolic / V-shaped sections, growing the speed if needed.
 
-    Section 2.2.2: a negative discriminant means no pure turn escapes the
-    obstacle, so scale the speed by an integer gain until one does.
+    Section 2.2.2: a negative discriminant means no pure turn escapes, so scale
+    the speed by an integer gain until one does. `atan2` on the first pass and
+    plain `atan` on the retries is Matlab's own inconsistency, reproduced --
+    the Chapter 2 counterpart of D8b.
 
-    Matlab took `atan2` on the first pass and plain `atan` inside the speed-up
-    loop, so the retries lose the quadrant. That split is reproduced below; it
-    is the Chapter 2 counterpart of divergence D8b in the flown code, and the
-    two implementations inherited it independently.
-
-    Divergence M4 (NOT reproduced -- see below): the archived Matlab applies the
-    Eq (2.32) heuristic only from the *second* pass onward, returning a raw
-    `1.1 * |atan2(...)|` on the first. That cannot be what produced Table 2.2:
-
-      * Section 2.2.2 introduces Eq (2.32) as *the* turn angle, replacing
-        Eq (2.31), and Algorithm 1 calls for it in the hyperbolic branch too;
-      * it puts a hard 45 degree floor on any turn I-3DVO commands, which the
-        thesis states in Section 4.3.2 when calling I-3DVO over-conservative.
-        The raw first pass emits 5-45 degree turns, which that floor forbids;
-      * measured here, the raw first pass collides in 8 of 30 encounters at
-        d_sens = 4 m -- every one of them in this branch -- against the 0 of 500
-        that Table 2.2 reports. Applying the heuristic on the first pass removes
-        them.
-
-    The `1.1` factor is kept: it is in the archived Matlab, it appears nowhere
-    in the thesis, and the flight code carried a similar `1.3` that was deleted
-    the day after the flight campaign. It is a tuning fudge, and it is small
-    enough not to decide any of the above.
+    Divergence M4, NOT reproduced: Matlab applies Eq (2.32) only from the second
+    pass, and its raw first pass emits turns below Eq (2.32)'s own 45 deg floor
+    and collides where Table 2.2 reports zero. Evidence in CLAUDE.md. The `1.1`
+    is kept -- an undocumented tuning fudge, too small to decide any of that.
     """
     if discriminant(m_upper, px, py, speed) >= 0:
         sx, sy = line_circle_intersection(m_upper, px, py, speed)
@@ -208,10 +145,8 @@ def _turns_from_bounding_lines_ch2(m_upper, m_lower, px, py, speed, params):
             # Divergence D10: the Matlab loop had no cap.
             break
 
-        # NaN here is divergence D14: when only one of the two lines has a
-        # negative discriminant, its sqrt is NaN, every comparison against NaN
-        # is False, and the loop exits believing it succeeded. Matlab produced a
-        # complex number instead and carried it into the commanded velocity.
+        # D14: one negative discriminant gives a NaN turn, every comparison
+        # against NaN is False, and the loop exits believing it succeeded.
         # `escape_velocity_ch2` catches the non-finite result and degrades.
         with np.errstate(invalid="ignore"):
             sx, sy = line_circle_intersection(m_upper, px, py, k * speed)
@@ -226,9 +161,8 @@ def _turns_from_bounding_lines_ch2(m_upper, m_lower, px, py, speed, params):
 def _select_ellipse_turn(turn_upper, turn_lower):
     """Matlab's ellipse turn selection (M3): smallest turn, 0.1 rad dead-band.
 
-    A turn magnitude below the dead-band means the Eq (2.32) heuristic has been
-    driven to its limit -- the raw escape needed nearly 90 degrees -- so that
-    side is treated as unavailable and the other one is taken.
+    Below the dead-band the Eq (2.32) heuristic has hit its limit (the raw
+    escape needed ~90 deg), so that side counts as unavailable.
     """
     if abs(turn_lower) < DEAD_BAND and abs(turn_upper) > DEAD_BAND:
         return turn_upper
@@ -296,43 +230,17 @@ def _compute_vr(c, phi, x_own, v_own, x_int, v_int, D_vo, d_vo, params, apply_ga
 def _twelve_planes(c, x_own, v_own, x_int, v_int, D_vo, d_vo, params):
     """Matlab `twelve_planes`: the Jenie [27] baseline plane search.
 
-    Twelve candidate planes at phi = 0, pi/12, ... 11*pi/12. Section 2.1.2
-    states the range as -pi/2 to pi/2; the two are the same twelve planes,
-    because `plane_normal(phi)` and `plane_normal(phi + pi)` differ only in sign
-    and so describe one plane. Section 2.1.2 further requires that
-    only planes cutting an **elliptical** section are retained, because a
-    V-shaped or hyperbolic section means the escape manoeuvre happens in or near
-    the intruder's own plane of motion. Among those, take the smallest turn --
-    which, since every candidate returns a velocity of the same magnitude here,
-    is the same thing as the largest `dot(v_target, v_own)` that Matlab
-    maximised. Section 2.4.1 adds hyperbolic sections to this baseline so it
-    does not simply fail under short sensing, where no elliptical candidate
-    exists; that is the `pool = solutions` fallback below.
+    Twelve planes at phi = 0, pi/12, ... 11*pi/12 -- the same set as Section
+    2.1.2's -pi/2 to pi/2, since `plane_normal(phi)` and `plane_normal(phi+pi)`
+    differ only in sign. Section 2.1.2 keeps only elliptical sections, then the
+    smallest turn -- equivalently the largest `dot(v_target, v_own)`, as every
+    candidate here has the same speed. Section 2.4.1 falls back to all
+    solutions under short sensing, where no elliptical candidate exists.
 
-    DEPARTURE FROM THE ARCHIVED `twelve_planes` (recorded, not accidental).
-    `velocity_obstacle.m` maximises over all twelve planes with no elliptical
-    filter. That cannot be the code that produced the thesis's numbers:
-
-      * planes within `alpha_vo` of containing the cone axis cut a V of
-        half-angle `alpha_vo`, so at d_sens = 10 m they escape with an ~8 deg
-        turn and always win an unfiltered maximum;
-      * Section 2.4.2 / Figure 2.10 require the baseline's turn angle to sit
-        within ~0.1 rad of the optimal plane's. Measured here, elliptical-only
-        selection agrees to 0.00 rad; unfiltered disagrees by ~0.9 rad;
-      * Table 2.2 requires 0 collisions for 3DVO-Dyn-Own at d_sens >= 6 m.
-        Measured here, elliptical-only gives that; unfiltered does not.
-
-    This is the same situation CLAUDE.md already records for the flight code's
-    buffer constant: the archived script is *near* what produced the published
-    results, not identical to it. The thesis text is followed where the two
-    disagree, and the disagreement is stated rather than smoothed over.
-
-    Matlab's `[~, idx] = max(dot_list(abs(dot_list) > 1e-2))` also indexes the
-    unfiltered list with an index into the filtered one, so it selects the wrong
-    plane whenever any candidate is near-orthogonal to the current velocity.
-    That defect is not reproduced either -- having already departed from this
-    function's selection rule on the evidence above, carrying its indexing bug
-    forward would be superstition rather than fidelity.
+    Divergence M7, NOT reproduced: the archived `twelve_planes` drops that
+    elliptical filter and misindexes its own maximum. Unfiltered, a plane nearly
+    containing the cone axis always wins with an ~8 deg turn, which contradicts
+    both Figure 2.10 and Table 2.2. Evidence in CLAUDE.md.
     """
     solutions = []
     for i in range(N_PLANES):
@@ -354,17 +262,12 @@ def _twelve_planes(c, x_own, v_own, x_int, v_int, D_vo, d_vo, params):
 
 
 def escape_velocity_ch2(x_own, v_own, x_int, v_int, params, method=METHOD_OPTIMAL):
-    """One avoidance query in the Chapter 2 (Matlab) formulation.
+    """One avoidance query in the Chapter 2 (Matlab) formulation, NED inertial.
 
-    `method` selects the plane search: `METHOD_TWELVE` is the 3DVO baseline of
-    Jenie [27], `METHOD_OPTIMAL` is this thesis's I-3DVO. All vectors are in the
-    NED inertial frame.
-
-    Returns a `Solution`. When no collision is imminent, `engaged` is False and
-    `v_target` is the ownship's current velocity -- which is what Matlab
-    returned, and differs from `i3dvo.escape_velocity`'s "hold the previous
-    target". Under the 1e-5 re-planning gate in `sim.integrator` the two are
-    equal to within that tolerance.
+    `method` picks the plane search: `METHOD_TWELVE` is the Jenie [27] baseline,
+    `METHOD_OPTIMAL` this thesis's I-3DVO. Not engaged -> `v_target` is the
+    current velocity, as Matlab returned (`i3dvo` holds the previous target
+    instead; under the 1e-5 re-plan gate the two agree to that tolerance).
     """
     x_own = np.asarray(x_own, dtype=float)
     v_own = np.asarray(v_own, dtype=float)

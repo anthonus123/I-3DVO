@@ -1,24 +1,21 @@
-"""The fixed-step RK4 loop, ported from `ode4.m`.
+"""The fixed-step RK4 loop, ported from `ode4.m`. RK4, 0.005 s, 15 s total.
 
-Section 2.4: fourth-order Runge-Kutta, 0.005 s step, 15 s total. `ode4.m` is not
-a plain integrator -- the avoidance law, the collision check and the controller
-update are all inside the step loop, in an order that matters:
+`ode4.m` is not a plain integrator -- the law, the collision check and the
+controller update all sit inside the step loop, in an order that matters:
 
-    1. take the RK4 step
-    2. check for collision at the new state
-    3. **if** the ownship has settled onto its last commanded velocity, re-plan
+    1. RK4 step
+    2. collision check at the new state
+    3. re-plan **if** the ownship has settled onto its last commanded velocity
     4. break if step 2 found a collision
     5. update the controller (dynamic) or snap the velocity (kinematic)
 
-Step 3's gate is `norm(v - v_target) < 1e-5`, which is the Chapter 2 ancestor of
-Eq (4.4)'s re-planning gate in the RL chapter. It is tight: after a commanded
-turn the dynamic ownship spends many steps converging, during which the law is
-not consulted at all and the intruder keeps closing. That latency is part of
-what Table 2.2 measures, so it is reproduced exactly rather than loosened.
+Step 3's `norm(v - v_target) < 1e-5` gate is tight enough that the dynamic
+ownship spends many steps not consulting the law at all while the intruder
+closes. That latency is part of what Table 2.2 measures -- see CLAUDE.md, which
+calls this the largest single lever in Chapter 2. Reproduced, not loosened.
 
-`collision_checker.m` fires when the separation drops below `rpz`. A run that
-breaks early is a collision; a run that completes `n_steps` is a success. That
-is precisely the test `find_fails.m` applies to the saved trajectories.
+A run that breaks early is a collision; one that completes `n_steps` is a
+success -- the test `find_fails.m` applies.
 """
 
 from dataclasses import dataclass
@@ -79,13 +76,10 @@ def simulate(scenario, params, method=METHOD_OPTIMAL, model=DYNAMIC,
              trajectory=False):
     """Run one encounter to a collision or to `t_final`.
 
-    `velocity_saturation` defaults to the value `main.m` used for the requested
-    method: 3 m/s for I-3DVO, 10 m/s for the 3DVO baseline (divergence D15).
-    Pass it explicitly to hold the controller fixed across methods.
-
-    `replan_gate` is exposed only so its effect can be measured -- it is the
-    single largest lever on the short-sensing results. `ode4.m`'s value is
-    `REPLAN_GATE`; passing `np.inf` re-plans every step instead.
+    `velocity_saturation` defaults to what `main.m` used per method -- 3 m/s for
+    I-3DVO, 10 for the baseline (D15). Pass it to hold the controller fixed.
+    `replan_gate` is exposed only so its effect can be measured; `np.inf`
+    re-plans every step.
     """
     if velocity_saturation is None:
         velocity_saturation = 3.0 if method == METHOD_OPTIMAL else 10.0
@@ -122,12 +116,10 @@ def simulate(scenario, params, method=METHOD_OPTIMAL, model=DYNAMIC,
         separation = float(np.linalg.norm(x_int - x_own))
         min_separation = min(min_separation, separation)
 
-        # `ode4.m` computes `kill` here but breaks only after consulting the
-        # law, which means it queries the velocity obstacle from *inside* the
-        # protected zone, where `sqrt(d_oi^2 - rpz^2)` has no real value. The
-        # target it produces there is discarded by the break on the next line,
-        # so returning first is behaviour-preserving and avoids evaluating the
-        # cone at a geometry it is not defined for.
+        # `ode4.m` breaks only after consulting the law, so it queries the cone
+        # from *inside* the protected zone where `sqrt(d_oi^2 - rpz^2)` is not
+        # real. That target is discarded anyway, so returning first is
+        # behaviour-preserving and avoids an undefined geometry.
         if separation < params.rpz:
             return Run(collided=True, steps=step, min_separation=min_separation,
                        engagements=engagements, degenerate=degenerate,

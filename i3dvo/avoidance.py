@@ -1,17 +1,12 @@
 """The I-3DVO avoidance law: optimal plane, conic section, escape velocity.
 
-Thesis Chapter 2, Section 2.2. This is a faithful extraction of the implementation
-that flew (`main_virtual_intruder2.py`), which is the version validated by the
-25/27 flight tests. Where it disagrees with the thesis text, the flown behaviour
-wins and the disagreement is tagged `divergence Dn` -- see CLAUDE.md.
+Section 2.2, extracted from the code that flew and validated by the 25/27
+flight tests. Where it disagrees with the thesis text the flown behaviour wins,
+tagged `Dn` -- see CLAUDE.md.
 
-The public functions below the `escape_velocity` entry point are the **shared
-geometry**: the parts `sim.velocity_obstacle` (the Chapter 2 / Matlab member of
-the family) provably has in common with this one, and imports rather than
-copies. They are public because that sharing is a contract, not an accident --
-changing a signature here changes Chapter 2's numbers too. The genuinely private
-helpers (`_bounding_lines_plane`, `_line_circle_turn`,
-`_turns_from_bounding_lines`) encode flown *policy* and are not shared.
+Public functions here are the **shared geometry**: `sim.velocity_obstacle`
+imports them rather than copying, so changing a signature changes Chapter 2's
+numbers too. Underscored helpers are flown policy and are not shared.
 """
 
 from dataclasses import dataclass, field
@@ -57,11 +52,9 @@ def optimal_plane(theta, psi):
 def plane_normal(phi):
     """Normal to the collision-avoidance plane, Section 2.1.2.
 
-    Section 2.1.2 prints `n_o = [0, sin phi, cos phi]`; the sign here is
-    negated, matching Eq (2.12)'s rotation `C_p_phi` whose third row is
-    `[0, -sin phi, cos phi]`. The thesis text and its own Eq (2.12) disagree,
-    and the code follows Eq (2.12) -- which is the consistent choice, since
-    `Rx(phi)` is used everywhere else to enter plane coordinates.
+    Sign is negated from the text's `[0, sin phi, cos phi]` and matches
+    Eq (2.12) instead; the thesis contradicts itself and Eq (2.12) is the
+    consistent half, since `Rx(phi)` enters plane coordinates everywhere.
     """
     return np.array([0.0, -np.sin(phi), np.cos(phi)])
 
@@ -69,16 +62,11 @@ def plane_normal(phi):
 def classify_conic(phi, v_int, D_vo, d_vo, alpha_vo):
     """Which conic does the avoidance plane cut out of the velocity obstacle?
 
-    `delta` is Eq (2.6), the angle between the VO axis and the plane normal.
-
-    Divergence D4: the hyperbola test is a *band* around pi/2, not the negation
-    of Eq (2.7)'s half-space.
-    Divergence D5: the PLANE case (apex on the avoidance plane -> point/line/
-    V-shape) is handled here, where the thesis drops it from consideration.
+    `delta` is Eq (2.6). D4: the hyperbola test is a *band* around pi/2, not the
+    negation of Eq (2.7). D5: the thesis drops the PLANE case; this handles it.
     """
-    # The VO apex sits at v_int, so `v_int . plane_normal(phi)` -- written out
-    # here, and the same quantity as `num` in `conic_curve` -- is its signed
-    # distance from the plane. Near zero the section degenerates.
+    # `v_int . plane_normal(phi)` written out -- the apex's signed distance from
+    # the plane, and the same quantity as `num` in `conic_curve`.
     if abs(v_int[2] * np.cos(phi) - v_int[1] * np.sin(phi)) < 1e-2:
         return PLANE
 
@@ -93,33 +81,16 @@ def classify_conic(phi, v_int, D_vo, d_vo, alpha_vo):
 def conic_curve(c, phi, v_int, n_vertices, hyperbolic):
     """Sample the conic section in avoidance-plane coordinates. Eqs (2.13)/(2.14).
 
-    The thesis makes two corrections to Jenie [27] here. They land differently,
-    and the difference matters if anyone ever "tidies" this function:
+    `den` is Eq (2.14) verbatim, carrying the thesis's `cos phi sin theta_oi`
+    correction to Jenie [27] (3e-16; the uncorrected form differs by O(1)).
+    **Do not "simplify" it.** Eq (2.13)'s other correction, the leading minus,
+    is absent here on purpose: it composes with D9's two sign flips, and the
+    composition is what is right -- verify it whole, never one half.
 
-    * **Eq (2.14), `cos phi sin theta_oi` for Jenie's `cos phi sin psi_oi`:**
-      present verbatim. `den` matches Eq (2.14) as printed to 3e-16 and differs
-      from the uncorrected form by O(1). Do not "simplify" this expression.
-    * **Eq (2.13), the negative sign in front of the fraction:** *not* present
-      literally -- this computes `a_c = num / den`, where the thesis writes
-      `a = -num / D`. It is not a dropped correction. The sign composes with
-      divergence D9 (`elevation_azimuth` negates delta_z, and `D_vo` carries
-      `-sin(theta)`), and the composition is what is correct, exactly as D9
-      warns. Measured: as written, an elliptical section lands on the forward
-      nappe of the double cone -- the half that is actually the obstacle -- in
-      2837 of 2965 random elliptical encounters, and negating `a_c` to match
-      Eq (2.13) literally would invert every one of those. **Verify the
-      composition, never one half of it.**
+    The two branches differ only in the sign of `tan(alpha_vo)`, which is a
+    shift of `beta` by pi: the same curve from the other end of the generatrix.
 
-    The remaining 128 (4.3%) land on the backward nappe as written. They are all
-    *closing* encounters, so divergence D7 does not explain them; whether that
-    is a real geometric case or a defect is open and untested.
-
-    The two branches differ only in the sign of `tan(alpha_vo)`, which is
-    exactly a shift of `beta` by pi: they trace the *same* curve from opposite
-    ends of the generatrix, and agree to 6e-11 on a grid aligned to the shift.
-    Both were checked against the definition of the conic section -- every
-    sample lies on the VO cone and in the avoidance plane to 2e-14 rad -- so
-    neither branch is an approximation of the other.
+    Measurements behind all of this are in SPIKE_LOG.md (2026-07-28).
     """
     theta, psi, alpha = c.theta, c.psi, c.alpha_vo
     beta = np.linspace(0, 2 * np.pi, n_vertices)
@@ -167,11 +138,10 @@ def turn_circle(speed, n_vertices):
 
 
 def dynamics_heuristic(turn):
-    """Eq (2.32): overturn to absorb the ownship's transient. Floor is 45 deg.
+    """Eq (2.32), contribution 3: overturn to absorb the ownship's transient.
 
-    Contribution 3 of Section 2.2. Averaging with pi/2 is what puts a hard
-    45-degree floor under every turn I-3DVO commands -- the floor Section 4.3.2
-    cites when calling the law over-conservative next to the RL agent's 23 deg.
+    Averaging with pi/2 puts a hard 45 deg floor under every I-3DVO turn -- the
+    floor Section 4.3.2 cites when calling the law over-conservative.
     """
     return np.sign(turn) * (abs(turn) + np.pi / 2) / 2
 
@@ -179,19 +149,16 @@ def dynamics_heuristic(turn):
 def ellipse_turns(vx, vy, xcircle, ycircle, n_vertices):
     """Walk the turn circle outward from straight-ahead until it clears the ellipse.
 
-    The ellipse is recovered from the sampled curve rather than from its
-    coefficients: the far pair of samples gives the major axis and its midpoint
-    the true centre, and the closest approach to that centre gives the minor
-    axis. `centroid` (the mean of the samples) is only used for the tilt, which
-    is why the two centres are kept apart.
+    The ellipse is recovered from the samples, not from coefficients: the far
+    pair gives the major axis and the true centre. `centroid` is the sample
+    mean and is used only for the tilt -- hence the two separate centres.
     """
     centroid = np.array([np.mean(vx), np.mean(vy)])
 
     apex_i = np.argmax(np.sqrt((vx - centroid[0]) ** 2 + (vy - centroid[1]) ** 2))
     apex = np.array([vx[apex_i], vy[apex_i]])
 
-    # Distances from the apex to every sample: the farthest is the other end of
-    # the major axis, so it fixes both the semi-major axis and the centre.
+    # Farthest sample from the apex = the other end of the major axis.
     from_apex = np.sqrt((vx[apex_i] - vx) ** 2 + (vy[apex_i] - vy) ** 2)
     far_i = np.argmax(from_apex)
     a = from_apex[far_i] / 2
@@ -233,10 +200,9 @@ def ellipse_turns(vx, vy, xcircle, ycircle, n_vertices):
 def hyperbola_bounding_lines(c, phi, v_int, beta, vx, vy):
     """The two lines bounding a hyperbolic section. Eqs (2.15)-(2.21).
 
-    Section 2.1.3: a hyperbolic section is bounded by two lines through the
-    projected VO apex and the two points where the plane cuts the base of the
-    cone. Solving those lines against the turn circle has a closed form, which
-    is why the law never has to sweep `beta` in this branch.
+    They run from the projected VO apex through the two points where the plane
+    cuts the cone's base. Intersecting them with the turn circle has a closed
+    form, so this branch never sweeps `beta`.
     """
     apex_phi = Rx(phi) @ v_int
     z_a = apex_phi[2]
@@ -288,13 +254,9 @@ def discriminant(m, px, py, speed):
 def line_circle_intersection(m, px, py, speed):
     """Where a bounding line meets the turn circle. Eqs (2.26)-(2.29).
 
-    Returns the intersection furthest forward (largest x), which is the one that
-    turns the ownship least. Both Chapter 2 and the flight code solve exactly
-    this; they differ only in what they do with the answer, so the algebra lives
-    here once and the sign and heuristic conventions stay with each caller.
-
-    A negative discriminant makes `root` NaN rather than raising -- see
-    divergence D14 at `escape_velocity`, which is where that is caught.
+    Returns the furthest-forward intersection (largest x), i.e. the smallest
+    turn. Shared by both implementations; each keeps its own sign and heuristic
+    conventions. A negative discriminant yields NaN, caught by D14 downstream.
     """
     root = np.sqrt(discriminant(m, px, py, speed))
 
@@ -314,8 +276,8 @@ def line_circle_intersection(m, px, py, speed):
 def _line_circle_turn(m, px, py, speed, upper, use_arctan2):
     """The flown turn angle for one bounding line. Eqs (2.26)-(2.29), (2.31).
 
-    `use_arctan2` reproduces a real inconsistency in the flown code: the first
-    pass uses arctan2, the speed-up retries use plain arctan (divergence D8b).
+    `use_arctan2` reproduces D8b: the first pass used arctan2, the speed-up
+    retries plain arctan.
     """
     sol_x, sol_y = line_circle_intersection(m, px, py, speed)
 
@@ -331,8 +293,8 @@ def _line_circle_turn(m, px, py, speed, upper, use_arctan2):
 def _turns_from_bounding_lines(m_upper, m_lower, px, py, speed, params):
     """Turn angles for hyperbolic/V-shaped sections, growing the speed if needed.
 
-    Section 2.2.2: if the discriminant is negative a pure turn cannot escape, so
-    scale the speed by integer gain k until it can.
+    Section 2.2.2, contribution 2: a negative discriminant means no pure turn
+    escapes, so scale the speed by integer gain k until one does.
     """
     if discriminant(m_upper, px, py, speed) >= 0:
         turn_upper = _line_circle_turn(m_upper, px, py, speed, True, True)
@@ -358,15 +320,12 @@ def _turns_from_bounding_lines(m_upper, m_lower, px, py, speed, params):
 
 
 def escape_velocity(x_own, v_own, x_int, v_int, params=None, v_current_target=None):
-    """Compute the I-3DVO escape velocity for one ownship/intruder encounter.
+    """The I-3DVO escape velocity for one encounter. All vectors NED *inertial*.
 
-    All vectors are in the NED *inertial* frame. Divergence D1: the thesis
-    describes the VO in the ownship body frame, but the flown code computed the
-    whole law inertially (it rotated the states into the body frame and then
-    never used the result). The flight results validate the inertial form.
+    D1: Section 2.1.2 describes the VO in the body frame, but the flown code ran
+    the whole law inertially, and that is the form the flight results validate.
 
-    Returns a `Solution`. If the collision is not imminent, `engaged` is False
-    and `v_target` is `v_current_target` unchanged.
+    Not imminent -> `engaged` is False and `v_target` is `v_current_target`.
     """
     params = params or Params()
     x_own = np.asarray(x_own, dtype=float)
@@ -415,11 +374,9 @@ def escape_velocity(x_own, v_own, x_int, v_int, params=None, v_current_target=No
         k = 1
         vo_curve = np.hstack((xcircle, ycircle, vx, vy))
 
-    # Divergence D2: the flown code computed a smallest-turn selector here and
-    # then unconditionally discarded it, always taking the lower (upward) turn so
-    # the quadrotor climbs rather than descends. Section 3.3.1 documents this
-    # choice; Section 3.3.4 blames it for the 23c failure. The selector is dead
-    # code and is not reproduced -- only its outcome is.
+    # D2: the flown code computed a smallest-turn selector, then discarded it
+    # and always climbed. Section 3.3.4 blames that for the 23c failure. Only
+    # the outcome is reproduced; the dead selector is not.
     turn_angle = turn_lower
 
     e = n.reshape(3, 1)
@@ -427,16 +384,10 @@ def escape_velocity(x_own, v_own, x_int, v_int, params=None, v_current_target=No
          + np.sin(turn_angle) * cpm(n))
     v_target = R @ (k * v_own)
 
-    # Divergence D14 (fixed here, not reproduced): the speed-up loop can leave a
-    # turn angle NaN. If the discriminant is negative for only ONE bounding
-    # line, that line's `sqrt` yields NaN, and the loop's guard cannot catch it
-    # because every comparison against NaN is False -- so the original returned
-    # an all-NaN velocity with engaged=True, and the flight layer would have
-    # commanded it. Reachable in the hyperbolic (short-sensing) branch.
-    #
-    # Degrading to "no escape found, hold the current target" is the safe
-    # reading: the law could not solve this geometry, so it must not pretend it
-    # did. Flagged on the Solution so callers can log it rather than lose it.
+    # D14, the one defect FIXED rather than reproduced: the speed-up loop can
+    # leave a turn NaN, and the original then returned an all-NaN velocity with
+    # engaged=True, which the flight layer would have commanded. Degrade to
+    # "no escape found, hold the target" and flag it so callers can log it.
     if not np.all(np.isfinite(v_target)):
         return Solution(v_target=np.asarray(v_current_target, dtype=float),
                         engaged=False, conic=conic, phi=phi,

@@ -61,9 +61,8 @@ def cone(x_own, x_int, params):
 def buffer_velocity(c, v_int, params):
     """Inflate the obstacle to tolerate an intruder turning at `buffer_rate`.
 
-    Returns the buffered (v_int, D_vo, d_vo). This step is in the flown code but
-    is not documented in the thesis, and the Matlab header lists it as a TODO
-    (divergence D6). It is retained because it was active during the flight tests.
+    D6: undocumented in the thesis and a TODO in the Matlab, but active during
+    the flight tests, so it is retained. Returns (v_int, D_vo, d_vo) buffered.
     """
     v_int = np.asarray(v_int, dtype=float)
 
@@ -78,12 +77,10 @@ def buffer_velocity(c, v_int, params):
 
 
 def is_collision_imminent(x_own, x_int, v_own, v_int, alpha_vo, d_oi, d_sens):
-    """Eq (2.5): is the relative velocity inside the collision cone, and is the
-    intruder close enough to matter?
+    """Eq (2.5): relative velocity inside the cone, and intruder within range.
 
-    Divergence D7: the flown code compares |cos| against |cos(alpha_vo)|, so it
-    also fires when the relative velocity points *away* from the intruder. The
-    thesis states the signed form.
+    D7: comparing |cos| against |cos(alpha_vo)| also fires when the relative
+    velocity points *away*. Eq (2.5) is signed.
     """
     D_oi = np.asarray(x_int) - np.asarray(x_own)
     v_rel = np.asarray(v_own) - np.asarray(v_int)

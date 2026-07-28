@@ -1,20 +1,18 @@
-"""The Table 2.2 Monte Carlo: collisions vs sensing distance, for three columns.
+"""The Table 2.2 Monte Carlo: collisions vs sensing distance, three columns.
 
-Section 2.4.1. Each cell is `n_mc` independent encounters at one sensing
-distance under one (model, method) pair:
+Section 2.4.1. Each cell is `n_mc` encounters at one sensing distance under one
+(model, method) pair:
 
     3DVO-Kin-Own      kinematic ownship, twelve-plane search   (Jenie [27])
     3DVO-Dyn-Own      dynamic ownship,   twelve-plane search
     I-3DVO-Dyn-Own    dynamic ownship,   optimal-plane search  (this thesis)
 
-The same `n_mc` encounters are given to all three columns at a given sensing
-distance, so the columns are paired rather than independent. Matlab redrew the
-intruder for every column; pairing strictly reduces the variance of the
-*difference* between columns, which is the quantity Table 2.2 is read for.
+All three columns at one sensing distance share the same encounters. Matlab
+redrew per column; pairing reduces the variance of the column *difference*,
+which is what the table is read for.
 
-Nothing here compares against the numbers printed in the thesis. Per the
-validation gate in CLAUDE.md, the output of this module *is* the baseline; the
-printed table is what it gets reported next to.
+Nothing here compares against the printed thesis numbers -- per CLAUDE.md's
+validation gate, this module's output *is* the baseline.
 """
 
 from dataclasses import dataclass, replace
@@ -55,9 +53,7 @@ class Cell:
     def wilson_interval(self):
         """95% Wilson score interval on the collision rate.
 
-        `n_mc = 500` is small for rates in the low percent, and CLAUDE.md
-        requires that uncertainty be stated rather than implied. Wilson rather
-        than normal-approximation because most cells sit at or near zero, where
+        Wilson, not normal-approximation: most cells sit at or near zero, where
         the normal interval is meaningless.
         """
         z = 1.959963984540054
@@ -78,8 +74,7 @@ def run_cell(d_sens, column, n_mc, params, seed, replan_gate=REPLAN_GATE):
     degenerate_runs = 0
     gain_runs = 0
     # Only successful runs carry a meaningful closest approach: a collided run
-    # is cut short the instant it crosses rpz, so its minimum separation is
-    # always ~rpz and says nothing. This is the quantity Figure 2.9b plots.
+    # stops the instant it crosses rpz, so its minimum is always ~rpz.
     min_clearance = np.inf
 
     for _ in range(n_mc):
@@ -103,9 +98,8 @@ def cell_jobs(n_mc, params, seed, sensing_distances=SENSING_DISTANCES,
               columns=COLUMNS, replan_gate=REPLAN_GATE):
     """Every (d_sens, column) pair, with the per-distance seed each one needs.
 
-    All three columns at one sensing distance share a seed and therefore see the
-    same encounters; different sensing distances get different seeds so the
-    table is not six repetitions of one sample.
+    Columns at one distance share a seed and so see the same encounters;
+    distances differ, so the table is not six repetitions of one sample.
     """
     for i, d_sens in enumerate(sensing_distances):
         for column in columns:

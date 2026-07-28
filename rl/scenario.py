@@ -1,8 +1,8 @@
 """The RL problem definition: observation, action, reward, termination.
 
-Thesis Chapter 4. Kept free of PyBullet and gym so it can be tested directly --
-in the original these rules were buried inside a 1053-line simulator subclass
-alongside commented-out experiments, and could only be exercised by training.
+Chapter 4. Free of PyBullet and gym so it can be tested directly; in the
+original these rules were buried in a 1053-line simulator subclass and could
+only be exercised by launching a training run.
 """
 
 from dataclasses import dataclass, field
@@ -78,8 +78,7 @@ def intruder_velocity(config, start):
 def observation(own_pos, own_vel, int_pos, int_vel, goal, protected_radius):
     """Eq (4.2): [x_o - x_i, v_o - v_i, d_oi - r_pz, x_o - x_g], 10 numbers.
 
-    Chosen to mirror the inputs I-3DVO needs to compute a turn angle, so the
-    agent sees the same information the geometric law does.
+    Mirrors what I-3DVO needs, so the agent sees what the geometric law does.
     """
     own_pos = np.asarray(own_pos, dtype=float)
     int_pos = np.asarray(int_pos, dtype=float)
@@ -94,8 +93,8 @@ def observation(own_pos, own_vel, int_pos, int_vel, goal, protected_radius):
 def turn_matrix(action):
     """Rotate the target velocity about the vertical axis. Eq (4.3).
 
-    Yaw-only, so the maneuver reads like a fixed-wing turn and does not use the
-    quadrotor's omnidirectional capability -- Section 4.2.3 acknowledges this.
+    Yaw-only, so the manoeuvre reads fixed-wing and wastes the quadrotor's
+    omnidirectional capability -- acknowledged in Section 4.2.3.
     """
     if action == STRAIGHT:
         angle = 0.0
@@ -134,10 +133,9 @@ def may_act(current_vel, target_vel, config):
 def reward(own_pos, previous_own_pos, config):
     """Eq (4.5): progress toward the goal, plus 10 for arriving.
 
-    No collision penalty -- Section 4.2.4 drops it following [36], which found
-    that `b_col` raises training variance enough to impede learning. That choice
-    is load-bearing: collisions are discouraged only because they end the episode
-    early and cut off future reward.
+    No collision penalty (Section 4.2.4, following [36]: `b_col` raises training
+    variance). Load-bearing -- collisions are discouraged only because they end
+    the episode and cut off future reward.
     """
     own_pos = np.asarray(own_pos, dtype=float)
     goal = config.goal

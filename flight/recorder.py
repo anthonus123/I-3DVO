@@ -1,14 +1,13 @@
 """Run logger, writing the 21-column format the 2021 campaign used.
 
-The layout is preserved exactly so that old and new runs stay comparable and the
-golden regression tests in `tests/` keep working:
+Preserved exactly so old and new runs stay comparable and the golden tests keep
+working:
 
     t | own_pos(3) | own_vel(3) | own_att(3) | int_pos(3) | int_vel(3)
       | d_oi | rpz | v_target(3)
 
-Alongside it, `Results` holds [turn_upper, turn_lower, phi] and `VO` the 400
-velocity-obstacle curve samples from the last engaged step -- the two files that
-make a run reproducible after the fact.
+`Results` holds [turn_upper, turn_lower, phi] and `VO` the 400 curve samples
+from the last engaged step -- the two files that make a run reproducible.
 """
 
 import datetime

@@ -685,3 +685,61 @@ twelve planes as Section 2.1.2's stated `−π/2 … π/2`, since `plane_normal(
   instead; a term-by-term check would need the figures read from the PDF directly.
 
 **Next** — see `## Next` above; unchanged by this session.
+
+## Session 2026-07-28b (docstring pass; one latent bug found and fixed)
+
+**Did**
+
+1. **Cut the prose back.** Source-module docstrings 789 -> 609 lines (**23%**),
+   prose share of source 31% -> 26%. Worst two: `sim/velocity_obstacle.py`
+   198 -> 104, `i3dvo/avoidance.py` 138 -> 99. The long-form evidence was
+   *single-sourced*, not deleted — CLAUDE.md and this log already owned it, and
+   the docstrings were restating it. All nine `Mn` tags survive as one-liners
+   each, because CLAUDE.md names that module docstring as their home.
+2. **Kept the imperatives, not just the tags.** A bare `D9` does not tell anyone
+   not to touch the code. Lines like "verify it whole, never one half", "do not
+   'simplify' it" and pid.py's "do not 'fix' either" are retained verbatim.
+3. **Removed `inertial_to_body` — for real this time (see below).**
+4. Removed a now-unused `HYPERBOLA` import left by the previous session's
+   PLANE/HYPERBOLA branch merge.
+
+**A latent bug from session 2026-07-28, found and fixed here**
+
+The previous session's commit claimed to remove `inertial_to_body` along with
+the `Ry`/`Rz` that served it. **It removed `Ry`/`Rz` but not
+`inertial_to_body`** — that function sits *after* `cpm`, outside the edited
+range — leaving a function whose body called two names that no longer existed.
+
+It was invisible to everything then in use: nothing calls it, so the 191 tests
+passed; the fingerprint never touches it; and an AST comparison does not resolve
+names. `python3 -m pyflakes` finds it in one second. **Lesson: the repo had no
+undefined-name check at all.** `pyflakes` is now run over `git ls-files '*.py'`
+as part of this pass and the tree is clean.
+
+The previous session's SPIKE_LOG entry and commit message both overstated the
+removal. Corrected here rather than silently.
+
+**Verified**
+
+- **The pass is provably prose-only apart from two intended deletions.** Dumped
+  every module's AST with docstrings stripped, before and after: the only two
+  modules whose *code* changed are `i3dvo/geometry.py` (the dead function) and
+  `sim/velocity_obstacle.py` (the unused import). All other 31 modules are
+  byte-identical in AST. This is a stronger check than a passing test suite,
+  and it is what caught that the two deletions were the *only* code changes.
+- **191/191 tests pass**; `pyflakes` clean over all tracked Python; **zero**
+  try/except (`ast`).
+- **Numerically inert:** `tests/fingerprint.py` over 13,500 solver records and
+  9 Monte-Carlo cells, all three conic branches — **every record identical**,
+  and the encounter-set guard added last session confirmed the inputs did not
+  move either.
+
+**NOT verified**
+
+- Test docstrings were left largely alone: they are specifications, and two in
+  `test_short_sensing.py` (the "silently vacuous" guard and the D14 note) are
+  load-bearing for interpreting a future failure.
+- No numerical claim about the thesis is added or changed by this session.
+- `flight/mission.py` and `rl/env.py` are still unexecuted.
+
+**Next** — see `## Next` above; unchanged.

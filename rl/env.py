@@ -1,11 +1,10 @@
 """Gym environment: ownship reaches a goal while avoiding a neutral intruder.
 
-Thesis Chapter 4. This is thin glue -- the physics come from
-`gym-pybullet-drones` upstream and the rules from `rl/scenario.py`. The original
-carried a 1053-line modified copy of `VelocityAviary`; almost all of it was
-upstream boilerplate and commented-out experiments.
+Chapter 4. Thin glue -- physics from upstream `gym-pybullet-drones`, rules from
+`rl/scenario.py`. The original vendored a 1053-line fork of `VelocityAviary`
+that was almost entirely upstream boilerplate.
 
-Requires `gym-pybullet-drones` and its dependencies:  pip install -e ".[rl]"
+Requires `gym-pybullet-drones`:  pip install -e ".[rl]"
 """
 
 import numpy as np
@@ -54,10 +53,10 @@ class CollisionAvoidanceAviary(VelocityAviary):
     # -- stepping ---------------------------------------------------------
 
     def _preprocessAction(self, action):
-        """Turn the discrete action into motor RPMs via the velocity PID.
+        """Discrete action -> motor RPMs via the velocity PID.
 
-        The agent only gets to steer once the vehicle has settled onto the
-        previous command (Section 4.2.3).
+        The agent may only steer once settled onto the previous command
+        (Section 4.2.3).
         """
         if sc.may_act(self.vel[OWNSHIP], self._target_vel, self.config):
             self._target_vel = sc.turn_matrix(action) @ self._target_vel

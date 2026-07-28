@@ -1,16 +1,14 @@
 """PX4/MAVSDK offboard mission that flies one I-3DVO avoidance scenario.
 
-Thesis Chapter 3. The companion computer runs this; PX4 keeps state estimation
-(EKF2) and the velocity controller. We only supply velocity set-points.
+Chapter 3. Runs on the companion computer; PX4 keeps EKF2 and the velocity
+controller, and we only supply velocity set-points.
 
-Sequence (Section 3.2): the pilot takes off and hands over in offboard mode ->
-the ownship accelerates north toward the collision point -> once it holds the
-target velocity the scenario clock starts and the virtual intruder is spawned ->
-the avoidance law issues velocity set-points until the scenario ends -> hold,
-and the pilot lands manually.
+Section 3.2 sequence: pilot takes off and hands over in offboard -> ownship
+accelerates onto the collision course -> once settled, the clock starts and the
+virtual intruder spawns -> the law issues set-points until the scenario ends ->
+hold, pilot lands manually.
 
-No try/except anywhere: MAVSDK failures are detected by asking the vehicle what
-state it is in, not by catching.
+No try/except: MAVSDK failures are caught by asking the vehicle its state.
 """
 
 import asyncio
@@ -43,9 +41,8 @@ class ScenarioConfig:
         self.scenario_time = scenario_time
         self.velocity_tolerance = velocity_tolerance
         self.output_root = output_root
-        # buffer_rate defaults to 1.0: that is what reproduces most of the 2021
-        # flight logs, even though the archived scripts all said 2.0. See
-        # CLAUDE.md, divergence D6.
+        # buffer_rate 1.0 reproduces most of the 2021 logs, though the archived
+        # scripts all say 2.0. See CLAUDE.md, D6.
         self.params = Params(rpz=rpz, d_sens=d_sens, buffer_rate=buffer_rate)
 
     @property
@@ -79,9 +76,8 @@ class AvoidanceMission:
     async def start_offboard(self):
         """Enter offboard mode, then confirm we are actually in it.
 
-        `offboard.start()` raises on rejection, so instead of catching we send a
-        neutral set-point first (PX4 requires a set-point stream before offboard
-        will engage) and then verify with `is_active()`.
+        PX4 needs a set-point stream before offboard engages, so send a neutral
+        one, start, and verify with `is_active()` rather than catching.
         """
         await self.drone.offboard.set_velocity_ned(VelocityNedYaw(0, 0, 0, 0))
         await self.drone.offboard.start()
@@ -117,8 +113,7 @@ class AvoidanceMission:
         """Fly at the collision point until the velocity settles.
 
         The collision point is re-referenced to the live position each cycle, so
-        the ownship converges on the commanded speed rather than on a fixed
-        waypoint that drift would corrupt.
+        the ownship converges on the commanded speed, not on a drifting waypoint.
         """
         position, velocity = await self.next_state()
         target = position + self.config.collision_offset
@@ -156,9 +151,9 @@ class AvoidanceMission:
             if d_oi > cfg.d_sens:
                 continue
 
-            # Only re-solve once the vehicle has settled onto the previous
-            # set-point. Section 4.2.3 makes the same argument for the RL agent:
-            # otherwise the ownship chases a target it never reaches.
+            # Only re-solve once settled onto the previous set-point, else the
+            # ownship chases a target it never reaches (as Section 4.2.3 argues
+            # for the RL agent).
             if np.linalg.norm(v_target - velocity) >= cfg.velocity_tolerance:
                 continue
 

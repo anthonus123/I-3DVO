@@ -1,21 +1,16 @@
-"""The Chapter 2 velocity/attitude controller, ported from `PIDFunc.m` + `update_pids.m`.
+"""The Chapter 2 velocity/attitude controller, from `PIDFunc.m` + `update_pids.m`.
 
-Section 2.3.3, gains in Table 2.1. Two details of the original are load-bearing
-and are reproduced deliberately:
+Section 2.3.3, gains in Table 2.1. Two details are load-bearing and reproduced
+deliberately -- **do not "fix" either**:
 
-* **The saturation is on the PID output, not on the error.** The note under
-  Table 2.1 says the limits apply to the state error ("if the error is 12 m/s it
-  is set to 10 m/s"); `PIDFunc.update` clamps `Output`. The code is what ran.
-* **The attitude setpoints lag by one step.** `update_pids` reads
-  `pids(1).Output` / `pids(2).Output` to set the roll and pitch setpoints
-  *before* updating those two loops, so the inner loops always chase the
-  previous step's outer-loop command. This is a one-sample delay in the cascade
-  and it is not an accident of transcription -- do not "fix" it.
+* Saturation clamps the PID *output*, not the error, though Table 2.1's note
+  says the error. The code is what ran.
+* Attitude setpoints lag one step: `update_pids` reads the velocity loops'
+  outputs *before* updating them, so the inner loops chase the previous step.
 
-Divergence D15: `main.m` gives the I-3DVO runs velocity-loop saturation limits
-of +-3 m/s and the 3DVO runs +-10 m/s, while Table 2.1 prints +-10 for both.
-The two dynamic columns of Table 2.2 therefore differ by more than the avoidance
-algorithm. `chapter2_gains` returns what each column actually used.
+D15: `main.m` used +-3 m/s velocity saturation for I-3DVO and +-10 for 3DVO
+where Table 2.1 prints +-10 for both, so the two dynamic columns of Table 2.2
+differ by more than the algorithm. `chapter2_gains` returns what each used.
 """
 
 import numpy as np
@@ -57,10 +52,9 @@ class PID(object):
 def chapter2_gains(t_s, velocity_saturation):
     """The six loops of `main.m`, in the order `update_pids.m` expects.
 
-    `velocity_saturation` is 10.0 for the 3DVO columns and 3.0 for I-3DVO
-    (divergence D15). The attitude limits are +-30 and +-10 as in `main.m`;
-    Table 2.1 labels them deg/s, but they clamp a setpoint that is consumed in
-    **radians**, so in practice the attitude loops run unsaturated.
+    Attitude limits are +-30 / +-10 as in `main.m`. Table 2.1 labels them deg/s
+    but they clamp a setpoint consumed in **radians**, so those loops run
+    unsaturated in practice.
     """
     s = velocity_saturation
     return VelocityController(
@@ -87,8 +81,8 @@ class VelocityController(object):
     def update(self, v_target, v, euler):
         """One controller step. `euler` is the XYZ decomposition of the DCM.
 
-        Setpoint order matters: roll and pitch are set from the velocity loops'
-        *previous* outputs, and only then are all six loops updated.
+        Order matters: roll/pitch take the velocity loops' *previous* outputs,
+        and only then are all six updated.
         """
         self.vy.setpoint = v_target[1]
         self.vx.setpoint = v_target[0]
