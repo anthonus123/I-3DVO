@@ -44,9 +44,16 @@ one that produced Chapter 2, and the Python one that flew in Chapter 3.
 `i3dvo/` is the flown one, validated bit-exactly against 47 recorded runs, and
 its code path carries no variant flags so that reproduction cannot rot.
 `sim/velocity_obstacle.py` is the Chapter 2 one. It *imports* everything the two
-share — cone, buffer, conic sampling, ellipse turn search, discriminant — and
-writes out only the nine places where the Matlab differs. They are tagged `M1`
-to `M9` in that file. Do not merge them behind flags.
+share — cone, buffer, conic sampling, ellipse turn search, discriminant,
+line/circle intersection — and writes out only the nine places where the Matlab
+differs. They are tagged `M1` to `M9` in that file. Do not merge them behind
+flags.
+
+That shared surface is exported from `i3dvo` by name (`conic_curve`,
+`turn_circle`, `ellipse_turns`, `hyperbola_bounding_lines`, `discriminant`,
+`line_circle_intersection`, `dynamics_heuristic`) precisely because the sharing
+is a contract: changing one of those signatures changes Chapter 2's numbers too.
+Anything still underscored is flown *policy* and is deliberately not shared.
 
 ## Flying a scenario
 

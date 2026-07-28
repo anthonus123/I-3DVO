@@ -170,6 +170,19 @@ Two routes, and you need both:
 - **There is an undocumented flight day.** `Flight Test Results/` on disk holds
   **August 5**, 12 and 17, but §3.3.1 reports only Aug 12 (exp 1–7) and Aug 17 (exp 8–23).
   Whether Aug 5 is shakedown flying or dropped data is unknown and unexamined.
+- **§2.1.2's plane normal contradicts Eq (2.12).** The text prints
+  `n_o = [0, sin φ, cos φ]`; Eq (2.12)'s `C_pφ` has third row `[0, −sin φ, cos φ]`, and the
+  plane is `z^φ = 0`, so the normal *is* that third row. The code follows Eq (2.12)
+  (`i3dvo.plane_normal`), which is the self-consistent choice — `Rx(φ)` is used to enter
+  plane coordinates everywhere. Verified 2026-07-28 against the PDF text.
+- **§2.1.1 states the elevation/azimuth direction backwards.** It calls `θ_oi`, `ψ_oi` the
+  angles "from the intruder to the ownship", but the same paragraph defines `d_oi` as
+  pointing ownship→intruder and Eq (2.4) is built on that. The code computes
+  ownship→intruder. The prose is the outlier, not the code.
+
+Neither of these changes any number; both are places where a reimplementation that
+"follows the text" would diverge from the thesis's own equations. Recorded so no future
+session re-derives them.
 
 ## Divergences: flown code vs. thesis text
 

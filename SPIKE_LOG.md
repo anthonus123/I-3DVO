@@ -70,6 +70,14 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   six: **this ownship's transient is slower than the original's.** Measured table and
   diagnosis in the 2026-07-27f session block.
 
+- **Code-quality pass done (2026-07-28), numerically inert.** The shared geometry
+  is now a named public contract instead of six underscore imports reaching across
+  packages; the duplicated line/circle algebra is written once; dead code is gone.
+  Verified bit-identical on a 13,500-record fingerprint spanning all three conic
+  branches. Three docstrings that cited the thesis **wrongly** were corrected — see
+  the 2026-07-28 session block; one of them was actively misleading about which
+  code carries the thesis's corrections to Jenie [27].
+
 ## Next
 
 1. **Find the faster ownship.** Six of the eighteen Table 2.2 cells miss, all in the same
@@ -550,3 +558,114 @@ the control-cost accumulator are also not ported: neither produces a thesis resu
 - Nothing has been pushed to the remote.
 
 **Next** — see `## Next` above.
+
+## Session 2026-07-28 (code-quality pass; three thesis citations corrected)
+
+**Did**
+
+1. **Promoted the shared geometry to a public contract.** `sim/velocity_obstacle.py`
+   was importing six underscore-prefixed names from `i3dvo.avoidance`
+   (`_conic_curve`, `_turn_circle`, `_heuristic`, `_ellipse_turns`,
+   `_bounding_lines_hyperbola`, `_discriminant`). That module's own docstring calls
+   them "the geometry the two implementations provably share" — so they were never
+   private, just undeclared. Renamed to `conic_curve`, `turn_circle`,
+   `dynamics_heuristic`, `ellipse_turns`, `hyperbola_bounding_lines`,
+   `discriminant`, exported from `i3dvo/__init__.py` under a labelled section, and
+   stated in both module docstrings that changing a signature there changes
+   Chapter 2's numbers. What stayed underscored is flown *policy*
+   (`_bounding_lines_plane`, `_line_circle_turn`, `_turns_from_bounding_lines`).
+2. **De-duplicated the line/circle intersection.** `_line_circle_turn` (flight) and
+   `_line_circle_turn_ch2` (Chapter 2) carried the same four-expression solution of
+   Eqs (2.26)-(2.29) verbatim. Extracted as `line_circle_intersection`; each caller
+   keeps its own sign, `arctan`/`arctan2` and heuristic conventions, which is where
+   the two genuinely differ.
+3. **Corrected three docstrings that cited the thesis incorrectly** (details below).
+4. **Removed dead code**: `inertial_to_body` and the `Ry`/`Rz` that existed only to
+   serve it — nothing in the repo called any of them; a dead `vx`/`vy` zero-init in
+   `conic_curve`; and `_line_circle_turn`'s two return values that every call site
+   discarded.
+5. Merged the identical PLANE/HYPERBOLA tails in `sim._compute_vr`; gave
+   `ellipse_turns` non-shadowing names and hoisted a distance array it computed
+   twice; declared `AvoidanceMission.collision_point` in `__init__`.
+
+**Why**
+
+- *`inertial_to_body` is not merely unused, it is a trap.* Divergence D1 records
+  that the flown code built exactly such a transform, rotated the states through
+  it, and then never used the result — which is why the whole law runs inertially.
+  Leaving an unused body-frame rotation in `geometry.py` invites a future session
+  to "wire it up" and silently change every number. Removed, with the reason
+  written into the module docstring so it is not re-added.
+- *Renames over behaviour changes.* CLAUDE.md's D1–D15 and M1–M9 are deliberate;
+  "make it match the thesis" cannot mean moving the numerics toward the thesis
+  text, because the flown behaviour is what the 25/27 flight results validate. So
+  this pass changed names, structure and documentation only — and was checked to
+  have changed nothing else.
+
+**Verified**
+
+- **191/191 tests pass**, including the 97 golden tests, which do run here (they
+  read the 2021 logs from their default paths — `I3DVO_FLIGHT_LOGS` is unset and
+  they did not skip). Repo still contains **zero** try/except, checked by `ast`.
+- **The refactor is numerically inert, and this was checked properly rather than
+  inferred from a green suite.** The golden logs only cover the ELLIPSE branch, so
+  passing tests would *not* have caught a shift in the hyperbolic or V-shaped
+  paths — which is exactly where the de-duplication landed. Built a fingerprint
+  (`scratchpad/fingerprint.py`) over 13,500 solver records: 4,500 encounters × the
+  flight law and both Chapter 2 methods, recording `conic, engaged, degenerate,
+  gain, phi, turn_upper, turn_lower, turn_angle, v_target` and a curve checksum at
+  full float repr, plus 9 `run_cell` Monte-Carlo cells end to end. Coverage per
+  sweep: 1904 ellipse, 138 hyperbola, 24 plane, plus degenerate and `k > 1` cases.
+  Before vs after: **every record identical**, not `allclose`.
+- **`conic_curve` implements Eqs (2.13)/(2.14) correctly, including both of the
+  thesis's corrections to Jenie [27].** Checked numerically, not by eye: the
+  denominator matches Eq (2.14) as printed to **3e-16**, and differs from the
+  uncorrected `cos φ sin ψ_oi` form by **O(1)**. So the second correction is
+  demonstrably live in the code.
+- **Both conic branches are exact, and are the same curve.** Every sample of both
+  branches lies on the VO cone and in the avoidance plane to **2e-14 rad** (checked
+  coordinate-free, against the definition "cone ∩ plane", so it is immune to the
+  OCR damage in Eqs (2.8)/(2.11)). The branches differ only in the sign of
+  `tan α_vo`, which is exactly `β → β + π`: they agree to **6e-11** on a grid
+  aligned to the shift, and to **0.0** under an explicit `α → −α` substitution.
+
+**Three thesis citations were wrong and are now fixed**
+
+- `conic_curve` claimed the elliptic/hyperbolic sign asymmetry "is the practical
+  form of the thesis's correction to Jenie [27]". **It is not.** The corrections to
+  Jenie are the negative sign in Eq (2.13) and the `cos φ sin θ_oi` second term of
+  Eq (2.14); the branch asymmetry is a β-parametrisation choice re-tracing the same
+  curve (measured above). This was the most misleading comment in the repo: it
+  pointed at the wrong lines as the thesis's contribution.
+- `plane_normal` cited Section 2.1.2 with no note that **the code's sign is
+  negated** relative to it. Section 2.1.2 prints `n_o = [0, sin φ, cos φ]`; the
+  code returns `[0, −sin φ, cos φ]`. The thesis contradicts *itself* here — its
+  Eq (2.12) `C_p_φ` has third row `[0, −sin φ, cos φ]`, and the code follows
+  Eq (2.12), which is the consistent choice since `Rx(φ)` enters plane coordinates
+  everywhere else. Now stated.
+- `elevation_azimuth` was documented as "from ownship to intruder" with no note
+  that **Section 2.1.1 says the opposite** ("from the intruder to the ownship").
+  The thesis is again inconsistent with itself — the same paragraph defines `d_oi`
+  as pointing ownship→intruder and Eq (2.4) is built on that — so the code's
+  direction is right and the prose is the outlier. Now stated rather than silently
+  differing.
+
+Also documented, both verified against the PDF: `classify_conic`'s `delta` is
+Eq (2.6) (it was unlabelled), and `_twelve_planes`'s `φ ∈ {0 … 11π/12}` is the same
+twelve planes as Section 2.1.2's stated `−π/2 … π/2`, since `plane_normal(φ)` and
+`plane_normal(φ + π)` differ only in sign.
+
+**NOT verified**
+
+- No new numerical claim about the thesis is made here. Table 2.2 was **not**
+  regenerated this session — the 9-cell Monte-Carlo fingerprint is a refactor
+  guard at `n_mc = 12`, not a result. The six-cell gap in `## Next` item 1 is
+  untouched and still open.
+- `flight/mission.py` and `rl/env.py` remain unexecuted; this pass did not change
+  that. The `mission.py` edit is a one-line attribute declaration.
+- The OCR extract of Eqs (2.8)/(2.11) is damaged, so those two equations were
+  **not** transcribed and checked term by term. The conic verification above
+  deliberately routes around them by testing the defining geometric property
+  instead; a term-by-term check would need the figures read from the PDF directly.
+
+**Next** — see `## Next` above; unchanged by this session.

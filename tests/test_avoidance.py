@@ -11,7 +11,7 @@ from i3dvo import (ELLIPSE, Params, buffer_velocity, classify_conic, cone,
                    escape_velocity, is_collision_imminent, optimal_plane,
                    plane_normal)
 from i3dvo.geometry import cpm, elevation_azimuth
-from i3dvo.avoidance import _heuristic
+from i3dvo.avoidance import dynamics_heuristic
 
 # A converging encounter with a genuine vertical offset. The offset matters:
 # see test_level_encounter_is_singular below.
@@ -89,12 +89,12 @@ def test_heuristic_never_turns_less_than_45_degrees():
     for turn in np.linspace(-np.pi / 2, np.pi / 2, 21):
         if turn == 0:
             continue
-        assert abs(_heuristic(turn)) >= np.pi / 4 - 1e-12
+        assert abs(dynamics_heuristic(turn)) >= np.pi / 4 - 1e-12
 
 
 def test_heuristic_preserves_turn_direction():
-    assert _heuristic(0.3) > 0
-    assert _heuristic(-0.3) < 0
+    assert dynamics_heuristic(0.3) > 0
+    assert dynamics_heuristic(-0.3) < 0
 
 
 def test_no_engagement_leaves_target_untouched():

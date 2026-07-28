@@ -47,9 +47,10 @@ def test_rotm_to_euler_xyz_round_trips(angles):
     """C = Rx(a) Ry(b) Rz(c) must be recovered exactly from the extracted angles.
 
     This is the easiest place in the whole port to introduce a silent sign
-    error: `i3dvo.geometry`'s Rx/Ry/Rz are the frame-rotation convention, which
-    is the transpose of the one Matlab's `rotm2eul(C, 'XYZ')` assumes. A flipped
-    sign here would degrade the controller without ever raising.
+    error: `i3dvo.geometry.Rx` is the frame-rotation convention, the transpose
+    of the one Matlab's `rotm2eul(C, 'XYZ')` assumes -- hence the local `_rx`,
+    `_ry`, `_rz` below. A flipped sign here would degrade the controller
+    without ever raising.
     """
     a, b, c = angles
     C = _rx(a) @ _ry(b) @ _rz(c)

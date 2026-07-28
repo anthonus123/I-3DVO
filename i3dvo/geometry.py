@@ -2,32 +2,27 @@
 
 Sign conventions follow the code that actually flew (see DIVERGENCES in CLAUDE.md),
 not the textbook forms. Do not "correct" them in isolation.
+
+There is deliberately **no** inertial-to-body rotation here. Divergence D1: the
+flown code built one, rotated the states through it, and then never used the
+result (`vr_i = vr_b`, with the transpose commented out), so the entire law runs
+in the NED inertial frame -- and that is the form the 25/27 flight tests
+validate. Adding the transform back would silently change every number.
 """
 
 import numpy as np
 
 
 def Rx(angle):
-    """Canonical rotation about x. Note the +sin/-sin placement: this is the
-    frame-rotation (transpose of the vector-rotation) convention."""
+    """Rotation about x, used to enter collision-avoidance-plane coordinates.
+
+    This is Eq (2.12)'s `C_p_phi`. Note the +sin/-sin placement: it is the
+    frame-rotation convention, the transpose of the vector-rotation one.
+    """
     c, s = np.cos(angle), np.sin(angle)
     return np.array([[1, 0, 0],
                      [0, c, s],
                      [0, -s, c]])
-
-
-def Ry(angle):
-    c, s = np.cos(angle), np.sin(angle)
-    return np.array([[c, 0, -s],
-                     [0, 1, 0],
-                     [s, 0, c]])
-
-
-def Rz(angle):
-    c, s = np.cos(angle), np.sin(angle)
-    return np.array([[c, -s, 0],
-                     [s, c, 0],
-                     [0, 0, 1]])
 
 
 def cpm(v):
@@ -43,7 +38,13 @@ def inertial_to_body(roll, pitch, yaw):
 
 
 def elevation_azimuth(x_own, x_int):
-    """Elevation and azimuth from ownship to intruder.
+    """Elevation `theta_oi` and azimuth `psi_oi`, from ownship to intruder.
+
+    Section 2.1.1 calls these "the elevation and azimuth angles from the
+    intruder to the ownship", but its own definition of `d_oi` in the same
+    paragraph points from ownship to intruder, and Eq (2.4) is built on that.
+    The direction used here is the one the rest of the thesis is consistent
+    with, and the one that flew.
 
     Kept bit-for-bit as flown: plain `arctan` (not `arctan2`) and a negated
     delta_z. The lost quadrant when delta_x < 0 and the singularity at

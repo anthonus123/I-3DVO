@@ -41,10 +41,10 @@ def rebuild_dcm(c_red_flat):
 def rotm_to_euler_xyz(C):
     """Matlab `rotm2eul(C, 'XYZ')`: angles of the decomposition C = Rx@Ry@Rz.
 
-    Written out rather than pulled from `i3dvo.geometry`, whose `Rx`/`Ry`/`Rz`
-    are the *frame-rotation* convention (transposed from the textbook form used
-    here). Composing those directly would give the transpose of this C and
-    silently flip two of the three feedback signs.
+    Written out rather than composed from `i3dvo.geometry.Rx`, which is the
+    *frame-rotation* convention (transposed from the textbook form assumed
+    here). Building C from that would give this C's transpose and silently flip
+    two of the three feedback signs.
     """
     pitch = np.arcsin(np.clip(C[0, 2], -1.0, 1.0))
     roll = np.arctan2(-C[1, 2], C[2, 2])

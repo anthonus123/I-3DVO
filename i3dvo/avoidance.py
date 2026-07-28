@@ -4,6 +4,14 @@ Thesis Chapter 2, Section 2.2. This is a faithful extraction of the implementati
 that flew (`main_virtual_intruder2.py`), which is the version validated by the
 25/27 flight tests. Where it disagrees with the thesis text, the flown behaviour
 wins and the disagreement is tagged `divergence Dn` -- see CLAUDE.md.
+
+The public functions below the `escape_velocity` entry point are the **shared
+geometry**: the parts `sim.velocity_obstacle` (the Chapter 2 / Matlab member of
+the family) provably has in common with this one, and imports rather than
+copies. They are public because that sharing is a contract, not an accident --
+changing a signature here changes Chapter 2's numbers too. The genuinely private
+helpers (`_bounding_lines_plane`, `_line_circle_turn`,
+`_turns_from_bounding_lines`) encode flown *policy* and are not shared.
 """
 
 from dataclasses import dataclass, field
@@ -47,18 +55,30 @@ def optimal_plane(theta, psi):
 
 
 def plane_normal(phi):
-    """Normal to the collision-avoidance plane, Section 2.1.2."""
+    """Normal to the collision-avoidance plane, Section 2.1.2.
+
+    Section 2.1.2 prints `n_o = [0, sin phi, cos phi]`; the sign here is
+    negated, matching Eq (2.12)'s rotation `C_p_phi` whose third row is
+    `[0, -sin phi, cos phi]`. The thesis text and its own Eq (2.12) disagree,
+    and the code follows Eq (2.12) -- which is the consistent choice, since
+    `Rx(phi)` is used everywhere else to enter plane coordinates.
+    """
     return np.array([0.0, -np.sin(phi), np.cos(phi)])
 
 
 def classify_conic(phi, v_int, D_vo, d_vo, alpha_vo):
     """Which conic does the avoidance plane cut out of the velocity obstacle?
 
+    `delta` is Eq (2.6), the angle between the VO axis and the plane normal.
+
     Divergence D4: the hyperbola test is a *band* around pi/2, not the negation
     of Eq (2.7)'s half-space.
     Divergence D5: the PLANE case (apex on the avoidance plane -> point/line/
     V-shape) is handled here, where the thesis drops it from consideration.
     """
+    # The VO apex sits at v_int, so `v_int . plane_normal(phi)` -- written out
+    # here, and the same quantity as `num` in `conic_curve` -- is its signed
+    # distance from the plane. Near zero the section degenerates.
     if abs(v_int[2] * np.cos(phi) - v_int[1] * np.sin(phi)) < 1e-2:
         return PLANE
 
@@ -70,17 +90,24 @@ def classify_conic(phi, v_int, D_vo, d_vo, alpha_vo):
     return ELLIPSE
 
 
-def _conic_curve(c, phi, v_int, n_vertices, hyperbolic):
+def conic_curve(c, phi, v_int, n_vertices, hyperbolic):
     """Sample the conic section in avoidance-plane coordinates. Eqs (2.13)/(2.14).
 
-    The two branches carry opposite signs on the `tan(alpha)*sin(beta)` terms.
-    That asymmetry is in the flown code and is preserved deliberately -- it is
-    the practical form of the thesis's correction to Jenie [27].
+    `den` below is Eq (2.14) verbatim, **including both of the thesis's
+    corrections to Jenie [27]** -- in particular the second term is
+    `cos phi sin theta_oi`, not Jenie's `cos phi sin psi_oi`. Verified
+    numerically: `den` matches Eq (2.14) as printed to 3e-16, and differs from
+    the uncorrected form by O(1). Do not "simplify" this expression.
+
+    The two branches differ only in the sign of `tan(alpha_vo)`, which is
+    exactly a shift of `beta` by pi: they trace the *same* curve from opposite
+    ends of the generatrix, and agree to 6e-11 on a grid aligned to the shift.
+    Both were checked against the definition of the conic section -- every
+    sample lies on the VO cone and in the avoidance plane to 2e-14 rad -- so
+    neither branch is an approximation of the other.
     """
     theta, psi, alpha = c.theta, c.psi, c.alpha_vo
     beta = np.linspace(0, 2 * np.pi, n_vertices)
-    vx = np.zeros(n_vertices)
-    vy = np.zeros(n_vertices)
 
     sin_b, cos_b = np.sin(beta), np.cos(beta)
     tan_a = np.tan(alpha)
@@ -118,33 +145,47 @@ def _conic_curve(c, phi, v_int, n_vertices, hyperbolic):
     return beta, vx, vy
 
 
-def _turn_circle(speed, n_vertices):
+def turn_circle(speed, n_vertices):
     """The circle of reachable velocity directions at a fixed speed."""
     th = np.linspace(-np.pi, np.pi, n_vertices)
     return speed * np.cos(th), speed * np.sin(th)
 
 
-def _heuristic(turn):
-    """Eq (2.32): overturn to absorb the ownship's transient. Floor is 45 deg."""
+def dynamics_heuristic(turn):
+    """Eq (2.32): overturn to absorb the ownship's transient. Floor is 45 deg.
+
+    Contribution 3 of Section 2.2. Averaging with pi/2 is what puts a hard
+    45-degree floor under every turn I-3DVO commands -- the floor Section 4.3.2
+    cites when calling the law over-conservative next to the RL agent's 23 deg.
+    """
     return np.sign(turn) * (abs(turn) + np.pi / 2) / 2
 
 
-def _ellipse_turns(vx, vy, xcircle, ycircle, n_vertices):
-    """Walk the turn circle outward from straight-ahead until it clears the ellipse."""
-    xcenter, ycenter = np.mean(vx), np.mean(vy)
-    center = np.array([xcenter, ycenter])
+def ellipse_turns(vx, vy, xcircle, ycircle, n_vertices):
+    """Walk the turn circle outward from straight-ahead until it clears the ellipse.
 
-    imax = np.argmax(np.sqrt((vx - xcenter) ** 2 + (vy - ycenter) ** 2))
-    apex = np.array([vx[imax], vy[imax]])
+    The ellipse is recovered from the sampled curve rather than from its
+    coefficients: the far pair of samples gives the major axis and its midpoint
+    the true centre, and the closest approach to that centre gives the minor
+    axis. `centroid` (the mean of the samples) is only used for the tilt, which
+    is why the two centres are kept apart.
+    """
+    centroid = np.array([np.mean(vx), np.mean(vy)])
 
-    imax2 = np.argmax(np.sqrt((vx[imax] - vx) ** 2 + (vy[imax] - vy) ** 2))
-    a = np.max(np.sqrt((vx[imax] - vx) ** 2 + (vy[imax] - vy) ** 2)) / 2
+    apex_i = np.argmax(np.sqrt((vx - centroid[0]) ** 2 + (vy - centroid[1]) ** 2))
+    apex = np.array([vx[apex_i], vy[apex_i]])
 
-    xcenter = (vx[imax] + vx[imax2]) / 2
-    ycenter = (vy[imax] + vy[imax2]) / 2
+    # Distances from the apex to every sample: the farthest is the other end of
+    # the major axis, so it fixes both the semi-major axis and the centre.
+    from_apex = np.sqrt((vx[apex_i] - vx) ** 2 + (vy[apex_i] - vy) ** 2)
+    far_i = np.argmax(from_apex)
+    a = from_apex[far_i] / 2
+
+    xcenter = (vx[apex_i] + vx[far_i]) / 2
+    ycenter = (vy[apex_i] + vy[far_i]) / 2
     b = np.min(np.sqrt((vx - xcenter) ** 2 + (vy - ycenter) ** 2))
 
-    tilt = (apex - center) / np.linalg.norm(apex - center)
+    tilt = (apex - centroid) / np.linalg.norm(apex - centroid)
     ksi = np.arctan(tilt[1] / tilt[0])
 
     def inside(i):
@@ -174,8 +215,14 @@ def _ellipse_turns(vx, vy, xcircle, ycircle, n_vertices):
     return turn_upper, turn_lower
 
 
-def _bounding_lines_hyperbola(c, phi, v_int, beta, vx, vy):
-    """The two lines bounding a hyperbolic section. Eqs (2.15)-(2.21)."""
+def hyperbola_bounding_lines(c, phi, v_int, beta, vx, vy):
+    """The two lines bounding a hyperbolic section. Eqs (2.15)-(2.21).
+
+    Section 2.1.3: a hyperbolic section is bounded by two lines through the
+    projected VO apex and the two points where the plane cuts the base of the
+    cone. Solving those lines against the turn circle has a closed form, which
+    is why the law never has to sweep `beta` in this branch.
+    """
     apex_phi = Rx(phi) @ v_int
     z_a = apex_phi[2]
 
@@ -218,19 +265,23 @@ def _bounding_lines_plane(c, phi, x_own, x_int, v_own, v_int):
     return m_upper, m_lower, v_int_body[0], v_int_body[1]
 
 
-def _discriminant(m, px, py, speed):
+def discriminant(m, px, py, speed):
     """Eq (2.30). Negative means the turn circle never reaches the bounding line."""
     return -m ** 2 * px ** 2 + m ** 2 * speed ** 2 + 2 * m * px * py - py ** 2 + speed ** 2
 
 
-def _line_circle_turn(m, px, py, speed, upper, use_arctan2):
-    """Intersect a bounding line with the turn circle. Eqs (2.26)-(2.29), (2.31).
+def line_circle_intersection(m, px, py, speed):
+    """Where a bounding line meets the turn circle. Eqs (2.26)-(2.29).
 
-    `use_arctan2` reproduces a real inconsistency in the flown code: the first
-    pass uses arctan2, the speed-up retries use plain arctan (divergence D8b).
+    Returns the intersection furthest forward (largest x), which is the one that
+    turns the ownship least. Both Chapter 2 and the flight code solve exactly
+    this; they differ only in what they do with the answer, so the algebra lives
+    here once and the sign and heuristic conventions stay with each caller.
+
+    A negative discriminant makes `root` NaN rather than raising -- see
+    divergence D14 at `escape_velocity`, which is where that is caught.
     """
-    disc = _discriminant(m, px, py, speed)
-    root = np.sqrt(disc)
+    root = np.sqrt(discriminant(m, px, py, speed))
 
     sol_x = np.array([
         ((py + m * root - m * px) / (m ** 2 + 1) - py + m * px) / m,
@@ -242,13 +293,24 @@ def _line_circle_turn(m, px, py, speed, upper, use_arctan2):
     ])
 
     i = np.argmax(sol_x)
+    return sol_x[i], sol_y[i]
+
+
+def _line_circle_turn(m, px, py, speed, upper, use_arctan2):
+    """The flown turn angle for one bounding line. Eqs (2.26)-(2.29), (2.31).
+
+    `use_arctan2` reproduces a real inconsistency in the flown code: the first
+    pass uses arctan2, the speed-up retries use plain arctan (divergence D8b).
+    """
+    sol_x, sol_y = line_circle_intersection(m, px, py, speed)
+
     if use_arctan2:
-        turn = np.arctan2(sol_y[i], sol_x[i])
+        turn = np.arctan2(sol_y, sol_x)
     else:
-        turn = np.arctan(sol_y[i] / sol_x[i])
+        turn = np.arctan(sol_y / sol_x)
 
     turn = abs(turn) if upper else -abs(turn)
-    return _heuristic(turn), sol_x, sol_y
+    return dynamics_heuristic(turn)
 
 
 def _turns_from_bounding_lines(m_upper, m_lower, px, py, speed, params):
@@ -257,25 +319,25 @@ def _turns_from_bounding_lines(m_upper, m_lower, px, py, speed, params):
     Section 2.2.2: if the discriminant is negative a pure turn cannot escape, so
     scale the speed by integer gain k until it can.
     """
-    if _discriminant(m_upper, px, py, speed) >= 0:
-        turn_upper, _, _ = _line_circle_turn(m_upper, px, py, speed, True, True)
+    if discriminant(m_upper, px, py, speed) >= 0:
+        turn_upper = _line_circle_turn(m_upper, px, py, speed, True, True)
     else:
         turn_upper = np.pi
 
-    if _discriminant(m_lower, px, py, speed) >= 0:
-        turn_lower, _, _ = _line_circle_turn(m_lower, px, py, speed, False, True)
+    if discriminant(m_lower, px, py, speed) >= 0:
+        turn_lower = _line_circle_turn(m_lower, px, py, speed, False, True)
     else:
         turn_lower = -np.pi
 
     k = 1
-    while (_discriminant(m_upper, px, py, k * speed) < 0
+    while (discriminant(m_upper, px, py, k * speed) < 0
            or abs(turn_upper) > np.pi / 2 or abs(turn_lower) > np.pi / 2):
         k += 1
         if k > params.max_gain:
             # Divergence D10: the flown loop had no cap and could spin forever.
             break
-        turn_upper, _, _ = _line_circle_turn(m_upper, px, py, k * speed, True, False)
-        turn_lower, _, _ = _line_circle_turn(m_lower, px, py, k * speed, False, False)
+        turn_upper = _line_circle_turn(m_upper, px, py, k * speed, True, False)
+        turn_lower = _line_circle_turn(m_lower, px, py, k * speed, False, False)
 
     return turn_upper, turn_lower, k
 
@@ -312,7 +374,7 @@ def escape_velocity(x_own, v_own, x_int, v_int, params=None, v_current_target=No
     phi = optimal_plane(c.theta, c.psi)
     n = plane_normal(phi)
     speed = np.linalg.norm(v_own)
-    xcircle, ycircle = _turn_circle(speed, params.n_vertices)
+    xcircle, ycircle = turn_circle(speed, params.n_vertices)
 
     conic = classify_conic(phi, v_int_buffered, D_vo, d_vo, c.alpha_vo)
 
@@ -324,17 +386,17 @@ def escape_velocity(x_own, v_own, x_int, v_int, params=None, v_current_target=No
         vo_curve = None
 
     elif conic == HYPERBOLA:
-        beta, vx, vy = _conic_curve(c, phi, v_int_buffered, params.n_vertices, True)
-        m_upper, m_lower, px, py = _bounding_lines_hyperbola(
+        beta, vx, vy = conic_curve(c, phi, v_int_buffered, params.n_vertices, True)
+        m_upper, m_lower, px, py = hyperbola_bounding_lines(
             c, phi, v_int_buffered, beta, vx, vy)
         turn_upper, turn_lower, k = _turns_from_bounding_lines(
             m_upper, m_lower, px, py, speed, params)
         vo_curve = np.hstack((xcircle, ycircle, vx, vy))
 
     else:
-        _, vx, vy = _conic_curve(c, phi, v_int_buffered, params.n_vertices, False)
-        turn_upper, turn_lower = _ellipse_turns(vx, vy, xcircle, ycircle,
-                                                params.n_vertices)
+        _, vx, vy = conic_curve(c, phi, v_int_buffered, params.n_vertices, False)
+        turn_upper, turn_lower = ellipse_turns(vx, vy, xcircle, ycircle,
+                                               params.n_vertices)
         k = 1
         vo_curve = np.hstack((xcircle, ycircle, vx, vy))
 

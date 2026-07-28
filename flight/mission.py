@@ -64,6 +64,9 @@ class AvoidanceMission:
         self.position = np.zeros(3)
         self.velocity = np.zeros(3)
         self.attitude = np.zeros(3)
+        # Fixed once the ownship is established on the collision course; the
+        # virtual intruder is placed relative to it.
+        self.collision_point = None
         self._state_updates = asyncio.Queue()
 
     # -- connection -------------------------------------------------------

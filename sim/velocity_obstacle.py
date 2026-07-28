@@ -73,14 +73,14 @@ complex. That is not reproduced. `run_mc` reports how often it fires.
 
 import numpy as np
 
-# The underscore-prefixed imports are the geometry the two implementations
-# provably share. They are imported rather than copied so that a fix to the
-# shared geometry reaches both; the policy that differs is written out below.
+# This is the shared geometry the two implementations provably have in common.
+# It is imported rather than copied so a fix reaches both; only the policy that
+# differs is written out below.
 from i3dvo.avoidance import (ELLIPSE, HYPERBOLA, PLANE, Solution,
-                             _bounding_lines_hyperbola, _conic_curve,
-                             _discriminant, _ellipse_turns, _heuristic,
-                             _turn_circle, classify_conic, optimal_plane,
-                             plane_normal)
+                             classify_conic, conic_curve, discriminant,
+                             dynamics_heuristic, ellipse_turns,
+                             hyperbola_bounding_lines, line_circle_intersection,
+                             optimal_plane, plane_normal, turn_circle)
 from i3dvo.geometry import Rx, cpm
 from i3dvo.velocity_obstacle import buffer_velocity, cone
 
@@ -124,11 +124,11 @@ def _hyperbola_lines(c, phi, v_int, beta, vx, vy):
     solution -- appears here as a finiteness check with the same +-pi/2 fallback.
     """
     with np.errstate(invalid="ignore"):
-        m_upper, m_lower, px, py = _bounding_lines_hyperbola(
+        m_upper, m_lower, px, py = hyperbola_bounding_lines(
             c, phi, v_int, beta, vx, vy)
 
     # px, py come from the same call and must be checked too: a NaN apex would
-    # make every `_discriminant` comparison False, silently taking the k = 1
+    # make every `discriminant` comparison False, silently taking the k = 1
     # path as though a solution had been found.
     if not np.all(np.isfinite([m_upper, m_lower, px, py])):
         return np.pi / 2, -np.pi / 2, px, py
@@ -158,32 +158,16 @@ def _plane_lines(c, phi, x_own, x_int, v_int):
     return m_upper, m_lower, v_int_plane[0], v_int_plane[1]
 
 
-def _line_circle_turn_ch2(m, px, py, speed):
-    """Intersect a bounding line with the turn circle. Eqs (2.26)-(2.29).
-
-    Matlab used `atan2` on the first pass and plain `atan` inside the speed-up
-    loop; the callers below apply whichever that pass used. The `1.1` is M4.
-    """
-    root = np.sqrt(_discriminant(m, px, py, speed))
-
-    sol_x = np.array([
-        ((py + m * root - m * px) / (m ** 2 + 1) - py + m * px) / m,
-        -(py - m * px + (m * root - py + m * px) / (m ** 2 + 1)) / m,
-    ])
-    sol_y = np.array([
-        (py + m * root - m * px) / (m ** 2 + 1),
-        -(m * root - py + m * px) / (m ** 2 + 1),
-    ])
-
-    i = np.argmax(sol_x)
-    return sol_x[i], sol_y[i]
-
-
 def _turns_from_bounding_lines_ch2(m_upper, m_lower, px, py, speed, params):
     """Turn angles for hyperbolic / V-shaped sections, growing the speed if needed.
 
     Section 2.2.2: a negative discriminant means no pure turn escapes the
     obstacle, so scale the speed by an integer gain until one does.
+
+    Matlab took `atan2` on the first pass and plain `atan` inside the speed-up
+    loop, so the retries lose the quadrant. That split is reproduced below; it
+    is the Chapter 2 counterpart of divergence D8b in the flown code, and the
+    two implementations inherited it independently.
 
     Divergence M4 (NOT reproduced -- see below): the archived Matlab applies the
     Eq (2.32) heuristic only from the *second* pass onward, returning a raw
@@ -204,20 +188,20 @@ def _turns_from_bounding_lines_ch2(m_upper, m_lower, px, py, speed, params):
     the day after the flight campaign. It is a tuning fudge, and it is small
     enough not to decide any of the above.
     """
-    if _discriminant(m_upper, px, py, speed) >= 0:
-        sx, sy = _line_circle_turn_ch2(m_upper, px, py, speed)
-        turn_upper = _heuristic(FIRST_PASS_GAIN * abs(np.arctan2(sy, sx)))
+    if discriminant(m_upper, px, py, speed) >= 0:
+        sx, sy = line_circle_intersection(m_upper, px, py, speed)
+        turn_upper = dynamics_heuristic(FIRST_PASS_GAIN * abs(np.arctan2(sy, sx)))
     else:
         turn_upper = np.pi
 
-    if _discriminant(m_lower, px, py, speed) >= 0:
-        sx, sy = _line_circle_turn_ch2(m_lower, px, py, speed)
-        turn_lower = _heuristic(-FIRST_PASS_GAIN * abs(np.arctan2(sy, sx)))
+    if discriminant(m_lower, px, py, speed) >= 0:
+        sx, sy = line_circle_intersection(m_lower, px, py, speed)
+        turn_lower = dynamics_heuristic(-FIRST_PASS_GAIN * abs(np.arctan2(sy, sx)))
     else:
         turn_lower = -np.pi
 
     k = 1
-    while (_discriminant(m_upper, px, py, k * speed) < 0
+    while (discriminant(m_upper, px, py, k * speed) < 0
            or abs(turn_upper) > np.pi / 2 or abs(turn_lower) > np.pi / 2):
         k += 1
         if k > params.max_gain:
@@ -230,11 +214,11 @@ def _turns_from_bounding_lines_ch2(m_upper, m_lower, px, py, speed, params):
         # complex number instead and carried it into the commanded velocity.
         # `escape_velocity_ch2` catches the non-finite result and degrades.
         with np.errstate(invalid="ignore"):
-            sx, sy = _line_circle_turn_ch2(m_upper, px, py, k * speed)
-            turn_upper = _heuristic(FIRST_PASS_GAIN * abs(np.arctan(sy / sx)))
+            sx, sy = line_circle_intersection(m_upper, px, py, k * speed)
+            turn_upper = dynamics_heuristic(FIRST_PASS_GAIN * abs(np.arctan(sy / sx)))
 
-            sx, sy = _line_circle_turn_ch2(m_lower, px, py, k * speed)
-            turn_lower = _heuristic(-FIRST_PASS_GAIN * abs(np.arctan(sy / sx)))
+            sx, sy = line_circle_intersection(m_lower, px, py, k * speed)
+            turn_lower = dynamics_heuristic(-FIRST_PASS_GAIN * abs(np.arctan(sy / sx)))
 
     return turn_upper, turn_lower, k
 
@@ -264,28 +248,29 @@ def _compute_vr(c, phi, x_own, v_own, x_int, v_int, D_vo, d_vo, params, apply_ga
     mismatch is intrinsic to the comparison Table 2.2 reports, not a port bug.
     """
     speed = np.linalg.norm(v_own)
-    xcircle, ycircle = _turn_circle(speed, params.n_vertices)
+    xcircle, ycircle = turn_circle(speed, params.n_vertices)
     conic = classify_conic(phi, v_int, D_vo, d_vo, c.alpha_vo)
 
-    if conic == PLANE:
-        m_upper, m_lower, px, py = _plane_lines(c, phi, x_own, x_int, v_int)
-        turn_upper, turn_lower, k = _turns_from_bounding_lines_ch2(
-            m_upper, m_lower, px, py, speed, params)
-        turn_angle = turn_upper if abs(turn_upper) <= abs(turn_lower) else turn_lower
-
-    elif conic == HYPERBOLA:
-        beta, vx, vy = _conic_curve(c, phi, v_int, params.n_vertices, True)
-        m_upper, m_lower, px, py = _hyperbola_lines(c, phi, v_int, beta, vx, vy)
-        turn_upper, turn_lower, k = _turns_from_bounding_lines_ch2(
-            m_upper, m_lower, px, py, speed, params)
-        turn_angle = turn_upper if abs(turn_upper) <= abs(turn_lower) else turn_lower
-
-    else:
-        _, vx, vy = _conic_curve(c, phi, v_int, params.n_vertices, False)
-        turn_upper, turn_lower = _ellipse_turns(vx, vy, xcircle, ycircle,
-                                                params.n_vertices)
+    if conic == ELLIPSE:
+        _, vx, vy = conic_curve(c, phi, v_int, params.n_vertices, False)
+        turn_upper, turn_lower = ellipse_turns(vx, vy, xcircle, ycircle,
+                                               params.n_vertices)
         turn_angle = _select_ellipse_turn(turn_upper, turn_lower)
         k = 1
+
+    else:
+        # PLANE and HYPERBOLA both reduce to two bounding lines, and both take
+        # the smaller turn with no dead-band -- the Eq (2.32) heuristic has
+        # already been applied to each, so neither can be spuriously small.
+        if conic == PLANE:
+            lines = _plane_lines(c, phi, x_own, x_int, v_int)
+        else:
+            beta, vx, vy = conic_curve(c, phi, v_int, params.n_vertices, True)
+            lines = _hyperbola_lines(c, phi, v_int, beta, vx, vy)
+
+        turn_upper, turn_lower, k = _turns_from_bounding_lines_ch2(
+            *lines, speed, params)
+        turn_angle = turn_upper if abs(turn_upper) <= abs(turn_lower) else turn_lower
 
     n = plane_normal(phi)
     e = n.reshape(3, 1)
@@ -311,7 +296,10 @@ def _compute_vr(c, phi, x_own, v_own, x_int, v_int, D_vo, d_vo, params, apply_ga
 def _twelve_planes(c, x_own, v_own, x_int, v_int, D_vo, d_vo, params):
     """Matlab `twelve_planes`: the Jenie [27] baseline plane search.
 
-    Twelve candidate planes at phi = 0, pi/12, ... 11*pi/12. Section 2.1.2:
+    Twelve candidate planes at phi = 0, pi/12, ... 11*pi/12. Section 2.1.2
+    states the range as -pi/2 to pi/2; the two are the same twelve planes,
+    because `plane_normal(phi)` and `plane_normal(phi + pi)` differ only in sign
+    and so describe one plane. Section 2.1.2 further requires that
     only planes cutting an **elliptical** section are retained, because a
     V-shaped or hyperbolic section means the escape manoeuvre happens in or near
     the intruder's own plane of motion. Among those, take the smallest turn --
