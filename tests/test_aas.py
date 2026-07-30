@@ -206,6 +206,36 @@ def test_no_track_holds_the_current_velocity():
     assert np.allclose(decision.velocity, [2.0, 0.0, 0.0])
 
 
+def test_a_hovering_ownship_is_put_on_its_cruise_leg():
+    """Without this the AAS encounter cannot happen at all, and says nothing.
+
+    The mission hands over to offboard while the ownship hovers, and the node is
+    the only thing publishing setpoints from then on. Seeding the held target
+    from the *measured* velocity would command a hover: the intruder would pass
+    by, no precondition would fail, and every log line would read "out of
+    range". The cruise vector is what carries the ownship into the encounter.
+    """
+    bridge = AvoidanceBridge(Params(d_sens=10.0), cruise_velocity=[2.0, 0.0, 0.0])
+    decision = bridge.update(np.zeros(3), np.zeros(3), None)
+
+    assert np.allclose(decision.velocity, [2.0, 0.0, 0.0])
+
+    # And the gate correctly refuses to re-solve until PX4 has caught up with
+    # it -- holding the cruise, not the hover.
+    still_slow = bridge.update(np.zeros(3), [0.5, 0.0, 0.0], head_on())
+    assert not still_slow.engaged
+    assert "settling" in still_slow.reason
+    assert np.allclose(still_slow.velocity, [2.0, 0.0, 0.0])
+
+
+def test_without_a_cruise_the_bridge_still_adopts_the_measured_velocity():
+    """The default is unchanged, so `flight/`-style callers are unaffected."""
+    bridge = AvoidanceBridge(Params(d_sens=10.0))
+    decision = bridge.update(np.zeros(3), np.zeros(3), None)
+
+    assert np.allclose(decision.velocity, np.zeros(3))
+
+
 def test_a_distant_intruder_is_out_of_range():
     bridge = AvoidanceBridge(Params(d_sens=5.0))
     decision = bridge.update(np.zeros(3), OWN_VELOCITY, head_on(20.0))

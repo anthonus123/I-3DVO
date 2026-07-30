@@ -30,9 +30,37 @@
 # `impalpable_greyness` is a flat `ground_plane` with no heightmap, so it holds;
 # a world with terrain relief (e.g. swiss_town) would silently break it.
 #
-# TIMING IS UNTUNED. The legs below have never been run; the two aircraft have
-# to arrive in the same place at the same time for the law to see anything.
-# Expect to adjust the waits on the first SITL run.
+# THE OWNSHIP HAS NO `reposition` LEG, AND THAT IS THE WHOLE POINT.
+#
+# `RepositionBehavior` is BLOCKING (`mission/behaviors.py:298-347`): it returns
+# RUNNING until the vehicle has moved and then held still for 3 s. At 2 m/s the
+# 10 s "never moved" escape hatch never fires, so a `reposition: north 100`
+# would block for ~53 s and `offboard` -- the only thing that starts I-3DVO --
+# would begin *after* the intruder had already gone past. The encounter would
+# look like nothing happening at all, twice over: a clean 2.06 m pass with no
+# avoidance, then offboard engaging with the intruder now behind, which
+# `regime_reason` rejects on `delta_x > 0` and holds forever. Neither shows up
+# as an error.
+#
+# So the ownship flies its cruise leg *from inside offboard*: the node's
+# `cruise_ned` parameter (default [2, 0, 0] NED) is what carries it north, and
+# the law turns it from there. Nothing else is flying the aircraft during the
+# offboard action.
+#
+# TIMING. Derived from the blocking semantics above rather than guessed, but not
+# yet confirmed against a run:
+#
+#   intruder starts southbound at ~T+31 after its takeoff (2 + ~15 blocking
+#   station leg + 12 + 2), so ~t=49 s from mission start with a ~18 s takeoff;
+#   ownship offboard starts at ~t=38 s (18 s takeoff + the 20 s wait below).
+#   They meet at ~t=58 s, ~41 m north, and the law engages at 10 m separation
+#   ~2.5 s before that.
+#
+# The 20 s wait is what keeps the ownship south of the intruder's start point at
+# the moment it turns around -- at t=49 the ownship is ~22 m north against the
+# intruder's 60 m. Shorten it much and the ownship is already past. The 120 s
+# offboard window is deliberately far longer than the ~20 s encounter so that
+# hand-launching the two missions a few seconds apart cannot miss it.
 
 type: Sequence
 name: I3DVO_Ownship
@@ -42,30 +70,16 @@ children:
     params:
       takeoff_altitude: 20.5
 
-  - action: speed
-    name: "Cruise at 2 m/s, as Table 3.3"
-    params:
-      speed: 2.0
-
   - action: wait
-    name: "Let the speed setting and the intruder's run-up settle"
+    name: "Hold while the intruder takes station 60m north"
     params:
-      duration: 12.0
-
-  # Establish the ownship on its cruise before handing over: the re-plan gate in
-  # aas.scenario only re-solves once the vehicle has settled onto its target.
-  - action: reposition
-    name: "Run north into the encounter"
-    params:
-      east: 0.0
-      north: 100.0
-      altitude: 20.5
+      duration: 20.0
 
   - action: offboard
-    name: "I-3DVO referencing"
+    name: "I-3DVO referencing: cruise north at 2 m/s, and turn when it must"
     params:
       controller_name: "i3dvo"
-      max_duration_sec: 60.0
+      max_duration_sec: 120.0
 
   - action: land
     name: "Return and land"

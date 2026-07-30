@@ -94,20 +94,31 @@ class AvoidanceBridge:
     """Holds the commanded target between re-plans and decides when to re-solve."""
 
     def __init__(self, params=None, velocity_tolerance=0.25,
-                 min_elevation_deg=MIN_ELEVATION_DEG):
+                 min_elevation_deg=MIN_ELEVATION_DEG, cruise_velocity=None):
         self.params = params or Params()
         self.velocity_tolerance = velocity_tolerance
         self.min_elevation_deg = min_elevation_deg
+        self.cruise_velocity = (None if cruise_velocity is None
+                                else np.asarray(cruise_velocity, dtype=float))
         self.v_target = None
 
     def update(self, own_position, own_velocity, intruder):
         """One control cycle. `intruder` is a `TrackState`, or None if no track."""
         own_velocity = np.asarray(own_velocity, dtype=float)
 
-        # The first cycle adopts the current velocity, so the re-plan gate below
-        # passes immediately rather than waiting for a target that was never set.
+        # The first cycle seeds the target. With no `cruise_velocity` it adopts
+        # the current velocity, so the re-plan gate below passes immediately
+        # rather than waiting for a target that was never set.
+        #
+        # Under AAS the ownship is *hovering* when offboard is handed over, so
+        # adopting the current velocity would command a hover and the encounter
+        # would never happen: the node is the reference generator, and nothing
+        # else is flying the aircraft. `cruise_velocity` puts it on its leg, the
+        # way Chapter 3's mission accelerated onto the collision course before
+        # the avoidance loop took over (`flight/mission.py`).
         if self.v_target is None:
-            self.v_target = own_velocity.copy()
+            self.v_target = (own_velocity.copy() if self.cruise_velocity is None
+                             else self.cruise_velocity.copy())
 
         if intruder is None:
             return Decision(self.v_target, False, "no track")

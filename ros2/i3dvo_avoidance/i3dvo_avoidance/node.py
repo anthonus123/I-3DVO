@@ -65,15 +65,23 @@ class I3DVOAvoidanceNode(Node):
         self.declare_parameter("d_sens", 10.0)
         self.declare_parameter("buffer_rate", 1.0)
         self.declare_parameter("velocity_tolerance", 0.25)
+        # The cruise leg the ownship flies until the law turns it, NED m/s. The
+        # node owns the setpoint stream for the whole offboard action, so if it
+        # did not command this the ownship would hover where the mission handed
+        # over and the intruder would pass by unopposed. North, because the
+        # regime guard's "intruder ahead" test is `delta_x > 0` under D1.
+        self.declare_parameter("cruise_ned", [2.0, 0.0, 0.0])
 
         params = Params(
             rpz=self.get_parameter("rpz").value,
             d_sens=self.get_parameter("d_sens").value,
             buffer_rate=self.get_parameter("buffer_rate").value,
         )
+        cruise = np.array(self.get_parameter("cruise_ned").value, dtype=float)
         self.bridge = AvoidanceBridge(
             params,
             velocity_tolerance=self.get_parameter("velocity_tolerance").value,
+            cruise_velocity=cruise,
         )
 
         self.own_id = _drone_id_from_namespace(self.get_namespace())
@@ -174,9 +182,19 @@ class I3DVOAvoidanceNode(Node):
             self.get_logger().info(
                 f"{s.conic} turn={s.turn_angle:+.3f} rad k={s.gain} "
                 f"v_target={np.round(decision.velocity, 3)}")
-        elif decision.reason != self.last_reason:
-            # Only on change: at 50 Hz "out of range" would flood the log.
-            self.get_logger().info(f"holding: {decision.reason}")
+        else:
+            if decision.reason != self.last_reason:
+                # On change: at 50 Hz this would otherwise flood the log.
+                self.get_logger().info(f"holding: {decision.reason}")
+            # Plus a heartbeat, so a hold that never resolves is visible as a
+            # hold rather than as silence. "settling onto previous target" is
+            # the one that can stick: it clears only once PX4 tracks the
+            # commanded velocity to within `velocity_tolerance`, and if it
+            # never does, the law never re-solves and nothing says so.
+            self.get_logger().info(
+                f"holding: {decision.reason} "
+                f"(|v-v_targ|={np.linalg.norm(decision.velocity - self.velocity):.3f})",
+                throttle_duration_sec=2.0)
         self.last_reason = None if decision.engaged else decision.reason
 
         self.publish(decision.velocity)

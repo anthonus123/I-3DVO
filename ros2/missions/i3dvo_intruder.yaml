@@ -10,7 +10,14 @@
 # north; see the geometry note in i3dvo_ownship.yaml for why both of those are
 # load-bearing rather than arbitrary.
 #
-# TIMING IS UNTUNED -- see i3dvo_ownship.yaml.
+# TIMING. `reposition` BLOCKS until the vehicle has arrived and held still for
+# 3 s (`mission/behaviors.py:298-347`), which works in this leg's favour: the
+# station-keeping leg below finishes when the intruder is actually at 60 m
+# north, not when the request was sent. Adding it up from mission start:
+# ~18 s takeoff, +2, +~15 blocking transit at 6 m/s, +12, +2 -- so the
+# southbound run begins at ~t=49 s. The ownship's wait is set against that
+# number; see the timing note in i3dvo_ownship.yaml. Not yet confirmed against
+# a run.
 
 type: Sequence
 name: I3DVO_Intruder
@@ -66,10 +73,12 @@ children:
       north: -60.0
       altitude: 20.0
 
+  # The southbound leg above is itself blocking and covers the whole encounter
+  # (120 m at 2 m/s = ~60 s), so this is only padding against launch skew.
   - action: wait
-    name: "Hold the collision course through the encounter"
+    name: "Hold past the encounter"
     params:
-      duration: 60.0
+      duration: 15.0
 
   - action: land
     name: "Return and land"

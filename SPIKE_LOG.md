@@ -90,9 +90,38 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   is a thin shell. **Written, not run against SITL** — the docker images have not been
   built on this box. Details and caveats in `ros2/README.md`.
 
+- **STAGE 5 IN PROGRESS — the AAS images are being built on this box (2026-07-30).**
+  Two of three built; `aircraft-image` in progress; `ground-image` deliberately skipped.
+  **Still not run against SITL.** Two host prerequisites are outstanding and both need
+  the owner's password: `nvidia-container-toolkit` is not installed (so
+  `docker run --gpus all` fails, and `sim_run.sh` passes `--gpus all` unconditionally
+  on all three containers), and `nouveau` is bound to the GPU so the NVIDIA driver
+  cannot load. See the 2026-07-30 session block.
+
+## Scope limit on anything the AAS path produces
+
+**A SITL encounter through `aas/` + `ros2/` is not a reproduction of Table 3.4, and
+must never be written up as one.** Three reasons, all already established:
+
+- `/tracks` is **1 Hz** against Chapter 3's 20 Hz telemetry, with dead reckoning
+  between updates. That is a real degradation of the sensing assumption.
+- **D8 and D12 are live** on this path and are detected-and-held rather than fixed.
+- The shipped encounter geometry was **designed** to keep `regime_reason` satisfied
+  and to cut an ellipse. It is one chosen encounter, not a sampled population.
+
+What this path can honestly deliver: the node loads, PX4 accepts OFFBOARD from our
+setpoint stream, the two aircraft meet, the law engages and commands a climb, and a
+miss distance is recorded. That is the first executable Chapter 3 path on this box —
+a large result — and it is a single designed encounter.
+
 ## Next
 
-1. **Find the faster ownship.** Six of the eighteen Table 2.2 cells miss, all in the same
+1. **Finish the AAS run.** Build `simulation-image`, install the toolkit, reboot, then
+   fly `i3dvo_ownship.yaml` + `i3dvo_intruder.yaml`. First thing to confirm is that PX4
+   accepts OFFBOARD from our stream inside the 1 s grace window — check with
+   `ros2 topic hz /fmu/in/trajectory_setpoint`, not by watching the mode change. Second
+   is the mission timing, now derived rather than guessed but still unrun.
+2. **Find the faster ownship.** Six of the eighteen Table 2.2 cells miss, all in the same
    direction (more collisions than printed, only at short sensing), so the likely cause is
    single: **this ownship's transient is slower than the one that produced the thesis.**
    The gap is already bounded from both sides — the **law is right** (a *kinematic*
@@ -913,3 +942,129 @@ that, `aas-gym` (Gymnasium wrapper, `AsyncVectorEnv`, 10x faster than real time)
 is the obvious lever for regenerating a Table-2.2-style sweep against real
 rigid-body physics instead of `sim/`'s point mass — but that is Chapter 2/4 work
 and the validation gate applies to it in full.
+
+## Session 2026-07-30 (building the AAS images; a mission defect caught before it could waste a run)
+
+**Did**
+
+1. **Started the AAS image build on this box** and cleared two blockers that stop it
+   dead on a stock Ubuntu 22.04 machine (below). Two of the three images are built;
+   `aircraft-image` was compiling at session end.
+2. **Decided to skip `ground-image`** — QGroundControl, mavlink-router and the drone
+   traffic controller are not needed for a two-body encounter. ~4 GB and QGC's runtime
+   memory saved.
+3. **Found a defect in the shipped mission YAMLs that would have made the first SITL
+   run useless, and fixed it.** This is the substantive result of the session.
+4. Added `cruise_velocity` to `aas.scenario.AvoidanceBridge` and a `cruise_ned`
+   parameter to the node; added a heartbeat log for held cycles; retuned both missions.
+5. Measured the disk requirement properly instead of estimating it.
+
+**The mission defect, and why it was invisible**
+
+`RepositionBehavior` is **blocking** (`aircraft_ws/src/mission/mission/behaviors.py:298-347`):
+it returns `RUNNING` until the vehicle has moved and then held still for 3 s
+(`stable_ticks >= 6` at 2 Hz). The 10 s "never moved" escape hatch cannot fire once the
+vehicle is actually moving. So the ownship's `reposition: north 100` at 2 m/s blocked for
+**~53 s**, and `offboard` — the only thing that starts I-3DVO — began at ~T+65 s, while
+the two aircraft crossed at ~T+35 s.
+
+**The law would never have run during the encounter**, and nothing would have said so:
+
+- The 2 m lateral offset means minimum separation is `sqrt(2^2 + 0.5^2) = 2.06 m`, outside
+  `rpz = 1 m`. So no collision — just a clean pass with no avoidance.
+- Offboard then engaged with the intruder **behind** the ownship, which `regime_reason`
+  rejects on `delta_x > 0` (D1/D8) and holds forever.
+
+Two silent non-events, easily misread as "the node isn't publishing" or "PX4 refused
+offboard" — the same signature as the QoS bug corrected in session 2026-07-28b.
+
+**The fix.** The ownship now has **no `reposition` leg at all**. It takes off, waits for
+the intruder to take station, and flies its cruise from *inside* the offboard action: the
+node is the reference generator for the whole window, so it must command the cruise
+itself. `AvoidanceBridge` previously seeded its held target from the *measured* velocity,
+which under AAS is a hover at hand-over — that would have commanded a hover and the
+intruder would have passed by with every log line reading "out of range". `cruise_ned`
+(default `[2, 0, 0]` NED) seeds it instead. This is faithful to Chapter 3, not an
+invention: `flight/mission.py` accelerated onto the commanded collision-course velocity
+before the avoidance loop took over. **Nothing in `i3dvo/` was touched** — the 47-run
+bit-exact reproduction is untouched and `escape_velocity` has no business knowing about a
+cruise vector.
+
+Timing is now *derived* from the blocking semantics rather than guessed: the intruder
+starts southbound at ~t=49 s from mission start, so the ownship's wait is 20 s (offboard
+at ~t=38 s), they meet at ~t=58 s about 41 m north, and the law engages ~2.5 s earlier at
+10 m separation. `max_duration_sec` went 60 -> 120 so hand-launching the two missions a
+few seconds apart cannot miss the encounter. **Still unrun.**
+
+**Two host/build blockers cleared, one still open**
+
+- **BuildKit is mandatory.** `aircraft.dockerfile:12` is `FROM base_${TARGETARCH}` with no
+  `ARG TARGETARCH` declared. Docker 20.10's classic builder does not supply it and fails
+  with `invalid reference format`; verified both ways on a minimal repro. The build runs
+  as `DOCKER_BUILDKIT=1 ./sim_build.sh` — an env var, **not** an edit inside the submodule.
+- **`nvcr.io` anonymous pulls are rate-limited.** The build died once on
+  `401 Unauthorized` fetching the CUDA base *after* two images had already used it
+  successfully. `docker pull` of the base then succeeded and the rebuild resumed from
+  cache. If it recurs, `docker login nvcr.io` with an NGC key is the documented fix.
+- **Open: `nvidia-container-toolkit` is not installed and `nouveau` owns the GPU.**
+  `docker run --gpus all` fails with `could not select device driver`, and `sim_run.sh`
+  passes `--gpus all` on all three containers unconditionally (`:137,170,203`) — so
+  `HEADLESS/CAMERA/LIDAR=false` does not route around it. Separately
+  `lspci -k -s 01:00.0` reports `Kernel driver in use: nouveau`: `nvidia-driver-580` and
+  its DKMS module are built for `5.15.0-186-generic`, but no `blacklist nouveau` file
+  exists in `/etc/modprobe.d/`, so nouveau wins every boot and `modprobe nvidia` returns
+  `Device or resource busy`. Both need the owner's password; a reboot is required.
+  **Deliberately not worked around by forking `sim_run.sh`** to drop `--gpus all` — that
+  is a launcher fork that rots, against this repo's "AAS is never patched" rule.
+
+**Verified**
+
+- **224/224 tests pass** (222 before; +2 for the cruise seed). `pyflakes` clean over all
+  tracked Python; still zero try/except.
+- **The new test was checked against a broken tree, not merely observed to pass.**
+  Reverting the seed to `own_velocity.copy()` fails
+  `test_a_hovering_ownship_is_put_on_its_cruise_leg` with
+  `array([0., 0., 0.]) != [2.0, 0.0, 0.0]` — the exact hover the defect would have
+  commanded. Restored, and both cruise tests pass.
+- **`GND_CONTAINER=false` is coherent, not just an accepted flag**, and there was a real
+  way for it to break us silently: `sim_run.sh:233-239` joins the aircraft to the
+  inter-vehicle network *only* in the `GND_CONTAINER=true` branch, which would have cut
+  off `/tracks` — and with no `/tracks` the law sees no intruder at all. But
+  `aircraft/aircraft.yml.erb:116` re-points each vehicle's Zenoh bridge at the
+  **simulation** container when there is no ground container, on the sim subnet they are
+  already on. State sharing survives.
+- **`speed: 2.0` does not clamp the escape command.** `do_change_speed`
+  (`px4_interface.cpp:886-895`) sends `MAV_CMD_DO_CHANGE_SPEED`, which for a PX4
+  multicopter sets the navigator's cruise speed; AAS's own log line says it "will affect
+  the next (e.g. /set_reposition) service/action". Offboard velocity setpoints are bounded
+  by `MPC_XY_VEL_MAX`, not by this. So contribution #2 (the speed-increase gain `k > 1`,
+  Eq 2.30) is not silently disabled in the short-sensing regime.
+- **Disk measured, not estimated.** Deduplicated across the three published AAS manifests:
+  **17.7 GB compressed** (aircraft 6.4 unique, simulation 6.8 unique, ground 1.4 unique,
+  3.2 shared). Expansion on disk is **2.7x**, measured locally — `transitional-ros2-image`
+  is 8.5 GB from 3.2 GB of layers. Published `aircraft-image` is built with
+  `BUILD_ADVANCED_ODOM=true` (`.github/workflows/aircraft-amd64-build.yml:88`) whereas
+  `sim_build.sh` defaults it to `false`, skipping six SLAM stacks, so our build comes in
+  under that. Realistic total **30-35 GB** against 45 GB free at session start.
+- **The Chapter 3 SITL runs used two real vehicles, not a virtual intruder.**
+  `Linux_Testing/startup.sh` runs `gazebo_sitl_multiple_run.sh -n 2` with two
+  `mavsdk_server` instances, and `src/main.py:38,47` builds two `System()` objects on
+  ports 50040/50041 and arms both. Checked because it decides whether a lighter
+  single-vehicle PX4 SITL path would be *closer* to the thesis than AAS. It would not:
+  AAS's two-quad setup is the closer structural match, which is why the lighter path was
+  not taken.
+
+**NOT verified**
+
+- **Nothing has been run against SITL.** `simulation-image` is not built, the toolkit is
+  not installed, and no ROS 2 node has ever been loaded by `rclpy` on this box.
+- **The retuned mission timing is arithmetic, not observation.** The ~18 s takeoff is an
+  estimate of PX4's climb at `MPC_TKO_SPEED`; every other term is read off the blocking
+  semantics. Expect to adjust on the first run.
+- Whether PX4 tracks the commanded cruise to within `velocity_tolerance = 0.25` m/s is
+  untested. If it does not, the re-plan gate never opens and the law never engages — which
+  is why the held-cycle heartbeat log was added, printing `|v-v_targ|` every 2 s.
+- No thesis number has been re-measured through this path. The validation gate is
+  untouched.
+
+**Next** — see `## Next` above.
