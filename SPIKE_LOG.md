@@ -90,10 +90,13 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   is a thin shell. **Written, not run against SITL** — the docker images have not been
   built on this box. Details and caveats in `ros2/README.md`.
 
-- **STAGE 5 IN PROGRESS — the AAS images are being built on this box (2026-07-30).**
-  Two of three built; `aircraft-image` in progress; `ground-image` deliberately skipped.
-  **Still not run against SITL.** Two host prerequisites are outstanding and both need
-  the owner's password: `nvidia-container-toolkit` is not installed (so
+- **STAGE 5 — ALL THREE AAS IMAGES ARE BUILT ON THIS BOX (2026-07-30).**
+  `aircraft-image` 15.9 GB, `simulation-image` 22.8 GB, `ground-image` 9.33 GB;
+  **30.6 GB total** with shared layers, build cache pruned, 24 GB free after.
+  Built from the pinned submodule tree (`114d5275`), not pulled from ghcr — ghcr
+  rebuilds weekly from `main` and that would be unrecorded drift.
+  **Still not run against SITL.** Two host prerequisites remain, both needing the
+  owner's password: `nvidia-container-toolkit` is not installed (so
   `docker run --gpus all` fails, and `sim_run.sh` passes `--gpus all` unconditionally
   on all three containers), and `nouveau` is bound to the GPU so the NVIDIA driver
   cannot load. See the 2026-07-30 session block.
@@ -947,9 +950,11 @@ and the validation gate applies to it in full.
 
 **Did**
 
-1. **Started the AAS image build on this box** and cleared two blockers that stop it
-   dead on a stock Ubuntu 22.04 machine (below). Two of the three images are built;
-   `aircraft-image` was compiling at session end.
+1. **Built all three AAS images on this box** and cleared two blockers that stop the
+   build dead on a stock Ubuntu 22.04 machine (below). `aircraft-image` 15.9 GB,
+   `simulation-image` 22.8 GB, `ground-image` 9.33 GB — 30.6 GB total with shared
+   layers; 24 GB free after `docker builder prune`. Built from the pinned submodule
+   tree rather than pulled from ghcr, since ghcr rebuilds weekly from `main`.
 2. **Tried to skip `ground-image`, and was wrong — it is required. See below.**
 3. **Found a defect in the shipped mission YAMLs that would have made the first SITL
    run useless, and fixed it.** This is the substantive result of the session.
