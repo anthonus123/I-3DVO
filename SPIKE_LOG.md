@@ -119,8 +119,14 @@ a large result — and it is a single designed encounter.
 
 ## Next
 
-1. **Finish the AAS run.** Build `simulation-image`, install the toolkit, reboot, then
-   fly `i3dvo_ownship.yaml` + `i3dvo_intruder.yaml`. First thing to confirm is that PX4
+1. **Fly the AAS encounter.** Images are built. Remaining: blacklist `nouveau`
+   (+ `update-initramfs`), install `xterm` (`sim_run.sh` launches every container in
+   one, and it is not installed), install `nvidia-container-toolkit`, **then verify
+   `docker info | grep -i runtime` lists `nvidia` BEFORE rebooting** — Docker here is
+   20.10.21 against AAS's recommended 28, and `--gpus all` needs the
+   `nvidia-container-runtime` shim registered, not just a CDI spec. Rebooting first and
+   discovering the runtime is absent wastes the reboot. Then fly
+   `i3dvo_ownship.yaml` + `i3dvo_intruder.yaml`. First thing to confirm is that PX4
    accepts OFFBOARD from our stream inside the 1 s grace window — check with
    `ros2 topic hz /fmu/in/trajectory_setpoint`, not by watching the mode change. Second
    is the mission timing, now derived rather than guessed but still unrun.
