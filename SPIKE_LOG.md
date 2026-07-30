@@ -950,9 +950,7 @@ and the validation gate applies to it in full.
 1. **Started the AAS image build on this box** and cleared two blockers that stop it
    dead on a stock Ubuntu 22.04 machine (below). Two of the three images are built;
    `aircraft-image` was compiling at session end.
-2. **Decided to skip `ground-image`** — QGroundControl, mavlink-router and the drone
-   traffic controller are not needed for a two-body encounter. ~4 GB and QGC's runtime
-   memory saved.
+2. **Tried to skip `ground-image`, and was wrong — it is required. See below.**
 3. **Found a defect in the shipped mission YAMLs that would have made the first SITL
    run useless, and fixed it.** This is the substantive result of the session.
 4. Added `cruise_velocity` to `aas.scenario.AvoidanceBridge` and a `cruise_ned`
@@ -1026,13 +1024,22 @@ few seconds apart cannot miss the encounter. **Still unrun.**
   `test_a_hovering_ownship_is_put_on_its_cruise_leg` with
   `array([0., 0., 0.]) != [2.0, 0.0, 0.0]` — the exact hover the defect would have
   commanded. Restored, and both cruise tests pass.
-- **`GND_CONTAINER=false` is coherent, not just an accepted flag**, and there was a real
-  way for it to break us silently: `sim_run.sh:233-239` joins the aircraft to the
-  inter-vehicle network *only* in the `GND_CONTAINER=true` branch, which would have cut
-  off `/tracks` — and with no `/tracks` the law sees no intruder at all. But
-  `aircraft/aircraft.yml.erb:116` re-points each vehicle's Zenoh bridge at the
-  **simulation** container when there is no ground container, on the sim subnet they are
-  already on. State sharing survives.
+- **`GND_CONTAINER=false` would have silently blinded the law — the ground container is
+  REQUIRED. All three images are needed, and this was nearly got wrong.**
+  `/tracks` has exactly one publisher in the whole stack:
+  `ground/ground_ws/src/ground_system/src/ground_system.cpp:54`, in the **ground**
+  container. Every aircraft-side use is a *subscription*
+  (`px4_offboard.cpp:96`, and ours). With no ground container there is no publisher, so
+  `resolve_intruder()` returns `None` forever and every cycle logs "no track" — an
+  encounter that looks like a clean flight.
+  The first analysis chased the wrong mechanism: `sim_run.sh:233-239` joins the aircraft
+  to the inter-vehicle network only in the `GND_CONTAINER=true` branch, and
+  `aircraft/aircraft.yml.erb:116` does re-point each vehicle's Zenoh bridge at the
+  simulation container when the ground container is absent — so *routing* survives. But
+  routing a topic nobody publishes achieves nothing. **Checking who publishes a topic is
+  not the same as checking that it can be routed.**
+  `ground_system_msgs` itself is fine either way: `aircraft.dockerfile:402` copies it into
+  the aircraft workspace, so the message types are available to our node regardless.
 - **`speed: 2.0` does not clamp the escape command.** `do_change_speed`
   (`px4_interface.cpp:886-895`) sends `MAV_CMD_DO_CHANGE_SPEED`, which for a PX4
   multicopter sets the navigator's cruise speed; AAS's own log line says it "will affect
