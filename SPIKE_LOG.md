@@ -90,6 +90,20 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   is a thin shell. **Written, not run against SITL** — the docker images have not been
   built on this box. Details and caveats in `ros2/README.md`.
 
+- **CHAPTER 2 FULLY TESTED (2026-07-31): 14 of 18 cells reproduce Table 2.2,
+  and no configuration reproduces all eighteen.** Five configurations at
+  `n_mc = 500`, against an acceptance rule committed *before* the sweep
+  (`results/chapter2/CRITERION.md`). The earlier "12 of 18" was too
+  pessimistic — it put a Wilson interval on the measured side only, when the
+  thesis's counts are 500-sample draws too. Four results: the port has **not
+  drifted** (today's table is identical cell-for-cell to 2026-07-27); **D15 is
+  confirmed at n = 500 and is an order of magnitude larger than the algorithm
+  difference** (Table 2.1's ±10 for both columns takes I-3DVO@4 m from 11/500 to
+  140/500); **I-3DVO@2 m is unreachable, not mis-tuned** (kinematic ownship
+  clears 0/200, no dynamic setting beats 14.5 % against a printed 1.8 %); and
+  **the two columns want opposite re-plan settings**, which is why no single
+  configuration works. Full write-up: `results/chapter2/README.md`.
+
 - **TABLE 3.4 AUDITED AGAINST THE RAW LOGS (2026-07-31), and it holds.** The
   Aug-17 directories are named `InitPos[x_i]` and `x_i` is Table 3.4's own
   column, so every row maps to a directory with no inference. **18 of 19 rows
@@ -148,7 +162,15 @@ a large result — and it is a single designed encounter.
 
 ## Next
 
-1. **Decide what the re-plan gate should be on the AAS path, and measure it.**
+1. **Chapter 2 is now closed as far as this controller family goes.** What is
+   left is not a sweep: the residual gaps are 3DVO-Dyn@3 m (493 vs 343, which
+   the gate provably cannot fix without breaking Dyn@4) and I-3DVO@2 m (shown
+   unreachable). Either would need a *different ownship* — a faster inner loop
+   than Table 2.1's cascade — and that is a claim about the thesis's hardware
+   model, not its algorithm. If it is ever worth pursuing, the measurement to
+   make is the velocity time constant the thesis's Figure 2.9 implies against
+   the ~1 s measured here.
+2. **Decide what the re-plan gate should be on the AAS path, and measure it.**
    This is now the most interesting open question in the repo, because it is the
    *third* independent instance of the same pathology: `ode4.m`'s 1e-5 gate
    (Chapter 2), Eq (4.4)/D13 (Chapter 4), and now Chapter 3's 0.25 m/s velocity
@@ -156,7 +178,7 @@ a large result — and it is a single designed encounter.
    law never executed at all). The z axis is excluded during the altitude-held
    cruise and `cruise_holds_altitude=False` keeps the faithful three-axis form
    reachable — so the comparison is one run each, and worth doing.
-2. **Fly the hyperbola branch deliberately.** Run 2 stumbled onto it at a 7.8°
+3. **Fly the hyperbola branch deliberately.** Run 2 stumbled onto it at a 7.8°
    approach bearing and never engaged; the branch has **no golden-log coverage
    at all** and is the thesis's actual short-sensing contribution. It is now
    reachable on purpose: put the intruder's station near the ownship's track
@@ -164,7 +186,7 @@ a large result — and it is a single designed encounter.
    Also worth measuring: a converging encounter crosses from ellipse to
    hyperbola at ~6.7 m as `arcsin(rpz/d_oi)` widens the cone, so a run with
    `d_sens` set low enough would sit in the hyperbolic regime throughout.
-3. **Find the faster ownship.** Six of the eighteen Table 2.2 cells miss, all in the same
+4. **(SUPERSEDED by item 1 — kept for the sub-tasks still open.)** Six of the eighteen Table 2.2 cells miss, all in the same
    direction (more collisions than printed, only at short sensing), so the likely cause is
    single: **this ownship's transient is slower than the one that produced the thesis.**
    The gap is already bounded from both sides — the **law is right** (a *kinematic*
@@ -180,17 +202,17 @@ a large result — and it is a single designed encounter.
      right before it is written down anywhere but here.
    - Sensitivity-sweep the two knobs already known to matter more than the algorithm:
      `velocity_saturation` (D15) and `replan_gate`.
-4. **Install the RL stack and smoke-test `rl/env.py`** (one short episode, then a brief
+5. **Install the RL stack and smoke-test `rl/env.py`** (one short episode, then a brief
    training run). It is written but has never been executed. Note the upstream
    `gym-pybullet-drones` in `../gym-pybullet-drones2/` is a 2021 checkout using the old
    `gym` API, not `gymnasium`; SB3 v2 will not accept it without a shim. Decide whether to
    pin old versions or port to `gymnasium`.
-5. **Decide what to do about the buffer constant.** Largely explained now: the Gazebo runs
+6. **Decide what to do about the buffer constant.** Largely explained now: the Gazebo runs
    (all `w=2`) postdate the flights, and the script was edited the day after the campaign,
    so `w` was very probably 1 during the Aug 17 flights and 2 ever after. That means the
    thesis's flight results were produced with a constant that survives in no file. Worth an
    explicit decision — and a sentence in any revision.
-6. **Not yet inventoried:** `../gym-pybullet-drones2/` has `mvp.m` / `mvp2.m` / `circle.m`,
+7. **Not yet inventoried:** `../gym-pybullet-drones2/` has `mvp.m` / `mvp2.m` / `circle.m`,
    `assignments/`, `experiments/`, `ros2/`. Also `../TonySimulinkCode/` has
    `jad source code/`, `Quad_Control_from_Corey/`, `quad_sim/`, `old/` — likely third-party
    or superseded, not opened.
@@ -1336,3 +1358,95 @@ This audits the thesis's reporting against its own logs.
   untouched.
 
 **Next** — see `## Next` above; unchanged by this session.
+
+## Session 2026-07-31c (Chapter 2 fully tested: all 18 cells, five configurations)
+
+**Did**
+
+1. **Re-ran the complete Table 2.2** at `n_mc = 500`, then three more full
+   tables under alternative configurations, then a fifth by recombination.
+2. **Wrote the acceptance rule first** (`results/chapter2/CRITERION.md`) and
+   committed it before any sweep existed.
+3. **Built `sim/table_2_2.py`** — the printed table as data plus a
+   two-proportion test with Bonferroni — so the criterion is applied
+   mechanically, and **`sim/reachability.py`**, which asks a different question
+   from a sweep.
+4. Threaded `velocity_saturation` through `run_cell`/`cell_jobs`/the CLI; D15
+   had been reachable only inside `simulate`.
+
+**The verdict: 14 of 18, and no configuration reproduces all eighteen**
+
+| configuration | attested | agree | gaps |
+|---|---|---|---|
+| 1e-5 gate + `main.m` split saturation (baseline) | yes | **14/18** | I-3DVO@4,3,2 m; Dyn@3 m |
+| re-plan every step | no | 12/18 | the whole Dyn column |
+| saturation 10 both (**Table 2.1 as printed**) | yes | 14/18 | as baseline, far worse |
+| both | no | 12/18 | as above, worse at 2 m |
+| per-column gate (recombination) | in kind | **16/18** | Dyn@3 m; I-3DVO@2 m |
+
+**Verified**
+
+- **The earlier "12 of 18" was too pessimistic.** It put a Wilson interval on
+  the measured side only; the thesis's counts are `n = 500` draws too. Two-
+  proportion tests with Bonferroni across the eighteen make 3DVO-Dyn@6 m
+  (4 vs 0, p = 0.045) and 3DVO-Kin@2 m (26 vs 10, p = 0.0066) non-significant,
+  and 3DVO-Dyn@4 m agrees outright (245 vs 250, p = 0.75).
+- **The port has not drifted.** Today's 18-cell table is **identical cell for
+  cell** to 2026-07-27 — not "within interval" — through the shared-geometry
+  rename, the line/circle de-duplication, the docstring pass and this session's
+  API change. The `velocity_saturation` threading was separately checked with
+  `tests/fingerprint.py`: **byte-identical** over 13,500 solver records.
+- **D15 confirmed at `n = 500`, and it is large.** Table 2.1's printed ±10 m/s
+  for both columns takes I-3DVO@4 m from **11/500 to 140/500** and @3 m from 70
+  to 370. Previously a 30-run pilot. Table 2.1 as printed is not the
+  configuration that produced Table 2.2, and the difference is an order of
+  magnitude larger than the difference between the two algorithms.
+- **I-3DVO@2 m is unreachable with this controller family, not mis-tuned.** The
+  kinematic ownship — same law, zero transient, therefore the ceiling — clears
+  **0/200**. Saturation swept 0.5 → 50 never gets below 90 %; the best anywhere
+  is 14.5 %, and only with the gate fully open, against a printed 1.8 %. So the
+  escape velocities are right and what fails is reaching them in time.
+  Established by the ceiling, not by exhausting a search.
+- **The two columns want opposite re-plan settings** — the structural finding,
+  and the reason no single configuration works. The baseline column reproduces
+  under `ode4.m`'s gate (245 vs 250); the I-3DVO column reproduces under
+  continuous re-planning (11→2, 70→1). Combined: 16/18. **Fitted, and labelled
+  as such** — but attested *in kind*, since D15 shows `main.m` already gave the
+  columns different saturation limits.
+- **The last gap cannot be closed by the gate, argued rather than swept.**
+  Dyn@3 m's printed 343 lies between the 1e-5 result (493) and the
+  re-plan-every-step result (148), so some intermediate gate would hit it — but
+  the same opening moves Dyn@4 m monotonically *away* from its printed 250
+  (245 → 53), and that cell agrees. One knob cannot satisfy both.
+- **Every qualitative claim of §2.4.1 reproduces**, unchanged from 2026-07-27.
+- 233/233 tests pass; pyflakes clean; zero try/except.
+
+**Two negative results, both worth not re-deriving**
+
+- **`../TonySimulinkCode/quad_sim/` is not a second candidate for Table 2.2.**
+  It is an earlier setup: ownship at **2 m/s** not 1, `T_f` 10 s not 15,
+  intruder box `|y| ∈ [3,8]` and `|z| ∈ [4.5,6.5]` **with a shared sign** rather
+  than uniform ±8, `n_MC = 1000`. Its `PIDFunc.m` is byte-identical to the
+  ported one and its `quadrotor.m` is the same 213-line plotting class.
+  `Quad_Control_from_Corey/` is a Simulink model with no Monte Carlo. Closes a
+  long-standing "not yet inventoried" item.
+- **`d_avoid = 10` is set once in `initialization_MC.m` and never overwritten in
+  `main.m`.** The archived script runs **one** sensing distance, so Table 2.2's
+  six rows cannot come from it as archived — the sweep is something the port
+  supplies. The one row it can produce, `d_sens = 10`, reproduces exactly under
+  every configuration tested.
+
+**NOT verified / limits**
+
+- **The mixed per-column configuration is a fit, not a finding.** It is the best
+  of five and it is still 16/18. No surviving file supports a per-column
+  re-plan gate.
+- Nothing here says Chapter 2 is wrong. What does not reproduce is the *degree*
+  of I-3DVO's advantage at the two shortest sensing distances; the most likely
+  reading is the one already established twice — the archived scripts are near,
+  not identical to, what produced the published numbers.
+- The RNG stream is numpy's, not Matlab's, so individual encounters do not
+  correspond and only ensemble statistics are comparable. Unchanged.
+- Chapter 4 remains entirely unrun.
+
+**Next** — see `## Next` above; item 1 is rewritten by this session.
