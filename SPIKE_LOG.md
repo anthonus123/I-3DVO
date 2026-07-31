@@ -90,6 +90,19 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   is a thin shell. **Written, not run against SITL** — the docker images have not been
   built on this box. Details and caveats in `ros2/README.md`.
 
+- **TABLE 3.4 AUDITED AGAINST THE RAW LOGS (2026-07-31), and it holds.** The
+  Aug-17 directories are named `InitPos[x_i]` and `x_i` is Table 3.4's own
+  column, so every row maps to a directory with no inference. **18 of 19 rows
+  agree to ≤ 0.05 m** (23c is the exception: 0.419 measured, 0.47 printed), and
+  the falsifiable check passes — exactly two measured minima fall below `r_pz`,
+  and they are 16a and 23c, the two §3.3.1 names. **§3.3.3's explanation of
+  failure 16a is confirmed exactly**: VO centroid offset −0.397 m for 16a and
+  +0.144 m for 16b against the −0.4 and 0.14 the thesis quotes. Chapter 3's
+  figures are regenerated in `results/flight_figures/`, with three discrepancies
+  found (a transposed `φ` pair, a sign error in row 14's `x_i`, and a successful
+  flight in no row of the table). Also settled: **the Gazebo IRIS runs are the
+  `Sim d_min` column**, which `CLAUDE.md` had listed as open.
+
 - **STAGE 5 — THE LAW HAS FLOWN IN SITL (2026-07-31). First executable
   Chapter 3 path on this box.** Three encounters in AAS (PX4 **v1.17.0** +
   Gazebo, two x500 quads); two resolved a genuine protected-zone breach:
@@ -1225,3 +1238,93 @@ PX4 tracked the commanded escape closely (run 1: commanded `[1.402, 0.575,
   two engagements is not a rate.
 
 **Next** — see `## Next` above.
+
+## Session 2026-07-31b (Chapter 3 figures regenerated; Table 3.4 audited)
+
+**Did**
+
+1. **Mapped every row of Table 3.4 to its recorded flight directory** and wrote
+   the printed table plus the mapping down as data (`flight/table_3_4.py`), with
+   the disambiguation rules in comments rather than in a session's memory.
+2. **Audited Table 3.4's `Exp d_min` column against the campaign's own traces**
+   (`flight/audit_table_3_4.py`), self-check included.
+3. **Regenerated the Chapter 3 figures** (`flight/plot_flight_tests.py`) —
+   counterparts of 3.8–3.14 plus two new panels, in `results/flight_figures/`.
+4. Installed matplotlib (`--user`, 3.10.9); it was not present on this box.
+
+**Why this and not a re-flight**
+
+The user asked for plots "similar to the thesis 16-ish cases" and a comparison.
+The Aug-17 log directories are named `InitPos[x_i]`, and `x_i` is Table 3.4's
+own column (intruder start relative to the collision point), so the row →
+directory map is direct rather than inferred — and those directories cover
+**test cases 8–23, exactly 16 of the 23 unique tests**. That makes the printed
+numbers checkable against the raw data, which is a stronger deliverable than
+replotting alone. **Nothing was re-flown; no thesis result was reproduced.**
+This audits the thesis's reporting against its own logs.
+
+**Verified**
+
+- **Table 3.4's `Exp d_min` holds: 18 of 19 rows agree to ≤ 0.05 m**, most to
+  ≤ 0.01. The exception is **23c, 0.419 m measured against 0.47 m printed** —
+  both below `r_pz`, so the Fail outcome is unaffected.
+- **The falsifiable check passes.** §3.3.1 defines failure as `d_oi < r_pz` and
+  names exactly two cases; exactly two of the nineteen measured minima fall
+  below 1 m, and they are **16a and 23c**. A third would have meant the
+  directory selection or the window was wrong.
+- **The scenario window does not matter here:** minimum over Table 3.3's window
+  (12 s / 7 s) equals the full-trace minimum in all nineteen runs. Checked
+  rather than assumed, because the virtual intruder keeps flying afterwards.
+- **The Gazebo IRIS runs ARE Table 3.4's `Sim d_min` column** — an open question
+  in `CLAUDE.md`, because they are dated 31 Aug – 3 Sep, *after* the campaign,
+  and need `buffer_rate = 2` where the flights need 1. **18 of 19 rows match to
+  ≤ 0.01 m** (23b: 0.973 against 1.02). Two rows have two candidate runs and
+  there is no ordering rule between them, so both are reported.
+- **§3.3.3's explanation of failure 16a is confirmed exactly.** Recomputed from
+  the logged VO curves, the centroid offset about `y^φ = 0` is **−0.397 m for
+  16a and +0.144 m for 16b**, against the −0.4 and 0.14 the thesis quotes. The
+  wind-drift diagnosis is not just plausible, it is in the data.
+- **§3.3.4's claim about 23c is confirmed and quantified**: its turn angle is
+  **95.5 %** of π/2 against **75.3 %** for 23b — exactly the margin the section
+  says 23b had and 23c did not.
+- 233/233 tests pass; pyflakes clean; still zero try/except.
+
+**Three discrepancies, none of which changes a result**
+
+- **§3.3.3 transposes `φ` between 16a and 16b.** Text: 0.367 rad for 16a,
+  0.902 for 16b. Logs: **0.902 and 0.367**. The labelling is not in doubt —
+  the 16a directory is the one the campaign annotated `- fail`, its `d_min`
+  matches the 0.97 printed against 16a, and its VO centroid matches the −0.4 the
+  *same paragraph* attributes to 16a. Three independent identifiers agree, so it
+  is the `φ` pair that is swapped.
+- **Table 3.4 row 14's `x_i` z sign.** Printed `[8, −2, 9]`; the flown trace
+  starts the intruder at `[7.95, −2.0, −9.0]` and the directory is `[ 8 -2 -9]`.
+  The *Gazebo* run for that row is `[ 8 -2  9]` and matches the printed
+  `Sim d_min`. So experiment and simulation flew opposite vertical offsets and
+  the row prints the simulation's geometry for both columns. Both `d_min`
+  figures still match, so nothing downstream moves.
+- **A successful flight in no row of the table.**
+  `[12  6  7]-2021-08-17 11:37:26.867091 pass` engaged, is annotated `pass`, and
+  reproduces bit-exactly under the port — but `[12, 6, 7]` is not a Table 3.4
+  row. Two further positions appear only as "no trigger"/"no data". This bears
+  on the "27 flights, 23 unique" tally, same class as the undocumented Aug 5 day.
+
+**NOT verified / limits**
+
+- **Figures 3.6 and 3.7 cannot be regenerated at all.** They are tests 5a/5b,
+  flown 2021-08-12, and that day's folders hold only PX4 `.ulg` files — the text
+  logger was written mid-campaign (`a35ffb9`). Stated in the output rather than
+  left as a gap.
+- **Figure 3.10 is not the same picture.** The thesis plots lat/lon on a
+  satellite basemap; the traces carry local NED, so the regenerated version is
+  north–east in metres. Same trajectory, different projection.
+- The twelve cases outside 16a/16b and 23a/b/c have **no published figure**, so
+  `unfigured_cases_separation.png` is new presentation of old data, not a
+  comparison.
+- The VO panels plot the **logged** curve, not a recomputation. The golden tests
+  already assert the port reproduces those 400 samples to 1e-9; redrawing them
+  from the port would turn a data plot into a model plot.
+- Nothing here touches Chapter 2 or Chapter 4, and the six-cell Table 2.2 gap is
+  untouched.
+
+**Next** — see `## Next` above; unchanged by this session.

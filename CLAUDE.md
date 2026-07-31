@@ -89,6 +89,17 @@ regenerated numbers as measured and these as the thesis's — never blur the two
 Flight tests (Table 3.4): **27 flights, 23 unique, 25 pass / 2 fail** (16a, 23c).
 Avoidance computation ≈ **0.1 ms** on an i7-9700K.
 
+**Audited against the raw logs 2026-07-31** (`results/flight_figures/`), for the
+16 test cases the Aug-17 traces cover (8–23; 1–7 are Aug 12 and have only
+`.ulg`). Table 3.4's `Exp d_min` reproduces on **18 of 19 rows to ≤ 0.05 m**,
+the two sub-`r_pz` cases are exactly 16a and 23c, §3.3.3's −0.4 / 0.14 m VO
+centroid offsets reproduce as −0.397 / +0.144, and the Gazebo IRIS runs are
+confirmed to be the `Sim d_min` column. Three errata found, none changing a
+result: §3.3.3 transposes `φ` between 16a and 16b (logs: 0.902 / 0.367); row 14
+prints `x_i` z as +9 where the flight flew −9 (the *simulation* flew +9, so the
+row prints the sim's geometry for both columns); and `[12 6 7]` at 11:37:26 is
+an engaged, `pass`-annotated flight with **no row in Table 3.4**.
+
 RL (Ch 4), DQN via SB3, 4 fully-connected hidden layers × 256, 5M steps, 5 h wall clock:
 
 | Agent | Intruder | Resolved collisions | Goal attainment |
