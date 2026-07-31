@@ -16,6 +16,8 @@ setup(
     entry_points={
         'console_scripts': [
             'i3dvo_avoidance = i3dvo_avoidance.node:main',
+            'i3dvo_intruder_run = i3dvo_avoidance.intruder_run:main',
+            'i3dvo_record_state = i3dvo_avoidance.record_state:main',
         ],
     },
 )

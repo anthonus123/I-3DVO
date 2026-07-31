@@ -99,6 +99,11 @@ class I3DVOAvoidanceNode(Node):
         self.offboard_active = False
         self.loop_count = 0
         self.last_reason = None
+        # Altitude to pin the cruise leg to, and whether the law has ever fired.
+        # See `publish`: the cruise is flown with a position setpoint on z, the
+        # escape with a velocity one.
+        self.cruise_z = None
+        self.engaged_once = False
 
         # Both profiles are pinned to match AAS's own exactly: BEST_EFFORT for
         # subscriptions (`px4_offboard.cpp:70-71`), and RELIABLE +
@@ -177,7 +182,11 @@ class I3DVOAvoidanceNode(Node):
         decision = self.bridge.update(self.position, self.velocity,
                                       self.resolve_intruder())
 
+        if self.cruise_z is None:
+            self.cruise_z = float(self.position[2])
+
         if decision.engaged:
+            self.engaged_once = True
             s = decision.solution
             self.get_logger().info(
                 f"{s.conic} turn={s.turn_angle:+.3f} rad k={s.gain} "
@@ -200,12 +209,33 @@ class I3DVOAvoidanceNode(Node):
         self.publish(decision.velocity)
 
     def publish(self, v_target):
+        """Stream one setpoint. The cruise leg pins altitude; the escape does not.
+
+        Measured on this box, 2026-07-31: with all three axes under pure
+        velocity control, a commanded `vz = 0` still climbed at ~0.09 m/s --
+        7 m over an 80 s cruise. That is fatal to this scenario and to nothing
+        else in the repo: the usable elevation band is roughly 0.3-1.0 m of
+        vertical separation (below it D12's guard fires, above it the two miss),
+        so a drift of 1.8 m over the ~20 s run-in destroys the encounter before
+        the law ever sees it.
+
+        So the *cruise* -- which is scaffolding, not thesis content -- is flown
+        with a position setpoint on z and velocity on the horizontal axes, which
+        PX4 supports per-axis. The moment the law engages, z reverts to pure
+        velocity, because the escape velocity's vertical component is the whole
+        point of contribution #3 and must not be fought by an altitude hold.
+        Nothing in `i3dvo/` or `aas/` is touched by this; it is entirely how the
+        reference is expressed to PX4.
+        """
         stamp = int(self.get_clock().now().nanoseconds / 1000)  # PX4 wants us
+        hold_altitude = not self.engaged_once and self.cruise_z is not None
 
         setpoint = TrajectorySetpoint()
         setpoint.timestamp = stamp
-        setpoint.position = [np.nan, np.nan, np.nan]
-        setpoint.velocity = [float(v) for v in v_target]
+        setpoint.position = [np.nan, np.nan,
+                             self.cruise_z if hold_altitude else np.nan]
+        setpoint.velocity = [float(v_target[0]), float(v_target[1]),
+                             np.nan if hold_altitude else float(v_target[2])]
         setpoint.acceleration = [np.nan, np.nan, np.nan]
         setpoint.jerk = [np.nan, np.nan, np.nan]
         # Yaw held north, as Chapter 3 did with `VelocityNedYaw(*v_target, 0.0)`.
@@ -217,7 +247,7 @@ class I3DVOAvoidanceNode(Node):
         if self.loop_count % MODE_DIVISOR == 0:
             mode = OffboardControlMode()
             mode.timestamp = stamp
-            mode.position = False
+            mode.position = hold_altitude
             mode.velocity = True
             mode.acceleration = False
             mode.attitude = False

@@ -6,18 +6,49 @@
 # of Chapter 3 (`flight/intruder.py`), against which all 27 flight tests were
 # flown. The whole burden of the encounter is on the ownship.
 #
-# It cruises 0.5 m BELOW the ownship (20.0 vs 20.5) and approaches from the
-# north; see the geometry note in i3dvo_ownship.yaml for why both of those are
-# load-bearing rather than arbitrary.
+# THIS MISSION ONLY TAKES STATION. The run at the ownship is fired separately,
+# by `ros2 run i3dvo_avoidance i3dvo_intruder_run`, which reads the ownship's
+# live track, solves the intercept, and calls `/DroneN/set_reposition` itself.
+# The reason is that the encounter is a *collision course*, which is a condition
+# on timing, not only on placement: a mission that fires its own southbound leg
+# on a fixed `wait` has to predict a takeoff, a blocking transit and a settle to
+# within a couple of seconds, and every one of those is untuned. Solving the
+# intercept from live telemetry removes the prediction entirely.
 #
-# TIMING. `reposition` BLOCKS until the vehicle has arrived and held still for
-# 3 s (`mission/behaviors.py:298-347`), which works in this leg's favour: the
-# station-keeping leg below finishes when the intruder is actually at 60 m
-# north, not when the request was sent. Adding it up from mission start:
-# ~18 s takeoff, +2, +~15 blocking transit at 6 m/s, +12, +2 -- so the
-# southbound run begins at ~t=49 s. The ownship's wait is set against that
-# number; see the timing note in i3dvo_ownship.yaml. Not yet confirmed against
-# a run.
+# WHY A COLLISION COURSE AND NOT A LATERAL OFFSET -- this was measured on
+# 2026-07-31 and it reverses the previous design:
+#
+#   A straight southbound pass offset laterally from the ownship's track NEVER
+#   ENGAGES THE LAW. At 2 m offset (what this file used to fly) the two miss by
+#   2.06 m and `is_collision_imminent` is false at every range, so the ownship
+#   cruises straight through with every log line reading "not imminent". The
+#   unit tests did not catch it because `offset_encounter` in tests/test_aas.py
+#   builds the intruder velocity as `v_own - closing * line_of_sight`, i.e. a
+#   perfect collision course at every distance -- an offset in POSITION, not in
+#   the TRACK. Both geometries look like "2 m of lateral offset" in prose.
+#
+#   On a genuine collision course the branch is selected by the APPROACH
+#   BEARING, not by any miss distance:
+#
+#     bearing off the ownship's track   |  conic
+#     ---------------------------------- | ---------
+#     0 - 8 deg                          |  hyperbola
+#     >= ~11 deg                         |  ellipse
+#
+#   All 47 reproducible 2021 runs cut an ellipse, so the station below is placed
+#   to give ~15 deg. `InitPos[13 -2 7]` is exactly this: an off-axis start with
+#   the velocity that closes on the ownship.
+#
+# STATION. North 76 m, east 10 m of *this* drone's home. AAS spawns quad i at
+# gz pose (2i, 2i), so Drone 2's home is 2 m north and 2 m east of Drone 1's;
+# the station is therefore ~78 m north and ~12 m east of the ownship's start,
+# which puts the approach bearing at ~15 deg for a meeting ~40 m up the
+# ownship's track. `i3dvo_intruder_run` re-solves the aim point from live
+# telemetry, so a few metres of error here only moves the bearing a degree or
+# two, not the conic.
+#
+# Altitude 20.0 m, i.e. 0.5 m BELOW the ownship; see the geometry note in
+# i3dvo_ownship.yaml for why that band is narrow and load-bearing.
 
 type: Sequence
 name: I3DVO_Intruder
@@ -28,7 +59,7 @@ children:
       takeoff_altitude: 20.0
 
   - action: speed
-    name: "Transit north quickly to take station"
+    name: "Transit quickly to take station"
     params:
       speed: 6.0
 
@@ -37,48 +68,26 @@ children:
     params:
       duration: 2.0
 
-  # The 2 m east offset is load-bearing, and measured: a perfectly symmetric
-  # head-on encounter cuts a HYPERBOLA, the branch with no golden-log coverage
-  # at all, while 2 m of lateral offset cuts an ELLIPSE -- which is what all 47
-  # reproducible 2021 runs cut. It is also why those runs are named like
-  # `InitPos[13 -2 7]`: they always had a lateral offset.
   - action: reposition
-    name: "Take station 60m north, 2m east of the ownship's track"
+    name: "Take station 76m north, 10m east: ~15 deg off the ownship's track"
     params:
-      east: 2.0
-      north: 60.0
+      east: 10.0
+      north: 76.0
       altitude: 20.0
-
-  - action: wait
-    name: "Fly out and settle"
-    params:
-      duration: 12.0
 
   - action: speed
     name: "Close at 2 m/s, matching the ownship"
     params:
       speed: 2.0
 
+  # Long, because the hold has to outlast however long it takes to get the
+  # ownship airborne, settled and cruising, and then to arm the encounter. On
+  # the first SITL run a 300 s hold expired and the intruder landed itself back
+  # at home while the ownship was still taking off.
   - action: wait
-    name: "Wait 2s for the speed to be set"
+    name: "Hold station until i3dvo_intruder_run fires the encounter"
     params:
-      duration: 2.0
-
-  # Head-on: the ownship is northbound from its home, this is southbound past
-  # it, so they close at ~4 m/s and meet around 40 m north.
-  - action: reposition
-    name: "Run south past the ownship, holding the 2m east offset"
-    params:
-      east: 2.0
-      north: -60.0
-      altitude: 20.0
-
-  # The southbound leg above is itself blocking and covers the whole encounter
-  # (120 m at 2 m/s = ~60 s), so this is only padding against launch skew.
-  - action: wait
-    name: "Hold past the encounter"
-    params:
-      duration: 15.0
+      duration: 900.0
 
   - action: land
     name: "Return and land"

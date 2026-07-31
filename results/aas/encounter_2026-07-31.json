@@ -1,0 +1,19 @@
+{
+  "spawn_offset_ned_m": [
+    1.978,
+    2.008,
+    0.08
+  ],
+  "detect_time_s": 1843.84,
+  "detect_velocity_ned_m_s": [
+    1.997,
+    0.004,
+    0.15
+  ],
+  "min_separation_flown_m": 4.16,
+  "min_separation_time_s": 1846.18,
+  "min_separation_unavoided_m": 0.571,
+  "ownship_altitude_at_detect_m": 20.598,
+  "ownship_altitude_at_closest_m": 23.388,
+  "intruder_altitude_at_closest_m": 19.678
+}

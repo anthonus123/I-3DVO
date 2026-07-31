@@ -370,3 +370,173 @@ def test_the_shipped_mission_geometry_stays_inside_the_regime():
         decision = bridge.update(np.zeros(3), OWN_VELOCITY, intruder)
         assert decision.engaged
         assert np.all(np.isfinite(decision.velocity))
+
+
+# -- staging an encounter: what the first SITL run got wrong ---------------
+#
+# The three tests below are the substance of 2026-07-31. The shipped missions
+# flew a straight southbound pass offset 2 m laterally from the ownship's
+# track, and it never engaged the law at any range -- a silent non-event, the
+# same class as the shared-altitude and QoS defects caught before it. The tests
+# above did not catch it because `offset_encounter` builds a *collision course*
+# at every distance: it puts the offset in the POSITION and then aims the
+# velocity down the line of sight. The mission put the offset in the TRACK.
+
+def straight_pass(distance, lateral, vertical=0.5, own_speed=2.0, int_speed=2.0):
+    """Two constant headings, antiparallel, offset laterally. Not a conflict."""
+    from aas.tracks import TrackState
+
+    horizontal = np.sqrt(max(distance ** 2 - vertical ** 2 - lateral ** 2, 0.01))
+
+    return TrackState(id=2, position=np.array([horizontal, lateral, vertical]),
+                      velocity=np.array([-int_speed, 0.0, 0.0]))
+
+
+def test_a_lateral_offset_pass_never_engages_however_close_it_looks():
+    """The defect that would have made the first SITL run a silent no-op.
+
+    A 2 m lateral offset reads as a near miss and is not one: the two pass at
+    `hypot(2, 0.5) = 2.06 m`, twice the protected zone, and the imminence test
+    is false at every range from `d_sens` inwards. The ownship cruises straight
+    through, every log line reading "not imminent", and nothing anywhere says
+    the encounter did not happen.
+    """
+    np.seterr(all="ignore")
+    params = Params(rpz=1.0, d_sens=10.0)
+
+    for distance in np.linspace(9.5, 3.0, 30):
+        bridge = AvoidanceBridge(params, velocity_tolerance=np.inf)
+        decision = bridge.update(np.zeros(3), OWN_VELOCITY,
+                                 straight_pass(distance, lateral=2.0))
+        assert not decision.engaged
+        assert decision.reason == "not imminent"
+
+
+def test_a_straight_pass_that_does_engage_is_one_that_would_have_collided():
+    """And then it is a hyperbola, so a straight pass cannot exercise Chapter 3.
+
+    Sweeping the offset shows the boundary sits exactly at the protected zone:
+    a straight pass engages the law only when it would have breached `rpz`, and
+    every such pass cuts a HYPERBOLA -- the branch with no golden-log coverage.
+    So no straight-pass geometry gives both a real conflict and the branch the
+    47 reproducible 2021 runs validate. That is why the mission flies a
+    collision course instead.
+    """
+    np.seterr(all="ignore")
+    params = Params(rpz=1.0, d_sens=10.0)
+
+    for lateral in (0.25, 0.5, 0.75):
+        conics = set()
+        for distance in np.linspace(9.5, 3.0, 20):
+            bridge = AvoidanceBridge(params, velocity_tolerance=np.inf)
+            decision = bridge.update(np.zeros(3), OWN_VELOCITY,
+                                     straight_pass(distance, lateral))
+            if decision.engaged:
+                conics.add(decision.solution.conic)
+
+        assert np.hypot(lateral, 0.5) < params.rpz     # it is a breach, and
+        assert conics == {"hyperbola"}                 # it is the uncovered branch
+
+
+def collision_course_pass(bearing_deg, vertical=0.5, speed=2.0, time_to_meet=20.0):
+    """Both aircraft on straight constant-speed tracks that intersect.
+
+    This is the 2021 campaign's geometry -- `InitPos[13 -2 7]` is an off-axis
+    start with the velocity that closes on the ownship -- and the one
+    `i3dvo_intruder_run` reproduces by solving the intercept from live tracks.
+    Unlike `offset_encounter`, the intruder is not re-aimed at each range: it
+    flies one straight line, as a real aircraft on a reposition does.
+
+    `bearing_deg` is the angle between the intruder's track and the ownship's
+    reversed heading, so 0 is a pure head-on. Yields `(range, TrackState)` from
+    `d_sens` inwards.
+    """
+    from aas.tracks import TrackState
+
+    bearing = np.radians(bearing_deg)
+    direction = np.array([-np.cos(bearing), -np.sin(bearing), 0.0])
+    velocity = speed * direction
+    # The ownship is at the origin at t=0 and at `meet` at `time_to_meet`; the
+    # intruder is 0.5 m below it there and reaches it at the same moment.
+    meet = OWN_VELOCITY * time_to_meet + np.array([0.0, 0.0, vertical])
+    start = meet - velocity * time_to_meet
+
+    for t in np.linspace(0.0, time_to_meet, 400):
+        own = OWN_VELOCITY * t
+        intruder = start + velocity * t
+        yield float(np.linalg.norm(intruder - own)), own, TrackState(
+            id=2, position=intruder, velocity=velocity)
+
+
+def test_the_approach_bearing_selects_the_conic_on_a_collision_course():
+    """Head-on is a hyperbola all the way in; ~15 deg opens as the validated ellipse.
+
+    Two facts, both measured here rather than argued:
+
+    - **Bearing, not miss distance, selects the branch.** A pure head-on
+      collision course cuts a hyperbola at every range. Off-axis, the section
+      opens as an ellipse -- what all 47 reproducible 2021 runs cut.
+    - **A converging encounter passes through BOTH branches.** The cone
+      half-angle is `arcsin(rpz / d_oi)`, so it widens as the two close, and
+      the plane that cut one nappe at 10 m cuts both further in. At 15 deg the
+      switch is at ~6.7 m. An encounter is not "an ellipse encounter"; it is an
+      ellipse until it is not, and the sensing distance decides how much of
+      each the law ever sees.
+
+    Pinned because `ros2/missions/i3dvo_intruder.yaml` places its station for
+    this and `i3dvo_intruder_run` reports which branch it expects before it
+    fires.
+    """
+    np.seterr(all="ignore")
+    params = Params(rpz=1.0, d_sens=10.0)
+
+    def conics_inward(bearing_deg):
+        """Conic at each range from `d_sens` inwards, in order."""
+        sequence = []
+        for distance, own, intruder in collision_course_pass(bearing_deg):
+            if distance > params.d_sens or distance <= params.rpz:
+                continue
+            bridge = AvoidanceBridge(params, velocity_tolerance=np.inf)
+            bridge.v_target = OWN_VELOCITY.copy()
+            decision = bridge.update(own, OWN_VELOCITY, intruder)
+            assert decision.engaged, f"not engaged at {distance:.2f} m"
+            if not sequence or sequence[-1][0] != decision.solution.conic:
+                sequence.append((decision.solution.conic, distance))
+        return sequence
+
+    assert [conic for conic, _ in conics_inward(0.0)] == ["hyperbola"]
+
+    off_axis = conics_inward(15.0)
+    assert [conic for conic, _ in off_axis] == ["ellipse", "hyperbola"]
+    assert 6.0 < off_axis[1][1] < 7.5      # the switch, at ~6.7 m
+
+
+# -- the intercept solver -------------------------------------------------
+
+def test_intercept_meets_a_crossing_target_at_equal_speed():
+    """The equal-speed case is the normal one and is linear, not quadratic."""
+    from aas.encounter import intercept_time
+
+    delta = np.array([40.0, -12.0])          # target 40 m north, 12 m west
+    v_target = np.array([0.0, 2.0])          # ...running east at 2 m/s
+    t = intercept_time(delta, v_target, 2.0)
+
+    assert t is not None
+    assert np.linalg.norm(delta + v_target * t) == pytest.approx(2.0 * t, rel=1e-9)
+
+
+def test_intercept_is_none_when_the_target_outruns_the_chaser():
+    from aas.encounter import intercept_time
+
+    # Directly ahead and running away faster than we can close.
+    assert intercept_time(np.array([10.0, 0.0]), np.array([5.0, 0.0]), 2.0) is None
+
+
+def test_approach_bearing_is_zero_head_on_and_grows_off_axis():
+    from aas.encounter import approach_bearing
+
+    own_velocity = np.array([2.0, 0.0])
+    meet = np.array([40.0, 0.0])
+
+    assert approach_bearing(np.array([80.0, 0.0]), meet, own_velocity) == pytest.approx(0.0)
+    assert approach_bearing(np.array([80.0, 40.0]), meet, own_velocity) == pytest.approx(45.0)

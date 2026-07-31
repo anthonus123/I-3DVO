@@ -6,6 +6,7 @@ without ROS 2, Gazebo or PX4. The ROS 2 node that uses it lives in
 `third_party/aerial-autonomy-stack`.
 """
 
+from .encounter import approach_bearing, intercept_time
 from .geodesy import geodetic_to_ecef, geodetic_to_ned
 from .scenario import (MIN_ELEVATION_DEG, AvoidanceBridge, Decision,
                        precondition_reason, regime_reason)
@@ -17,4 +18,5 @@ __all__ = [
     "regime_reason", "precondition_reason", "MIN_ELEVATION_DEG",
     "Track", "TrackState", "to_ned", "nearest_intruder", "MAX_PROPAGATION_S",
     "geodetic_to_ned", "geodetic_to_ecef",
+    "intercept_time", "approach_bearing",
 ]
