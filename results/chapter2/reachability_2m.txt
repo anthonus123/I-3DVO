@@ -1,0 +1,14 @@
+d_sens = 2 m, method = optimal, n = 200.  Thesis prints 9/500 = 1.8 %
+
+ownship                                     collisions    rate
+kinematic (zero transient, the ceiling)              0    0.0%
+dynamic, velocity_saturation = 0.5                 200  100.0%
+dynamic, velocity_saturation = 1                   200  100.0%
+dynamic, velocity_saturation = 2                   200  100.0%
+dynamic, velocity_saturation = 3                   200  100.0%  <- main.m, I-3DVO
+dynamic, velocity_saturation = 5                   192   96.0%
+dynamic, velocity_saturation = 10                  180   90.0%  <- main.m baseline, and Table 2.1 for both
+dynamic, velocity_saturation = 50                  180   90.0%
+dynamic, sat = 1, re-plan every step               200  100.0%
+dynamic, sat = 3, re-plan every step                29   14.5%
+dynamic, sat = 10, re-plan every step               47   23.5%

@@ -1,0 +1,177 @@
+{
+  "generated": "2026-07-31T11:43:34",
+  "machine": "anthony-System-Product-Name",
+  "python": "3.10.12",
+  "seed": 20260727,
+  "n_mc": 500,
+  "params": {
+    "rpz": 1.0,
+    "n_vertices": 100,
+    "replan_gate": 1e-05,
+    "velocity_saturation": null
+  },
+  "cells": [
+    {
+      "column": "3DVO-Kin-Own",
+      "d_sens": 10.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 2.7788810632892798
+    },
+    {
+      "column": "3DVO-Dyn-Own",
+      "d_sens": 10.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 2.114293078461084
+    },
+    {
+      "column": "I-3DVO-Dyn-Own",
+      "d_sens": 10.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 2.887331339174493
+    },
+    {
+      "column": "3DVO-Kin-Own",
+      "d_sens": 8.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 2.1785598026015016
+    },
+    {
+      "column": "3DVO-Dyn-Own",
+      "d_sens": 8.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 1.488796609392
+    },
+    {
+      "column": "I-3DVO-Dyn-Own",
+      "d_sens": 8.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 2.245554161383542
+    },
+    {
+      "column": "3DVO-Kin-Own",
+      "d_sens": 6.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 1.7384089001853549
+    },
+    {
+      "column": "3DVO-Dyn-Own",
+      "d_sens": 6.0,
+      "n_mc": 500,
+      "collisions": 4,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 1.0428279868463026
+    },
+    {
+      "column": "I-3DVO-Dyn-Own",
+      "d_sens": 6.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 1.5681059894712999
+    },
+    {
+      "column": "3DVO-Kin-Own",
+      "d_sens": 4.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 1.427421557954664
+    },
+    {
+      "column": "3DVO-Dyn-Own",
+      "d_sens": 4.0,
+      "n_mc": 500,
+      "collisions": 245,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 1.001629479723791
+    },
+    {
+      "column": "I-3DVO-Dyn-Own",
+      "d_sens": 4.0,
+      "n_mc": 500,
+      "collisions": 11,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 1.0026357387806086
+    },
+    {
+      "column": "3DVO-Kin-Own",
+      "d_sens": 3.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 20,
+      "min_clearance": 1.1403089613649267
+    },
+    {
+      "column": "3DVO-Dyn-Own",
+      "d_sens": 3.0,
+      "n_mc": 500,
+      "collisions": 493,
+      "degenerate_runs": 0,
+      "gain_runs": 17,
+      "min_clearance": 1.0034657409731524
+    },
+    {
+      "column": "I-3DVO-Dyn-Own",
+      "d_sens": 3.0,
+      "n_mc": 500,
+      "collisions": 70,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 1.0013788072550838
+    },
+    {
+      "column": "3DVO-Kin-Own",
+      "d_sens": 2.0,
+      "n_mc": 500,
+      "collisions": 26,
+      "degenerate_runs": 0,
+      "gain_runs": 387,
+      "min_clearance": 1.001643858749892
+    },
+    {
+      "column": "3DVO-Dyn-Own",
+      "d_sens": 2.0,
+      "n_mc": 500,
+      "collisions": 500,
+      "degenerate_runs": 0,
+      "gain_runs": 96,
+      "min_clearance": null
+    },
+    {
+      "column": "I-3DVO-Dyn-Own",
+      "d_sens": 2.0,
+      "n_mc": 500,
+      "collisions": 500,
+      "degenerate_runs": 0,
+      "gain_runs": 204,
+      "min_clearance": null
+    }
+  ]
+}

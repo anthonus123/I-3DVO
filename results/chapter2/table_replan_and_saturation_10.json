@@ -1,0 +1,177 @@
+{
+  "generated": "2026-07-31T12:34:04",
+  "machine": "anthony-System-Product-Name",
+  "python": "3.10.12",
+  "seed": 20260727,
+  "n_mc": 500,
+  "params": {
+    "rpz": 1.0,
+    "n_vertices": 100,
+    "replan_gate": Infinity,
+    "velocity_saturation": 10.0
+  },
+  "cells": [
+    {
+      "column": "3DVO-Kin-Own",
+      "d_sens": 10.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 2.7788810632892798
+    },
+    {
+      "column": "3DVO-Dyn-Own",
+      "d_sens": 10.0,
+      "n_mc": 500,
+      "collisions": 4,
+      "degenerate_runs": 0,
+      "gain_runs": 24,
+      "min_clearance": 1.0376782328566223
+    },
+    {
+      "column": "I-3DVO-Dyn-Own",
+      "d_sens": 10.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 1,
+      "gain_runs": 35,
+      "min_clearance": 1.5991359580965188
+    },
+    {
+      "column": "3DVO-Kin-Own",
+      "d_sens": 8.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 2.1785598026015016
+    },
+    {
+      "column": "3DVO-Dyn-Own",
+      "d_sens": 8.0,
+      "n_mc": 500,
+      "collisions": 20,
+      "degenerate_runs": 0,
+      "gain_runs": 54,
+      "min_clearance": 1.0095616302237576
+    },
+    {
+      "column": "I-3DVO-Dyn-Own",
+      "d_sens": 8.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 1,
+      "gain_runs": 37,
+      "min_clearance": 1.1236885071249991
+    },
+    {
+      "column": "3DVO-Kin-Own",
+      "d_sens": 6.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 1.7384089001853549
+    },
+    {
+      "column": "3DVO-Dyn-Own",
+      "d_sens": 6.0,
+      "n_mc": 500,
+      "collisions": 22,
+      "degenerate_runs": 0,
+      "gain_runs": 102,
+      "min_clearance": 1.0379680129140867
+    },
+    {
+      "column": "I-3DVO-Dyn-Own",
+      "d_sens": 6.0,
+      "n_mc": 500,
+      "collisions": 2,
+      "degenerate_runs": 0,
+      "gain_runs": 72,
+      "min_clearance": 1.118971634606597
+    },
+    {
+      "column": "3DVO-Kin-Own",
+      "d_sens": 4.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 0,
+      "min_clearance": 1.427421557954664
+    },
+    {
+      "column": "3DVO-Dyn-Own",
+      "d_sens": 4.0,
+      "n_mc": 500,
+      "collisions": 53,
+      "degenerate_runs": 0,
+      "gain_runs": 220,
+      "min_clearance": 1.001374261628244
+    },
+    {
+      "column": "I-3DVO-Dyn-Own",
+      "d_sens": 4.0,
+      "n_mc": 500,
+      "collisions": 5,
+      "degenerate_runs": 3,
+      "gain_runs": 151,
+      "min_clearance": 1.0091340702020013
+    },
+    {
+      "column": "3DVO-Kin-Own",
+      "d_sens": 3.0,
+      "n_mc": 500,
+      "collisions": 0,
+      "degenerate_runs": 0,
+      "gain_runs": 20,
+      "min_clearance": 1.1403089613649267
+    },
+    {
+      "column": "3DVO-Dyn-Own",
+      "d_sens": 3.0,
+      "n_mc": 500,
+      "collisions": 148,
+      "degenerate_runs": 0,
+      "gain_runs": 342,
+      "min_clearance": 1.000836170098539
+    },
+    {
+      "column": "I-3DVO-Dyn-Own",
+      "d_sens": 3.0,
+      "n_mc": 500,
+      "collisions": 7,
+      "degenerate_runs": 4,
+      "gain_runs": 305,
+      "min_clearance": 1.020878028479611
+    },
+    {
+      "column": "3DVO-Kin-Own",
+      "d_sens": 2.0,
+      "n_mc": 500,
+      "collisions": 26,
+      "degenerate_runs": 0,
+      "gain_runs": 387,
+      "min_clearance": 1.001643858749892
+    },
+    {
+      "column": "3DVO-Dyn-Own",
+      "d_sens": 2.0,
+      "n_mc": 500,
+      "collisions": 441,
+      "degenerate_runs": 0,
+      "gain_runs": 486,
+      "min_clearance": 1.001711256472952
+    },
+    {
+      "column": "I-3DVO-Dyn-Own",
+      "d_sens": 2.0,
+      "n_mc": 500,
+      "collisions": 133,
+      "degenerate_runs": 6,
+      "gain_runs": 488,
+      "min_clearance": 1.0024027303898606
+    }
+  ]
+}
