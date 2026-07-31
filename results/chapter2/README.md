@@ -7,7 +7,10 @@ Measured 2026-07-31 on this machine (Python 3.10.12, numpy 2.2.6, 8 cores),
 ## Headline
 
 **14 of 18 cells reproduce Table 2.2**, and **no configuration in the Table 2.1
-family reproduces all eighteen.** That is outcome 3 of the criterion, and for
+family reproduces all eighteen.** The 14 is Bonferroni-dependent and says so:
+uncorrected at α = 0.05 it is 12/18, and the two cells that flip do so *because*
+of the correction across eighteen comparisons — 3DVO-Dyn @ 6 m (p = 0.045) and
+3DVO-Kin @ 2 m (p = 0.0066). That is outcome 3 of the criterion, and for
 one of the four gaps it is established by physics rather than by an exhausted
 search.
 
@@ -90,15 +93,25 @@ surviving file shows.
 
 Cells are independent runs and columns at one sensing distance share a seed, so
 the mixed table is a recombination of measured columns, not a separate run.
+Rebuild it with:
+
+    python3 -m sim.table_2_2 --mix results/chapter2/table_2_2_rerun_2026-07-31.json \
+        results/chapter2/table_replan_every_step.json \
+        --mix-column I-3DVO-Dyn-Own --mix-out results/chapter2/table_mixed_per_column.json
 
 ## Result 5 — the last gap cannot be closed by the gate
 
-3DVO-Dyn @ 3 m (493 measured, 343 printed) survives every configuration. It
-cannot be fixed by an intermediate gate value, and this needs no further
-compute: the printed 343 lies between the 1e-5 result (493) and the
-re-plan-every-step result (148), so some intermediate gate would hit it — but
-the same opening moves 3DVO-Dyn @ 4 m monotonically **away** from its printed
-250 (245 → 53), and that cell currently agrees. One knob cannot satisfy both.
+3DVO-Dyn @ 3 m (493 measured, 343 printed) survives every configuration tested.
+It also looks unfixable by an intermediate gate value: the printed 343 lies
+between the 1e-5 result (493) and the re-plan-every-step result (148), so some
+intermediate gate would hit it — but over the same two settings 3DVO-Dyn @ 4 m
+moves *away* from its printed 250 (245 → 53), and that cell currently agrees.
+
+**Stated as an argument, not a measurement.** It assumes the gate acts
+monotonically on each cell, which two settings cannot establish. Settling it
+would take one ~22-minute run at an intermediate gate (1e-2, say); it has not
+been done, and until it is, "one knob cannot satisfy both" is an inference from
+two points.
 
 ## What this says about the thesis
 

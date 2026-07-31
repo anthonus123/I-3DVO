@@ -7,7 +7,7 @@
   "params": {
     "rpz": 1.0,
     "n_vertices": 100,
-    "replan_gate": "1e-5 for Kin/3DVO-Dyn, inf for I-3DVO",
+    "replan_gate": "1e-05 except I-3DVO-Dyn-Own: inf",
     "velocity_saturation": null
   },
   "cells": [

@@ -81,9 +81,15 @@ Table 2.2 — collisions out of `n_mc = 500` per cell:
 | 3 | 0 | 343 | 0 |
 | 2 | 10 | 500 | 9 |
 
-**Regenerated on this machine** (2026-07-27, `n_mc = 500`, seed 20260727):
-`results/table_2_2.json`, table and diagnosis in `SPIKE_LOG.md`. 12 of 18 cells agree
-within a 95% Wilson interval; 250 at `d_sens = 4` m comes out at **245**. Quote the
+**Regenerated on this machine** (2026-07-27, re-run identically 2026-07-31,
+`n_mc = 500`, seed 20260727): `results/table_2_2.json`; full analysis in
+`results/chapter2/README.md`. **14 of 18 cells agree** on a two-proportion test with
+Bonferroni across the eighteen — the thesis's counts are `n = 500` draws too, and the
+earlier "12 of 18 within a Wilson interval" put the uncertainty on the measured side
+only. (Uncorrected at α = 0.05 it is 12/18; the two cells that flip are 3DVO-Dyn@6 m,
+p = 0.045, and 3DVO-Kin@2 m, p = 0.0066.) 250 at `d_sens = 4` m comes out at **245**.
+**No configuration in the Table 2.1 family reproduces all eighteen** — see
+`results/chapter2/CRITERION.md` for the rule, fixed before the sweep. Quote the
 regenerated numbers as measured and these as the thesis's — never blur the two.
 
 Flight tests (Table 3.4): **27 flights, 23 unique, 25 pass / 2 fail** (16a, 23c).
@@ -220,7 +226,7 @@ numbers.
 | D12 | `optimal_plane` divides by `sin(theta)`, so a **perfectly level encounter is singular** — numpy silently returns `±pi/2`, collapsing the "optimal" plane to a fixed vertical plane regardless of azimuth. Level encounters are the common urban case. Not mentioned in the thesis. |
 | D14 | **Fixed, not reproduced.** The speed-up loop can leave a turn angle `NaN`: if the discriminant is negative for only *one* bounding line, that line's `sqrt` yields `NaN`, and the loop's own guard cannot catch it because every comparison against `NaN` is False. The original returned an **all-`NaN` velocity with `engaged=True`** — and the flight layer would have commanded it. Reachable in the hyperbolic (short-sensing) branch, ~1 in 4000 random short-range encounters. The port degrades safely: `engaged=False`, hold the previous target, `Solution.degenerate=True`. |
 | D13 | §4.2.3 states Eq (4.4) as a **0.01 m/s** gate on `‖v_targ − v_curr‖` before the agent may act again. The code that trained both agents gated on the **angle** between current and target velocity, converted to **degrees**, at the same numeric 0.01 — a ~175× tighter and dimensionally different condition. The m/s form is present but commented out. This is the gate behind the "effective turn is 1.15° not 3°" note, so it bears directly on the agent's agility. |
-| D15 | `main.m` gives the I-3DVO Monte-Carlo runs velocity-loop saturation limits of **±3 m/s** and the 3DVO runs **±10 m/s**, while Table 2.1 prints ±10 for both. The two dynamic columns of Table 2.2 therefore differ by more than the avoidance algorithm. **Measured, and it matters:** ±3 is *better*, not worse — at `d_sens = 4` m I-3DVO collides 2/30 with ±3 against 11/30 with ±10 (pilot run, `n = 30`, so the interval is wide; the direction is the claim, not the ratio), because clamping the outer loop damps the attitude command. Any revision quoting Table 2.1 as the configuration for Table 2.2 is quoting the wrong number. |
+| D15 | `main.m` gives the I-3DVO Monte-Carlo runs velocity-loop saturation limits of **±3 m/s** and the 3DVO runs **±10 m/s**, while Table 2.1 prints ±10 for both. The two dynamic columns of Table 2.2 therefore differ by more than the avoidance algorithm. **Measured at `n = 500` (2026-07-31), and it is an order of magnitude larger than the difference between the algorithms:** ±3 is *better*, not worse — at `d_sens = 4` m I-3DVO collides **11/500 with ±3 against 140/500 with ±10**, and at 3 m **70 against 370** — because clamping the outer loop damps the attitude command. Any revision quoting Table 2.1 as the configuration for Table 2.2 is quoting the wrong number. |
 
 ## The Chapter 2 law is a different implementation from the flown one
 
@@ -263,12 +269,15 @@ Dyn columns, on top of the dynamics.
 This is the Chapter 2 ancestor of Eq (4.4)'s gate in the RL chapter (D13), and
 it has the same character: a convergence threshold doing far more than it looks.
 `sim.simulate(..., replan_gate=np.inf)` re-plans every step; the effect is large
-and it does **not** simply improve the table — it makes the 3DVO-Dyn baseline
-far *better* than Table 2.2 reports (2/40, against 250/500 printed, at
-`d_sens = 4` m) while still not reaching I-3DVO's reported 9/500 at 2 m. Both
-figures are pilot runs at `n = 40`. Neither setting reproduces
-the whole table; the 1e-5 gate of `ode4.m` is the default because it is what the
-source says and it reproduces the baseline column well.
+and it does **not** simply improve the table. **Measured at `n = 500`
+(2026-07-31, `results/chapter2/`): the two columns want opposite settings.** The
+3DVO-Dyn baseline reproduces under the 1e-5 gate (245 against 250 printed at
+`d_sens = 4` m) and collapses to 53/500 if the gate is opened; the I-3DVO column
+is the reverse, 11/500 → 2/500 at 4 m and 70 → 1 at 3 m. So opening the gate
+takes the whole table from 14/18 cells agreeing to 12/18, while a per-column
+gate would give 16/18 — a fit, but attested *in kind* by D15. The 1e-5 gate of
+`ode4.m` is the default because it is what the source says and it reproduces the
+baseline column well.
 
 ## Reproducing the flight logs: the buffer constant
 

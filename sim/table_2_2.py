@@ -77,7 +77,32 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results", nargs="+", help="JSON from sim.run_mc")
     parser.add_argument("--alpha", type=float, default=0.05)
+    parser.add_argument("--mix", nargs=2, metavar=("BASE", "OTHER"),
+                        help="build a per-column recombination of two runs")
+    parser.add_argument("--mix-column", default="I-3DVO-Dyn-Own",
+                        help="the column taken from OTHER; the rest from BASE")
+    parser.add_argument("--mix-out", help="where to write the recombination")
     args = parser.parse_args()
+
+    if args.mix:
+        # Cells are independent runs and columns at one sensing distance share a
+        # seed, so taking one column from another run is exactly what a
+        # per-column configuration would have produced -- no new compute. It is
+        # still a FITTED choice; see CRITERION.md.
+        with open(args.mix[0]) as handle:
+            base = json.load(handle)
+        with open(args.mix[1]) as handle:
+            other = json.load(handle)
+        base["cells"] = (
+            [c for c in base["cells"] if c["column"] != args.mix_column]
+            + [c for c in other["cells"] if c["column"] == args.mix_column])
+        base["params"] = dict(base.get("params", {}))
+        base["params"]["replan_gate"] = (
+            f"{base['params'].get('replan_gate')} except {args.mix_column}: "
+            f"{other.get('params', {}).get('replan_gate')}")
+        with open(args.mix_out, "w") as handle:
+            json.dump(base, handle, indent=2)
+        print(f"wrote {args.mix_out}")
 
     verdict = 0
     for path in args.results:
