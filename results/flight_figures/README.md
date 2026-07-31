@@ -28,6 +28,23 @@ regenerated**: they are tests 5a/5b.
 **23c: 0.419 m measured against 0.47 m printed**. Both are below `r_pz`, so the
 Fail outcome is unaffected.
 
+**Both remaining gaps in this whole audit have the same explanation, and it is
+not noise.** The printed value coincides with the sample *adjacent* to the
+minimum, to 3 mm:
+
+| | printed | samples around the minimum |
+|---|---|---|
+| 23c, flight | 0.47 | 0.694, **0.473**, `0.419`, 0.580 |
+| 23b, Gazebo | 1.02 | 1.185, 1.030, `0.973`, **1.022** |
+
+which is what an off-by-one in whatever extracted `d_min` would look like. It is
+only *visible* on the 23 series: one sample either side of the minimum moves
+`d_oi` by ≤ 0.021 m on tests 8–22, against 0.051 m for 23a, 0.084 m for 23b and
+**0.160 m for 23c**, because those are the shortest sensing distances and the
+fastest closing geometries. The same offset elsewhere would round away. Two rows
+is not enough to call it systematic — 23a and flight-23b match exactly — so this
+is offered as the mechanism that fits, not as a demonstrated one.
+
 The falsifiable check passes: §3.3.1 defines failure as `d_oi < r_pz` and names
 exactly two cases, and exactly two of the nineteen measured minima fall below
 1 m — **16a and 23c**, the two the thesis names. Had a third appeared, the
@@ -43,9 +60,11 @@ Open in `CLAUDE.md` until now, because those runs are dated 31 Aug – 3 Sep,
 *after* the campaign, and need `buffer_rate = 2` where the flights need 1.
 Measured: **18 of 19 rows** have a Gazebo run at the matching initial position
 whose `d_min` agrees with the printed `Sim d_min` to ≤ 0.01 m (23b is the
-exception: 0.973 against 1.02). Two rows (tests 9 and 10) have two candidate
-runs at the same position, and the printed value matches the *later* one for 9
-and the *earlier* for 10, so there is no ordering rule — both are reported.
+exception: 0.973 against 1.02, and see the off-by-one note above). Two rows
+(tests 9 and 10) have two candidate runs at the same position; in both the
+printed value matches the later run, but two rows is no basis for a rule, so
+the audit prints both candidates and flags the pick as circular rather than
+presenting it as derived.
 
 ## Result 3 — §3.3.3's explanation of failure 16a is confirmed exactly
 

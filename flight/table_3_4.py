@@ -25,6 +25,12 @@ PRINTED = [
     ("11",  1, 8,  (14, 2, 1),    (-1.4, -0.2, -0.1), 2.71, 3.03, "Pass"),
     ("12",  1, 8,  (7, -3, -4),   (-0.7, 0.3, 0.4),   3.63, 4.02, "Pass"),
     ("13",  1, 5,  (10, 3, -5),   (-1.0, -0.3, 0.5),  2.15, 1.15, "Pass"),
+    # Row 14's z is transcribed EXACTLY AS PRINTED and is deliberately not
+    # "fixed": the flight flew -9 (trace and directory name both say so) while
+    # the Gazebo run flew +9 and matches the printed `Sim d_min`, so the row
+    # prints the simulation's geometry for both columns. The audit's
+    # `printed_x_i -> recovered_x_i` column is what surfaces that; making the
+    # two agree here would hide it. See results/flight_figures/README.md.
     ("14",  1, 5,  (8, -2, 9),    (-0.8, 0.2, -0.9),  1.80, 1.97, "Pass"),
     ("15",  1, 5,  (9, -2, 0),    (-0.9, 0.2, 0.0),   2.20, 2.19, "Pass"),
     ("16a", 1, 5,  (11, -5, 9),   (-1.1, 0.5, -0.9),  1.60, 0.97, "Fail"),
@@ -104,18 +110,28 @@ def scenario_seconds(case):
 # are dated 31 Aug - 3 Sep, *after* the flight campaign, and all need
 # `buffer_rate = 2` where the flights need 1.
 #
-# Two rows have two candidate runs at the same initial position (tests 9 and 10)
-# and the printed value matches the later one for 9 and the earlier for 10, so
-# there is no ordering rule; both are reported by the audit rather than one
-# being chosen silently. 23a/b/c carry `dsens` tags, as the flights do.
+# Two rows have two candidate runs at the same initial position (tests 9 and
+# 10). In both the printed value matches the LATER run, but two rows is no basis
+# for a rule, so the audit prints both candidates and says the pick is circular
+# rather than presenting it as derived. 23a/b/c carry `dsens` tags, as the
+# flights do.
 SIM_ROOT = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir,
     "TonySimulinkCode", "Linux_Testing", "Simulation results", "IRIS")
 
+# Tests 9 and 10 each have a second Gazebo run at the same initial position,
+# listed here rather than dropped: for those two rows the entry in
+# `SIM_DIRECTORY` was chosen because it matches the printed value, which is
+# circular, and the audit prints both candidates so the choice is visible.
+SIM_AMBIGUOUS = {
+    "9":  "[10  6 -3]-2021-09-03 13:05:35.475787",     # d_min 4.239 vs 4.108
+    "10": "[13  3  2]-2021-09-03 13:16:02.095337",     # d_min 3.808 vs 3.869
+}
+
 SIM_DIRECTORY = {
     "8":   "[10  4 -8]-2021-09-03 13:03:09.289203",
     "9":   "[10  6 -3]-2021-09-03 13:09:25.040891",
-    "10":  "[13  3  2]-2021-09-03 13:16:02.095337",
+    "10":  "[13  3  2]-2021-09-03 13:19:15.264754",
     "11":  "[14  2  1]-2021-09-03 13:21:26.847340",
     "12":  "[ 7 -3 -4]-2021-09-03 13:23:49.996045",
     "13":  "[10  3 -5]-2021-09-03 13:26:43.619460",

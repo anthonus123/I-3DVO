@@ -26,7 +26,8 @@ import os
 
 import numpy as np
 
-from flight.table_3_4 import DIRECTORY, PRINTED, UNTABULATED, scenario_seconds
+from flight.table_3_4 import (DIRECTORY, PRINTED, SIM_AMBIGUOUS, SIM_DIRECTORY,
+                             SIM_ROOT, UNTABULATED, scenario_seconds)
 
 DEFAULT_LOGS = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir,
@@ -155,6 +156,24 @@ def main():
     agree = sum(1 for r in rows
                 if abs(r["measured_dmin_scenario"] - r["printed_exp_dmin"]) <= 0.05)
     print(f"\n{agree} of {len(rows)} rows agree with the printed value to 0.05 m")
+
+    print("\nTable 3.4's `Sim d_min` against the Gazebo IRIS runs:")
+    for printed in PRINTED:
+        case = printed[0]
+        trace = load(SIM_ROOT, SIM_DIRECTORY[case])
+        if trace is None:
+            continue
+        window = scenario_seconds(case)
+        measured = float(trace[trace[:, T] <= window, D_OI].min())
+        note = ""
+        if case in SIM_AMBIGUOUS:
+            other = load(SIM_ROOT, SIM_AMBIGUOUS[case])
+            if other is not None:
+                alternate = float(other[other[:, T] <= window, D_OI].min())
+                note = (f"   (a second run at this position gives {alternate:.3f}; "
+                        f"the pick here is circular)")
+        flag = " " if abs(measured - printed[5]) <= 0.05 else "*"
+        print(f"  {case:5s} printed {printed[5]:5.2f}  measured {measured:6.3f}{flag}{note}")
 
     print("\nSections 3.3.3 / 3.3.4, claims about Figures 3.11 and 3.14:")
     print(f"  {'case':5s} {'phi':>7s} {'claimed':>8s} {'centroid':>9s} "
