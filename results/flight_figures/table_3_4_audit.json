@@ -1,0 +1,420 @@
+[
+  {
+    "case": "8",
+    "directory": "[10  4 -8]-2021-08-17 11:35:48.469444",
+    "printed_exp_dmin": 3.79,
+    "printed_sim_dmin": 3.87,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      10,
+      4,
+      -8
+    ],
+    "recovered_x_i": [
+      9.95,
+      4.0,
+      -8.0
+    ],
+    "measured_dmin_scenario": 3.777,
+    "measured_dmin_full": 3.777,
+    "rpz": 1.0,
+    "duration_s": 15.04,
+    "samples": 302
+  },
+  {
+    "case": "9",
+    "directory": "[10  6 -3]-2021-08-17 11:38:29.341366",
+    "printed_exp_dmin": 2.96,
+    "printed_sim_dmin": 4.11,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      10,
+      6,
+      -3
+    ],
+    "recovered_x_i": [
+      9.95,
+      5.98,
+      -3.01
+    ],
+    "measured_dmin_scenario": 2.964,
+    "measured_dmin_full": 2.964,
+    "rpz": 1.0,
+    "duration_s": 15.04,
+    "samples": 302
+  },
+  {
+    "case": "10",
+    "directory": "[13  3  2]-2021-08-17 11:41:27.389741",
+    "printed_exp_dmin": 5.11,
+    "printed_sim_dmin": 3.87,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      13,
+      3,
+      2
+    ],
+    "recovered_x_i": [
+      12.95,
+      3.0,
+      2.0
+    ],
+    "measured_dmin_scenario": 5.108,
+    "measured_dmin_full": 5.108,
+    "rpz": 1.0,
+    "duration_s": 15.04,
+    "samples": 302
+  },
+  {
+    "case": "11",
+    "directory": "[14  2  1]-2021-08-17 11:37:01.916413",
+    "printed_exp_dmin": 3.03,
+    "printed_sim_dmin": 2.71,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      14,
+      2,
+      1
+    ],
+    "recovered_x_i": [
+      13.94,
+      2.0,
+      1.0
+    ],
+    "measured_dmin_scenario": 3.031,
+    "measured_dmin_full": 3.031,
+    "rpz": 1.0,
+    "duration_s": 15.04,
+    "samples": 302
+  },
+  {
+    "case": "12",
+    "directory": "[ 7 -3 -4]-2021-08-17 11:37:19.767684",
+    "printed_exp_dmin": 4.02,
+    "printed_sim_dmin": 3.63,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      7,
+      -3,
+      -4
+    ],
+    "recovered_x_i": [
+      6.94,
+      -3.01,
+      -4.0
+    ],
+    "measured_dmin_scenario": 4.023,
+    "measured_dmin_full": 4.023,
+    "rpz": 1.0,
+    "duration_s": 15.04,
+    "samples": 302
+  },
+  {
+    "case": "13",
+    "directory": "[10  3 -5]-2021-08-17 11:36:30.310303",
+    "printed_exp_dmin": 1.15,
+    "printed_sim_dmin": 2.15,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      10,
+      3,
+      -5
+    ],
+    "recovered_x_i": [
+      9.95,
+      2.99,
+      -5.0
+    ],
+    "measured_dmin_scenario": 1.155,
+    "measured_dmin_full": 1.155,
+    "rpz": 1.0,
+    "duration_s": 15.05,
+    "samples": 302
+  },
+  {
+    "case": "14",
+    "directory": "[ 8 -2 -9]-2021-08-17 11:40:08.502451",
+    "printed_exp_dmin": 1.97,
+    "printed_sim_dmin": 1.8,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      8,
+      -2,
+      9
+    ],
+    "recovered_x_i": [
+      7.95,
+      -2.0,
+      -9.0
+    ],
+    "measured_dmin_scenario": 1.968,
+    "measured_dmin_full": 1.968,
+    "rpz": 1.0,
+    "duration_s": 15.04,
+    "samples": 302
+  },
+  {
+    "case": "15",
+    "directory": "[ 9 -2  0]-2021-08-17 11:41:51.109753",
+    "printed_exp_dmin": 2.19,
+    "printed_sim_dmin": 2.2,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      9,
+      -2,
+      0
+    ],
+    "recovered_x_i": [
+      8.95,
+      -2.02,
+      -0.0
+    ],
+    "measured_dmin_scenario": 2.187,
+    "measured_dmin_full": 2.187,
+    "rpz": 1.0,
+    "duration_s": 15.04,
+    "samples": 302
+  },
+  {
+    "case": "16a",
+    "directory": "[11 -5  9]-2021-08-17 11:36:48.938718 - fail",
+    "printed_exp_dmin": 0.97,
+    "printed_sim_dmin": 1.6,
+    "printed_outcome": "Fail",
+    "printed_x_i": [
+      11,
+      -5,
+      9
+    ],
+    "recovered_x_i": [
+      10.94,
+      -5.0,
+      9.0
+    ],
+    "measured_dmin_scenario": 0.963,
+    "measured_dmin_full": 0.963,
+    "rpz": 1.0,
+    "duration_s": 15.04,
+    "samples": 302
+  },
+  {
+    "case": "16b",
+    "directory": "[11 -5  9]-2021-08-17 11:40:08.766570",
+    "printed_exp_dmin": 1.84,
+    "printed_sim_dmin": 1.69,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      11,
+      -5,
+      9
+    ],
+    "recovered_x_i": [
+      10.95,
+      -4.99,
+      9.0
+    ],
+    "measured_dmin_scenario": 1.832,
+    "measured_dmin_full": 1.832,
+    "rpz": 1.0,
+    "duration_s": 15.04,
+    "samples": 302
+  },
+  {
+    "case": "17",
+    "directory": "[14  4 -6]-2021-08-17 11:39:28.088185",
+    "printed_exp_dmin": 1.43,
+    "printed_sim_dmin": 1.7,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      14,
+      4,
+      -6
+    ],
+    "recovered_x_i": [
+      13.95,
+      4.01,
+      -6.0
+    ],
+    "measured_dmin_scenario": 1.43,
+    "measured_dmin_full": 1.43,
+    "rpz": 1.0,
+    "duration_s": 15.04,
+    "samples": 302
+  },
+  {
+    "case": "18",
+    "directory": "[ 7  0 -3]-2021-08-17 11:41:49.384491",
+    "printed_exp_dmin": 1.36,
+    "printed_sim_dmin": 1.65,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      7,
+      0,
+      -3
+    ],
+    "recovered_x_i": [
+      6.95,
+      0.01,
+      -2.99
+    ],
+    "measured_dmin_scenario": 1.353,
+    "measured_dmin_full": 1.353,
+    "rpz": 1.0,
+    "duration_s": 13.04,
+    "samples": 262
+  },
+  {
+    "case": "19",
+    "directory": "[15  3 -3]-2021-08-17 11:40:13.640383",
+    "printed_exp_dmin": 4.55,
+    "printed_sim_dmin": 4.41,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      15,
+      3,
+      -3
+    ],
+    "recovered_x_i": [
+      14.91,
+      3.01,
+      -3.0
+    ],
+    "measured_dmin_scenario": 4.547,
+    "measured_dmin_full": 4.547,
+    "rpz": 1.0,
+    "duration_s": 7.0,
+    "samples": 141
+  },
+  {
+    "case": "20",
+    "directory": "[ 18  15 -13]-2021-08-17 11:44:00.979218",
+    "printed_exp_dmin": 3.06,
+    "printed_sim_dmin": 3.73,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      18,
+      15,
+      -13
+    ],
+    "recovered_x_i": [
+      17.9,
+      15.01,
+      -13.0
+    ],
+    "measured_dmin_scenario": 3.058,
+    "measured_dmin_full": 3.058,
+    "rpz": 1.0,
+    "duration_s": 7.01,
+    "samples": 141
+  },
+  {
+    "case": "21",
+    "directory": "[13 -2  7]-2021-08-17 11:47:31.794969",
+    "printed_exp_dmin": 4.24,
+    "printed_sim_dmin": 4.34,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      13,
+      -2,
+      7
+    ],
+    "recovered_x_i": [
+      12.9,
+      -1.99,
+      7.0
+    ],
+    "measured_dmin_scenario": 4.243,
+    "measured_dmin_full": 4.243,
+    "rpz": 1.0,
+    "duration_s": 7.0,
+    "samples": 141
+  },
+  {
+    "case": "22",
+    "directory": "[15 14  7]-2021-08-17 11:36:35.782447",
+    "printed_exp_dmin": 3.91,
+    "printed_sim_dmin": 4.05,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      15,
+      14,
+      7
+    ],
+    "recovered_x_i": [
+      14.91,
+      13.98,
+      7.0
+    ],
+    "measured_dmin_scenario": 3.907,
+    "measured_dmin_full": 3.907,
+    "rpz": 1.0,
+    "duration_s": 7.0,
+    "samples": 141
+  },
+  {
+    "case": "23a",
+    "directory": "[ 11  16 -20]-2021-08-17 11:39:03.294751 dsens 9",
+    "printed_exp_dmin": 2.55,
+    "printed_sim_dmin": 1.83,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      11,
+      16,
+      -20
+    ],
+    "recovered_x_i": [
+      10.91,
+      16.0,
+      -20.0
+    ],
+    "measured_dmin_scenario": 2.55,
+    "measured_dmin_full": 2.55,
+    "rpz": 1.0,
+    "duration_s": 7.04,
+    "samples": 142
+  },
+  {
+    "case": "23b",
+    "directory": "[ 11  16 -20]-2021-08-17 11:42:01.762120 dsens 5",
+    "printed_exp_dmin": 1.12,
+    "printed_sim_dmin": 1.02,
+    "printed_outcome": "Pass",
+    "printed_x_i": [
+      11,
+      16,
+      -20
+    ],
+    "recovered_x_i": [
+      10.9,
+      15.99,
+      -20.0
+    ],
+    "measured_dmin_scenario": 1.119,
+    "measured_dmin_full": 1.119,
+    "rpz": 1.0,
+    "duration_s": 7.04,
+    "samples": 142
+  },
+  {
+    "case": "23c",
+    "directory": "[ 11  16 -20]-2021-08-17 11:36:03.478493 dsens 3",
+    "printed_exp_dmin": 0.47,
+    "printed_sim_dmin": 0.7,
+    "printed_outcome": "Fail",
+    "printed_x_i": [
+      11,
+      16,
+      -20
+    ],
+    "recovered_x_i": [
+      10.91,
+      15.98,
+      -20.01
+    ],
+    "measured_dmin_scenario": 0.419,
+    "measured_dmin_full": 0.419,
+    "rpz": 1.0,
+    "duration_s": 7.04,
+    "samples": 142
+  }
+]
