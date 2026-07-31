@@ -1,0 +1,359 @@
+{
+  "generated": "2026-07-31T14:45:11",
+  "machine": "anthony-System-Product-Name",
+  "python": "3.10.12",
+  "numpy": "2.2.6",
+  "seed": 20260731,
+  "replanning": [
+    {
+      "count": 1,
+      "replan": true,
+      "runs": 400,
+      "collisions": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 1.0,
+      "infeasible_runs": 0,
+      "max_binding": 1
+    },
+    {
+      "count": 1,
+      "replan": false,
+      "runs": 400,
+      "collisions": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 1.0,
+      "infeasible_runs": 0,
+      "max_binding": 1
+    },
+    {
+      "count": 2,
+      "replan": true,
+      "runs": 400,
+      "collisions": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 2.0,
+      "infeasible_runs": 0,
+      "max_binding": 1
+    },
+    {
+      "count": 2,
+      "replan": false,
+      "runs": 400,
+      "collisions": 317,
+      "min_separation_p5": 0.919,
+      "min_separation_median": 0.971,
+      "engagements_median": 1.0,
+      "infeasible_runs": 0,
+      "max_binding": 1
+    },
+    {
+      "count": 3,
+      "replan": true,
+      "runs": 400,
+      "collisions": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 3.0,
+      "infeasible_runs": 0,
+      "max_binding": 2
+    },
+    {
+      "count": 3,
+      "replan": false,
+      "runs": 400,
+      "collisions": 383,
+      "min_separation_p5": 0.909,
+      "min_separation_median": 0.965,
+      "engagements_median": 1.0,
+      "infeasible_runs": 0,
+      "max_binding": 2
+    },
+    {
+      "count": 4,
+      "replan": true,
+      "runs": 400,
+      "collisions": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 4.0,
+      "infeasible_runs": 0,
+      "max_binding": 2
+    },
+    {
+      "count": 4,
+      "replan": false,
+      "runs": 400,
+      "collisions": 397,
+      "min_separation_p5": 0.908,
+      "min_separation_median": 0.963,
+      "engagements_median": 1.0,
+      "infeasible_runs": 0,
+      "max_binding": 2
+    },
+    {
+      "count": 6,
+      "replan": true,
+      "runs": 400,
+      "collisions": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 5.0,
+      "infeasible_runs": 0,
+      "max_binding": 2
+    },
+    {
+      "count": 6,
+      "replan": false,
+      "runs": 400,
+      "collisions": 400,
+      "min_separation_p5": 0.908,
+      "min_separation_median": 0.96,
+      "engagements_median": 1.0,
+      "infeasible_runs": 0,
+      "max_binding": 2
+    },
+    {
+      "count": 8,
+      "replan": true,
+      "runs": 400,
+      "collisions": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 6.0,
+      "infeasible_runs": 0,
+      "max_binding": 2
+    },
+    {
+      "count": 8,
+      "replan": false,
+      "runs": 400,
+      "collisions": 400,
+      "min_separation_p5": 0.908,
+      "min_separation_median": 0.957,
+      "engagements_median": 1.0,
+      "infeasible_runs": 0,
+      "max_binding": 2
+    }
+  ],
+  "single_intruder": [
+    {
+      "margin": 0.0,
+      "engaged": 1636,
+      "clear_multi": 1636,
+      "clear_thesis": 1636,
+      "turn_multi_median_deg": 15.31,
+      "turn_thesis_median_deg": 53.18,
+      "multi_turns_no_more_often": 1.0
+    },
+    {
+      "margin": 0.5,
+      "engaged": 1636,
+      "clear_multi": 1636,
+      "clear_thesis": 1636,
+      "turn_multi_median_deg": 22.97,
+      "turn_thesis_median_deg": 53.18,
+      "multi_turns_no_more_often": 0.9951
+    }
+  ],
+  "density": [
+    {
+      "count": 8,
+      "d_sens": 10.0,
+      "runs": 200,
+      "collisions": 0,
+      "infeasible_runs": 0,
+      "max_binding": 2,
+      "max_turn_deg": 22.3,
+      "max_live": 7,
+      "median_live": 4.0,
+      "min_separation_p5": 1.5
+    },
+    {
+      "count": 8,
+      "d_sens": 15.0,
+      "runs": 200,
+      "collisions": 0,
+      "infeasible_runs": 0,
+      "max_binding": 2,
+      "max_turn_deg": 18.7,
+      "max_live": 8,
+      "median_live": 5.0,
+      "min_separation_p5": 1.5
+    },
+    {
+      "count": 16,
+      "d_sens": 10.0,
+      "runs": 200,
+      "collisions": 0,
+      "infeasible_runs": 0,
+      "max_binding": 2,
+      "max_turn_deg": 75.9,
+      "max_live": 11,
+      "median_live": 7.0,
+      "min_separation_p5": 1.5
+    },
+    {
+      "count": 16,
+      "d_sens": 15.0,
+      "runs": 200,
+      "collisions": 0,
+      "infeasible_runs": 0,
+      "max_binding": 2,
+      "max_turn_deg": 23.9,
+      "max_live": 12,
+      "median_live": 9.0,
+      "min_separation_p5": 1.5
+    },
+    {
+      "count": 32,
+      "d_sens": 10.0,
+      "runs": 200,
+      "collisions": 0,
+      "infeasible_runs": 0,
+      "max_binding": 2,
+      "max_turn_deg": 22.4,
+      "max_live": 19,
+      "median_live": 13.0,
+      "min_separation_p5": 1.5
+    },
+    {
+      "count": 32,
+      "d_sens": 15.0,
+      "runs": 200,
+      "collisions": 0,
+      "infeasible_runs": 0,
+      "max_binding": 3,
+      "max_turn_deg": 20.6,
+      "max_live": 22,
+      "median_live": 16.0,
+      "min_separation_p5": 1.5
+    },
+    {
+      "count": 64,
+      "d_sens": 10.0,
+      "runs": 200,
+      "collisions": 0,
+      "infeasible_runs": 0,
+      "max_binding": 3,
+      "max_turn_deg": 33.6,
+      "max_live": 35,
+      "median_live": 22.0,
+      "min_separation_p5": 1.5
+    },
+    {
+      "count": 64,
+      "d_sens": 15.0,
+      "runs": 200,
+      "collisions": 0,
+      "infeasible_runs": 1,
+      "max_binding": 3,
+      "max_turn_deg": 44.3,
+      "max_live": 41,
+      "median_live": 28.0,
+      "min_separation_p5": 1.5
+    }
+  ],
+  "feasible_fraction": [
+    {
+      "count": 1,
+      "d_sens": 10.0,
+      "feasible_fraction_mean": 0.7861,
+      "feasible_fraction_p5": 0.2592,
+      "empty_fraction": 0.0325
+    },
+    {
+      "count": 2,
+      "d_sens": 10.0,
+      "feasible_fraction_mean": 0.6507,
+      "feasible_fraction_p5": 0.1037,
+      "empty_fraction": 0.0325
+    },
+    {
+      "count": 4,
+      "d_sens": 10.0,
+      "feasible_fraction_mean": 0.433,
+      "feasible_fraction_p5": 0.0,
+      "empty_fraction": 0.1125
+    },
+    {
+      "count": 8,
+      "d_sens": 10.0,
+      "feasible_fraction_mean": 0.2445,
+      "feasible_fraction_p5": 0.0,
+      "empty_fraction": 0.1425
+    },
+    {
+      "count": 16,
+      "d_sens": 10.0,
+      "feasible_fraction_mean": 0.0899,
+      "feasible_fraction_p5": 0.0,
+      "empty_fraction": 0.4225
+    },
+    {
+      "count": 32,
+      "d_sens": 10.0,
+      "feasible_fraction_mean": 0.0105,
+      "feasible_fraction_p5": 0.0,
+      "empty_fraction": 0.7325
+    },
+    {
+      "count": 64,
+      "d_sens": 10.0,
+      "feasible_fraction_mean": 0.0007,
+      "feasible_fraction_p5": 0.0,
+      "empty_fraction": 0.9675
+    },
+    {
+      "count": 1,
+      "d_sens": 15.0,
+      "feasible_fraction_mean": 0.8521,
+      "feasible_fraction_p5": 0.3985,
+      "empty_fraction": 0.0125
+    },
+    {
+      "count": 2,
+      "d_sens": 15.0,
+      "feasible_fraction_mean": 0.741,
+      "feasible_fraction_p5": 0.2576,
+      "empty_fraction": 0.0325
+    },
+    {
+      "count": 4,
+      "d_sens": 15.0,
+      "feasible_fraction_mean": 0.5938,
+      "feasible_fraction_p5": 0.059,
+      "empty_fraction": 0.0375
+    },
+    {
+      "count": 8,
+      "d_sens": 15.0,
+      "feasible_fraction_mean": 0.4054,
+      "feasible_fraction_p5": 0.0,
+      "empty_fraction": 0.065
+    },
+    {
+      "count": 16,
+      "d_sens": 15.0,
+      "feasible_fraction_mean": 0.1795,
+      "feasible_fraction_p5": 0.0,
+      "empty_fraction": 0.1925
+    },
+    {
+      "count": 32,
+      "d_sens": 15.0,
+      "feasible_fraction_mean": 0.0408,
+      "feasible_fraction_p5": 0.0,
+      "empty_fraction": 0.5075
+    },
+    {
+      "count": 64,
+      "d_sens": 15.0,
+      "feasible_fraction_mean": 0.0033,
+      "feasible_fraction_p5": 0.0,
+      "empty_fraction": 0.855
+    }
+  ]
+}
