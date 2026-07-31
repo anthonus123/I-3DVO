@@ -94,12 +94,19 @@ class AvoidanceBridge:
     """Holds the commanded target between re-plans and decides when to re-solve."""
 
     def __init__(self, params=None, velocity_tolerance=0.25,
-                 min_elevation_deg=MIN_ELEVATION_DEG, cruise_velocity=None):
+                 min_elevation_deg=MIN_ELEVATION_DEG, cruise_velocity=None,
+                 cruise_holds_altitude=True):
         self.params = params or Params()
         self.velocity_tolerance = velocity_tolerance
         self.min_elevation_deg = min_elevation_deg
         self.cruise_velocity = (None if cruise_velocity is None
                                 else np.asarray(cruise_velocity, dtype=float))
+        # True while the cruise leg is flown with a POSITION setpoint on z --
+        # see `node.publish`. The node reads `engaged_ever` from here rather
+        # than tracking it separately, so the two cannot disagree about which
+        # axes are under velocity control.
+        self.cruise_holds_altitude = cruise_holds_altitude
+        self.engaged_ever = False
         self.v_target = None
 
     def update(self, own_position, own_velocity, intruder):
@@ -130,7 +137,24 @@ class AvoidanceBridge:
         # The re-plan gate. Chapter 3 used 0.25 m/s for tests 19-23; re-solving
         # before the vehicle has settled makes it chase a target it never
         # reaches. Set to np.inf to re-plan every cycle.
-        if float(np.linalg.norm(self.v_target - own_velocity)) >= self.velocity_tolerance:
+        #
+        # The gate asks whether the vehicle has converged onto the velocity that
+        # was COMMANDED, so it must only look at axes that were. While the
+        # cruise holds altitude with a position setpoint, z was not commanded as
+        # a velocity, and including it compares a target against an estimate
+        # that is free to carry a bias.
+        #
+        # That is not hypothetical. Measured in SITL 2026-07-31: with altitude
+        # held flat to 2 cm over 30 s, PX4 still reported `vz ~ +0.25 m/s`. On
+        # the run that engaged the bias was 0.15 and the gate opened; on the
+        # next it was 0.26 against a 0.25 tolerance and the law NEVER RAN --
+        # through a designed collision, with the heartbeat logging
+        # "settling onto previous target" the whole way in. Whether the
+        # avoidance law executes at all was being decided by estimator bias.
+        # This is the third convergence gate in this thesis to do far more than
+        # it looks; see CLAUDE.md on `ode4.m`'s 1e-5 and Eq (4.4)'s D13.
+        gated = slice(0, 2) if self.gates_horizontally_only() else slice(0, 3)
+        if float(np.linalg.norm((self.v_target - own_velocity)[gated])) >= self.velocity_tolerance:
             return Decision(self.v_target, False, "settling onto previous target")
 
         reason = precondition_reason(own_position, own_velocity, intruder.position,
@@ -153,4 +177,15 @@ class AvoidanceBridge:
             return Decision(self.v_target, False, held, solution)
 
         self.v_target = solution.v_target
+        self.engaged_ever = True
+
         return Decision(self.v_target, True, "", solution)
+
+    def gates_horizontally_only(self):
+        """Is z outside velocity control right now? Then keep it out of the gate.
+
+        True exactly while the cruise leg holds altitude with a position
+        setpoint, which is until the law first engages. `node.publish` keys the
+        altitude hold off this same call.
+        """
+        return self.cruise_holds_altitude and not self.engaged_ever

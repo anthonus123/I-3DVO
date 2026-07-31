@@ -46,12 +46,31 @@
 # the law turns it from there. Nothing else is flying the aircraft during the
 # offboard action.
 #
-# TIMING IS NOT SET HERE, DELIBERATELY. The encounter is fired by
-# `i3dvo_intruder_run`, which reads the ownship's live track and solves the
-# intercept from wherever the ownship actually is. So this mission has no timing
-# relationship to the intruder's -- take off, settle, cruise north, and wait to
-# be flown at. The 300 s offboard window is simply long enough to leave room to
-# arm the encounter by hand.
+# THE ORDER OF OPERATIONS IS PART OF THIS MISSION. Flown 2026-07-31; getting it
+# wrong does not fail, it produces nothing:
+#
+#   1. intruder mission, and WAIT for "Hold station" in its log;
+#   2. this mission, and wait for "cruise north" in its log;
+#   3. `ros2 run i3dvo_avoidance i3dvo_intruder_run` on Drone 2, WITHIN ~10 s.
+#
+# `i3dvo_intruder_run` solves the intercept from the ownship's live track, so
+# the two missions need no timing relationship to each other -- but they do both
+# have one to the trigger, because the ownship cruises at 2 m/s from the moment
+# offboard starts and never stops. Fire late and it has overrun the station;
+# the intercept guard then refuses ("meeting point too close"), which is the
+# correct answer and is not recoverable in flight. Land and start again.
+#
+# `max_duration_sec` is 90 s, not the 300 s first flown, for two reasons, both
+# learned the hard way:
+#
+#   * Once the law has engaged, `AvoidanceBridge` holds the escape velocity --
+#     there is no return-to-cruise, because Chapter 3's scenarios simply ended.
+#     The escape is a climb (D2), so the ownship climbs at ~1.2 m/s for the rest
+#     of the window. On the 300 s run it reached 292 m before the window closed.
+#   * A mission node killed mid-`offboard` leaves `/offboard_flag` latched
+#     active, so the node keeps streaming, PX4 stays in OFFBOARD, and `land` is
+#     rejected. There is no cancel path: you wait out `max_duration_sec`. Ninety
+#     seconds is ~25 s of run-in, the encounter, and a short margin.
 
 type: Sequence
 name: I3DVO_Ownship
@@ -70,7 +89,7 @@ children:
     name: "I-3DVO referencing: cruise north at 2 m/s, and turn when it must"
     params:
       controller_name: "i3dvo"
-      max_duration_sec: 300.0
+      max_duration_sec: 90.0
 
   - action: land
     name: "Return and land"

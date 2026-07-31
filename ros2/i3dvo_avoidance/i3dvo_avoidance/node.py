@@ -99,11 +99,12 @@ class I3DVOAvoidanceNode(Node):
         self.offboard_active = False
         self.loop_count = 0
         self.last_reason = None
-        # Altitude to pin the cruise leg to, and whether the law has ever fired.
-        # See `publish`: the cruise is flown with a position setpoint on z, the
-        # escape with a velocity one.
+        # Altitude to pin the cruise leg to. Whether the pin is still on is
+        # `self.bridge.gates_horizontally_only()`, which is the same condition
+        # the bridge uses to decide which axes its re-plan gate looks at -- one
+        # source of truth, because the two must not disagree about which axes
+        # are under velocity control. See `publish`.
         self.cruise_z = None
-        self.engaged_once = False
 
         # Both profiles are pinned to match AAS's own exactly: BEST_EFFORT for
         # subscriptions (`px4_offboard.cpp:70-71`), and RELIABLE +
@@ -186,7 +187,6 @@ class I3DVOAvoidanceNode(Node):
             self.cruise_z = float(self.position[2])
 
         if decision.engaged:
-            self.engaged_once = True
             s = decision.solution
             self.get_logger().info(
                 f"{s.conic} turn={s.turn_angle:+.3f} rad k={s.gain} "
@@ -228,7 +228,8 @@ class I3DVOAvoidanceNode(Node):
         reference is expressed to PX4.
         """
         stamp = int(self.get_clock().now().nanoseconds / 1000)  # PX4 wants us
-        hold_altitude = not self.engaged_once and self.cruise_z is not None
+        hold_altitude = (self.bridge.gates_horizontally_only()
+                         and self.cruise_z is not None)
 
         setpoint = TrajectorySetpoint()
         setpoint.timestamp = stamp

@@ -540,3 +540,70 @@ def test_approach_bearing_is_zero_head_on_and_grows_off_axis():
 
     assert approach_bearing(np.array([80.0, 0.0]), meet, own_velocity) == pytest.approx(0.0)
     assert approach_bearing(np.array([80.0, 40.0]), meet, own_velocity) == pytest.approx(45.0)
+
+
+# -- the re-plan gate and the axis that is not velocity-controlled ---------
+
+def test_the_gate_ignores_z_while_the_cruise_holds_altitude():
+    """A vz estimate bias must not be able to veto the whole avoidance law.
+
+    Measured in SITL 2026-07-31: with the cruise holding altitude flat to 2 cm
+    over 30 s, PX4 still reported `vz ~ +0.25 m/s`. Against Chapter 3's 0.25 m/s
+    velocity tolerance that closed the re-plan gate for an entire designed
+    collision -- the law never ran, and the only sign was the heartbeat logging
+    "settling onto previous target" all the way in. On the run before it the
+    bias was 0.15 and the gate opened. Whether the law executes cannot be
+    decided by estimator bias on an axis nobody commanded a velocity on.
+    """
+    np.seterr(all="ignore")
+    bridge = AvoidanceBridge(Params(rpz=1.0, d_sens=10.0),
+                             velocity_tolerance=0.25,
+                             cruise_velocity=[2.0, 0.0, 0.0])
+
+    assert bridge.gates_horizontally_only()      # the cruise is holding z
+
+    biased = np.array([2.0, 0.0, 0.26])          # horizontally exact, vz biased
+    decision = bridge.update(np.zeros(3), biased,
+                             offset_encounter(8.0, lateral=2.0))
+
+    assert decision.engaged, "a vz estimate bias closed the gate"
+
+
+def test_the_gate_watches_z_again_once_the_law_has_turned():
+    """After the first turn z IS commanded as a velocity, so it counts again.
+
+    The escape velocity's vertical component is contribution #3; once it is
+    being flown, a vertical error is a real tracking error and re-planning
+    before it has settled is exactly what the gate exists to prevent.
+    """
+    np.seterr(all="ignore")
+    bridge = AvoidanceBridge(Params(rpz=1.0, d_sens=10.0),
+                             velocity_tolerance=0.25,
+                             cruise_velocity=[2.0, 0.0, 0.0])
+
+    engaged = bridge.update(np.zeros(3), np.array([2.0, 0.0, 0.0]),
+                            offset_encounter(8.0, lateral=2.0))
+    assert engaged.engaged
+    assert not bridge.gates_horizontally_only()
+
+    # Vertically far from the escape velocity it just commanded: hold.
+    settling = bridge.update(np.zeros(3), bridge.v_target - np.array([0.0, 0.0, 0.4]),
+                             offset_encounter(7.0, lateral=2.0))
+    assert not settling.engaged
+    assert settling.reason == "settling onto previous target"
+
+
+def test_the_gate_can_be_left_watching_all_three_axes():
+    """The faithful Chapter 3 form is still reachable, for comparison runs."""
+    np.seterr(all="ignore")
+    bridge = AvoidanceBridge(Params(rpz=1.0, d_sens=10.0),
+                             velocity_tolerance=0.25,
+                             cruise_velocity=[2.0, 0.0, 0.0],
+                             cruise_holds_altitude=False)
+
+    decision = bridge.update(np.zeros(3), np.array([2.0, 0.0, 0.26]),
+                             offset_encounter(8.0, lateral=2.0))
+
+    assert not bridge.gates_horizontally_only()
+    assert not decision.engaged
+    assert decision.reason == "settling onto previous target"

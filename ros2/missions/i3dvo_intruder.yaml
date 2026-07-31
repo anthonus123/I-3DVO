@@ -39,13 +39,17 @@
 #   to give ~15 deg. `InitPos[13 -2 7]` is exactly this: an off-axis start with
 #   the velocity that closes on the ownship.
 #
-# STATION. North 76 m, east 10 m of *this* drone's home. AAS spawns quad i at
-# gz pose (2i, 2i), so Drone 2's home is 2 m north and 2 m east of Drone 1's;
-# the station is therefore ~78 m north and ~12 m east of the ownship's start,
-# which puts the approach bearing at ~15 deg for a meeting ~40 m up the
-# ownship's track. `i3dvo_intruder_run` re-solves the aim point from live
-# telemetry, so a few metres of error here only moves the bearing a degree or
-# two, not the conic.
+# STATION. North 76 m, east 18 m of *this* drone's home, which puts the
+# approach bearing near 27 deg for a meeting ~40 m up the ownship's track.
+#
+# The east offset is generous ON PURPOSE. It was 10 m, which computes to ~15 deg
+# from the nominal start -- but the ownship takes off from wherever it last
+# landed, not from its home, and PX4 puts that a few metres off. On the second
+# SITL run a 3 m displacement dropped the bearing to 7.8 deg and the encounter
+# landed on the HYPERBOLA branch instead of the ellipse. `i3dvo_intruder_run`
+# announces the bearing and the branch it expects before it fires, which is how
+# that was caught rather than mistaken for a classifier bug, but the station
+# should not be sitting on the boundary in the first place.
 #
 # Altitude 20.0 m, i.e. 0.5 m BELOW the ownship; see the geometry note in
 # i3dvo_ownship.yaml for why that band is narrow and load-bearing.
@@ -69,9 +73,9 @@ children:
       duration: 2.0
 
   - action: reposition
-    name: "Take station 76m north, 10m east: ~15 deg off the ownship's track"
+    name: "Take station 76m north, 18m east: ~27 deg off the ownship's track"
     params:
-      east: 10.0
+      east: 18.0
       north: 76.0
       altitude: 20.0
 
