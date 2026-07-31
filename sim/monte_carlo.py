@@ -64,8 +64,15 @@ class Cell:
         return max(0.0, centre - half), min(1.0, centre + half)
 
 
-def run_cell(d_sens, column, n_mc, params, seed, replan_gate=REPLAN_GATE):
-    """Run one cell. `seed` fixes the encounter sequence, shared across columns."""
+def run_cell(d_sens, column, n_mc, params, seed, replan_gate=REPLAN_GATE,
+             velocity_saturation=None):
+    """Run one cell. `seed` fixes the encounter sequence, shared across columns.
+
+    `velocity_saturation` is None by default, which keeps `main.m`'s per-method
+    values (D15: 3 m/s for I-3DVO, 10 for the baseline). Pass a number to hold
+    both columns at the same limit -- the knob D15 records as mattering more
+    than the algorithm does.
+    """
     name, model, method = column
     rng = np.random.default_rng(seed)
     cell_params = replace(params, d_sens=d_sens)
@@ -80,7 +87,8 @@ def run_cell(d_sens, column, n_mc, params, seed, replan_gate=REPLAN_GATE):
     for _ in range(n_mc):
         scenario = sample_encounter(rng)
         run = simulate(scenario, cell_params, method=method, model=model,
-                       replan_gate=replan_gate)
+                       replan_gate=replan_gate,
+                       velocity_saturation=velocity_saturation)
 
         collisions += int(run.collided)
         degenerate_runs += int(run.degenerate > 0)
@@ -95,7 +103,8 @@ def run_cell(d_sens, column, n_mc, params, seed, replan_gate=REPLAN_GATE):
 
 
 def cell_jobs(n_mc, params, seed, sensing_distances=SENSING_DISTANCES,
-              columns=COLUMNS, replan_gate=REPLAN_GATE):
+              columns=COLUMNS, replan_gate=REPLAN_GATE,
+              velocity_saturation=None):
     """Every (d_sens, column) pair, with the per-distance seed each one needs.
 
     Columns at one distance share a seed and so see the same encounters;
@@ -103,7 +112,8 @@ def cell_jobs(n_mc, params, seed, sensing_distances=SENSING_DISTANCES,
     """
     for i, d_sens in enumerate(sensing_distances):
         for column in columns:
-            yield (d_sens, column, n_mc, params, seed + i, replan_gate)
+            yield (d_sens, column, n_mc, params, seed + i, replan_gate,
+                   velocity_saturation)
 
 
 def format_table(cells, sensing_distances=SENSING_DISTANCES, columns=COLUMNS):

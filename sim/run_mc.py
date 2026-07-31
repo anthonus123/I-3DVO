@@ -42,13 +42,17 @@ def main(argv=None):
                         help="n_vert, vertices per conic section")
     parser.add_argument("--replan-gate", type=float, default=REPLAN_GATE,
                         help="ode4.m uses 1e-5; use inf to re-plan every step")
+    parser.add_argument("--velocity-saturation", type=float, default=None,
+                        help="hold both columns at this velocity-loop limit; "
+                             "default keeps main.m's per-method 3 / 10 (D15)")
     parser.add_argument("--out", default=None, help="write results as JSON here")
     args = parser.parse_args(argv)
 
     params = Params(rpz=args.rpz, n_vertices=args.vertices)
     jobs = list(cell_jobs(args.runs, params, args.seed,
                           sensing_distances=args.sensing,
-                          replan_gate=args.replan_gate))
+                          replan_gate=args.replan_gate,
+                          velocity_saturation=args.velocity_saturation))
 
     started = datetime.datetime.now()
     if args.workers > 1:
@@ -84,7 +88,8 @@ def main(argv=None):
             "seed": args.seed,
             "n_mc": args.runs,
             "params": {"rpz": args.rpz, "n_vertices": args.vertices,
-                       "replan_gate": args.replan_gate},
+                       "replan_gate": args.replan_gate,
+                       "velocity_saturation": args.velocity_saturation},
             "cells": [vars(cell) for cell in cells],
         }
         with open(args.out, "w") as handle:

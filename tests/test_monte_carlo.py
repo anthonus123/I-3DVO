@@ -250,7 +250,7 @@ def test_columns_at_one_distance_share_a_seed():
     paired rather than confounded with sampling noise."""
     jobs = list(cell_jobs(10, Params(), seed=1))
     by_distance = {}
-    for d_sens, column, _, _, seed, _gate in jobs:
+    for d_sens, column, _, _, seed, _gate, _sat in jobs:
         by_distance.setdefault(d_sens, set()).add(seed)
 
     assert all(len(seeds) == 1 for seeds in by_distance.values())
