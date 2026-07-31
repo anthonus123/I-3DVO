@@ -317,7 +317,19 @@ DDS participant. Do not "simplify" this by forking AAS or porting the law to
 C++ — that would recreate the multiple-drifting-copies problem `i3dvo/` exists
 to solve.
 
-Two things the thesis results do **not** cover on this path:
+**Flown 2026-07-31** (`results/aas/README.md`): three encounters, two resolving
+a protected-zone breach (0.57 / 0.66 m unavoided) to 4.16 / 4.25 m on the
+ellipse branch, speed preserved at `k=1`, escape upward. Not a reproduction of
+any thesis number. Three defects found by flying it, all of which produce a
+*silent non-event* rather than an error, and all recorded in `SPIKE_LOG.md`:
+a laterally-offset straight pass never engages the law at all; pure velocity
+control drifts ~0.09 m/s in altitude against a 0.3-1.0 m elevation band; and
+the re-plan gate's 0.25 m/s tolerance is the same size as PX4's vz estimate
+bias, so on one run the law never executed. That last is the **third**
+convergence gate in this thesis to dominate the result, after `ode4.m`'s 1e-5
+and Eq (4.4)/D13 — see "The re-plan gate is the largest single lever" above.
+
+Two further things the thesis results do **not** cover on this path:
 
 - **D8 and D12 are live here.** AAS's normal case is level cruise (D12's
   singular `sin(theta)`) with tracks on arbitrary bearings (D8's lost quadrant).
@@ -327,6 +339,13 @@ Two things the thesis results do **not** cover on this path:
   bit-exact reproduction. Design the encounter instead: intruder ahead, a few
   degrees of elevation offset, in the band between ~2 deg and the cone
   half-angle.
+- **A collision course is not a near miss, and only the first is a conflict.**
+  On a straight antiparallel pass the two simply miss and the law never fires;
+  on a genuine collision course the conic is selected by the **approach
+  bearing** (head-on → hyperbola, ≳11° → ellipse), and a converging encounter
+  crosses from ellipse to hyperbola at ~6.7 m as `arcsin(rpz/d_oi)` widens the
+  cone. `ros2/missions/` therefore stages a collision course, aimed from live
+  telemetry by `i3dvo_intruder_run`.
 - **`/tracks` is 1 Hz**, against the 20 Hz telemetry Chapter 3 ran on. Ownship
   state comes from `fmu/out/vehicle_local_position_v1` at 100 Hz; intruder
   tracks are dead-reckoned and clamped at 2 s. This is a real degradation of the

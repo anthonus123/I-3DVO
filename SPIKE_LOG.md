@@ -90,6 +90,22 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   is a thin shell. **Written, not run against SITL** — the docker images have not been
   built on this box. Details and caveats in `ros2/README.md`.
 
+- **STAGE 5 — THE LAW HAS FLOWN IN SITL (2026-07-31). First executable
+  Chapter 3 path on this box.** Three encounters in AAS (PX4 **v1.17.0** +
+  Gazebo, two x500 quads); two resolved a genuine protected-zone breach:
+
+  | run | staged from | conic | turn | unavoided | flown |
+  |---|---|---|---|---|---|
+  | 1 | hand-repositioned intruder | ellipse | 49.6° | 0.57 m | **4.16 m** |
+  | 2 | committed missions | *never engaged* | — | 1.86 m | 1.86 m |
+  | 3 | committed missions | ellipse | 55.0° | 0.66 m | **4.25 m** |
+
+  Speed preserved at `k = 1` (2.003 / 2.002 m/s), escape upward (D2), turn above
+  Eq (2.32)'s 45° floor, on the **ellipse** branch the 47 golden logs validate.
+  Raw logs, the measurement tool and the caveats: `results/aas/README.md`.
+  **This is not Table 3.4 and must never be written up as one** — see the scope
+  limit below, which is unchanged.
+
 - **STAGE 5 — ALL THREE AAS IMAGES ARE BUILT ON THIS BOX (2026-07-30).**
   `aircraft-image` 15.9 GB, `simulation-image` 22.8 GB, `ground-image` 9.33 GB;
   **30.6 GB total** with shared layers, build cache pruned, 24 GB free after.
@@ -119,18 +135,23 @@ a large result — and it is a single designed encounter.
 
 ## Next
 
-1. **Fly the AAS encounter.** Images are built. Remaining: blacklist `nouveau`
-   (+ `update-initramfs`), install `xterm` (`sim_run.sh` launches every container in
-   one, and it is not installed), install `nvidia-container-toolkit`, **then verify
-   `docker info | grep -i runtime` lists `nvidia` BEFORE rebooting** — Docker here is
-   20.10.21 against AAS's recommended 28, and `--gpus all` needs the
-   `nvidia-container-runtime` shim registered, not just a CDI spec. Rebooting first and
-   discovering the runtime is absent wastes the reboot. Then fly
-   `i3dvo_ownship.yaml` + `i3dvo_intruder.yaml`. First thing to confirm is that PX4
-   accepts OFFBOARD from our stream inside the 1 s grace window — check with
-   `ros2 topic hz /fmu/in/trajectory_setpoint`, not by watching the mode change. Second
-   is the mission timing, now derived rather than guessed but still unrun.
-2. **Find the faster ownship.** Six of the eighteen Table 2.2 cells miss, all in the same
+1. **Decide what the re-plan gate should be on the AAS path, and measure it.**
+   This is now the most interesting open question in the repo, because it is the
+   *third* independent instance of the same pathology: `ode4.m`'s 1e-5 gate
+   (Chapter 2), Eq (4.4)/D13 (Chapter 4), and now Chapter 3's 0.25 m/s velocity
+   tolerance against a PX4 vz estimate bias of the same size (run 2, where the
+   law never executed at all). The z axis is excluded during the altitude-held
+   cruise and `cruise_holds_altitude=False` keeps the faithful three-axis form
+   reachable — so the comparison is one run each, and worth doing.
+2. **Fly the hyperbola branch deliberately.** Run 2 stumbled onto it at a 7.8°
+   approach bearing and never engaged; the branch has **no golden-log coverage
+   at all** and is the thesis's actual short-sensing contribution. It is now
+   reachable on purpose: put the intruder's station near the ownship's track
+   (small east offset) and the trigger will announce `HYPERBOLA` before firing.
+   Also worth measuring: a converging encounter crosses from ellipse to
+   hyperbola at ~6.7 m as `arcsin(rpz/d_oi)` widens the cone, so a run with
+   `d_sens` set low enough would sit in the hyperbolic regime throughout.
+3. **Find the faster ownship.** Six of the eighteen Table 2.2 cells miss, all in the same
    direction (more collisions than printed, only at short sensing), so the likely cause is
    single: **this ownship's transient is slower than the one that produced the thesis.**
    The gap is already bounded from both sides — the **law is right** (a *kinematic*
@@ -146,17 +167,17 @@ a large result — and it is a single designed encounter.
      right before it is written down anywhere but here.
    - Sensitivity-sweep the two knobs already known to matter more than the algorithm:
      `velocity_saturation` (D15) and `replan_gate`.
-2. **Install the RL stack and smoke-test `rl/env.py`** (one short episode, then a brief
+4. **Install the RL stack and smoke-test `rl/env.py`** (one short episode, then a brief
    training run). It is written but has never been executed. Note the upstream
    `gym-pybullet-drones` in `../gym-pybullet-drones2/` is a 2021 checkout using the old
    `gym` API, not `gymnasium`; SB3 v2 will not accept it without a shim. Decide whether to
    pin old versions or port to `gymnasium`.
-3. **Decide what to do about the buffer constant.** Largely explained now: the Gazebo runs
+5. **Decide what to do about the buffer constant.** Largely explained now: the Gazebo runs
    (all `w=2`) postdate the flights, and the script was edited the day after the campaign,
    so `w` was very probably 1 during the Aug 17 flights and 2 ever after. That means the
    thesis's flight results were produced with a constant that survives in no file. Worth an
    explicit decision — and a sentence in any revision.
-4. **Not yet inventoried:** `../gym-pybullet-drones2/` has `mvp.m` / `mvp2.m` / `circle.m`,
+6. **Not yet inventoried:** `../gym-pybullet-drones2/` has `mvp.m` / `mvp2.m` / `circle.m`,
    `assignments/`, `experiments/`, `ros2/`. Also `../TonySimulinkCode/` has
    `jad source code/`, `Quad_Control_from_Corey/`, `quad_sim/`, `old/` — likely third-party
    or superseded, not opened.
@@ -1084,5 +1105,123 @@ few seconds apart cannot miss the encounter. **Still unrun.**
   is why the held-cycle heartbeat log was added, printing `|v-v_targ|` every 2 s.
 - No thesis number has been re-measured through this path. The validation gate is
   untouched.
+
+**Next** — see `## Next` above.
+
+## Session 2026-07-31 (the law flies in SITL; three defects that produce nothing rather than fail)
+
+**Did**
+
+1. **Flew the Chapter 3 avoidance law in aerial-autonomy-stack SITL**, three
+   encounters. Two resolved a genuine protected-zone breach; the third failed and
+   is kept because of how. Table in `## Status`, raw logs and full caveats in
+   `results/aas/README.md`.
+2. **Found, and fixed, three defects that would each have made a run look like
+   nothing happening** rather than like a failure. Two of them were in code this
+   repo shipped as "written and unit-tested".
+3. Added `aas/encounter.py` (the ROS-free intercept solver), three new tools in
+   the node package (`intruder_run`, `record_state`, and `ros2/measure_encounter.py`),
+   and **9 tests**, 224 → 233.
+4. Rewrote both mission YAMLs and `ros2/README.md` around what actually flies.
+
+**The result**
+
+| run | staged from | conic | turn | unavoided | flown |
+|---|---|---|---|---|---|
+| 1 | hand-repositioned intruder | ellipse | 49.6° | 0.57 m | **4.16 m** |
+| 2 | committed missions | *never engaged* | — | 1.86 m | 1.86 m |
+| 3 | committed missions, in the documented order | ellipse | 55.0° | 0.66 m | **4.25 m** |
+
+Run 3 is the one to quote: nothing was done by hand but the trigger. Both
+engagements preserve speed at `k = 1` (`|v_target|` = 2.003 and 2.002 m/s against
+a 2 m/s cruise), escape upward as D2 requires, turn above Eq (2.32)'s 45° floor,
+and cut the **ellipse** — the branch the 47 golden logs validate bit-exactly.
+PX4 tracked the commanded escape closely (run 1: commanded `[1.402, 0.575,
+−1.310]`, flown `[1.37, 0.59, −1.19]`).
+
+**Three defects, all of the same shape**
+
+- **The shipped mission geometry never engaged the law.** A straight
+  antiparallel pass offset 2 m laterally misses by 2.06 m, so `is_collision_imminent`
+  is false at every range and the ownship cruises straight through. The unit
+  tests passed because `offset_encounter` puts the offset in the **position**
+  and then aims the velocity down the line of sight — a collision course at
+  every distance — while the mission put it in the **track**. Both read as "2 m
+  of lateral offset" in prose. This was caught *before* flying, by replaying the
+  mission's own kinematics offline.
+- **Pure velocity control let PX4 climb ~0.09 m/s on a commanded `vz = 0`** —
+  7 m over an 80 s cruise, against a usable elevation band of 0.3–1.0 m. The
+  cruise now holds altitude with a position setpoint on z and reverts to pure
+  velocity the instant the law engages. Drift over the flown run-in afterwards:
+  **7 cm**.
+- **The re-plan gate stopped the law from ever running (run 2).** PX4's vz
+  estimate carried a **+0.257 m/s bias** while the altitude was flat to 2 cm;
+  the gate compares `|v_target − v_measured|` against Chapter 3's 0.25 m/s
+  tolerance. Run 1's bias was 0.15 and its gate opened. **Whether the avoidance
+  law executes at all was being decided by estimator bias.** This is the *third*
+  convergence gate in this thesis to do far more than it looks, after `ode4.m`'s
+  1e-5 and Eq (4.4)/D13.
+
+**Verified**
+
+- **233/233 tests pass**; pyflakes clean; still zero try/except.
+- **The engagement is verified from the vehicle logs, not from the node's own
+  view.** The node's separation comes from `/tracks` at 1 Hz with dead
+  reckoning — that is the law's *view* of the encounter. The numbers above come
+  from both aircraft's 100 Hz PX4 local position, differenced through
+  `aas.geodesy` using each log's own reference, since PX4's local frame is
+  per-vehicle. **Measured spawn offset: N +1.978, E +2.008 m**, matching AAS's
+  `PX4_GZ_MODEL_POSE=(2i, 2i)` exactly and confirming the ENU→NED mapping.
+- **The counterfactual is stated with its limit.** It freezes the ownship's
+  velocity at detection; that velocity carries a small vz bias worth a few tens
+  of centimetres over the 2.4 s to closest approach. Both unavoided figures are
+  well inside 1 m and both flown figures well outside, so nothing turns on it —
+  but 0.571 m should not be read to three digits.
+- **Run 2 proves the ownship never deviated:** its flown and unavoided minimum
+  separations agree to **1 mm**.
+- **The regime guards fired correctly in flight, both of them.** D12 rejected
+  four cycles at −1.97° elevation and cleared as the elevation grew; D8 rejected
+  every cycle after the intruder passed behind.
+- **On a genuine collision course the conic is selected by the APPROACH
+  BEARING, not by any miss distance** — and a converging encounter passes
+  through **both** branches, ellipse at range and hyperbola from ~6.7 m in, as
+  `arcsin(rpz/d_oi)` widens the cone. An encounter is not "an ellipse
+  encounter". Pinned by `test_the_approach_bearing_selects_the_conic_on_a_collision_course`.
+  This corrects the previous session's reading, which had only looked at first
+  engagement.
+- **PX4 accepts OFFBOARD from our stream**: `nav_state 14`, `failsafe false`,
+  our setpoints at **49.8 Hz** with the DDS agent the sole subscriber and AAS's
+  own `px4_offboard` publishing nothing, exactly as the no-patch design
+  predicted. Confirmed with `ros2 topic hz`, not by watching the mode change.
+- PX4 here is **v1.17.0**.
+
+**Operational hazards, now in `ros2/README.md`**
+
+- A mission node killed mid-`offboard` leaves `/offboard_flag` latched, the node
+  streaming and PX4 in OFFBOARD; `land` is **rejected** and there is no cancel
+  path. The ownship flew 363 m north unattended. `max_duration_sec` is the
+  recovery time: 300 → **90 s**.
+- **The bridge never returns to cruise.** Once engaged it holds the escape
+  velocity — a climb — for the rest of the window. 292 m on the 300 s run.
+  Chapter 3's scenarios simply ended, so the thesis has nothing to say here.
+- **The AAS images carry a stale copy of the overlay.** `install_overlay.sh`
+  writes the host tree only. The first attempt ran a node predating `cruise_ned`
+  and the ownship hovered while the intruder went past. `docker cp` into
+  `/aas/aircraft_ws/build/i3dvo_avoidance/` works without a rebuild (egg-link).
+
+**NOT verified**
+
+- **No thesis number has been reproduced.** Three designed encounters at 1 Hz
+  sensing is not Table 3.4, and the scope limit above is unchanged and applies
+  in full.
+- **The hyperbola branch still has no measured coverage.** Run 2 landed on it by
+  accident and never engaged, so nothing was learned about it. It remains the
+  branch with no golden-log coverage — and it is the thesis's actual
+  short-sensing contribution.
+- **The gate fix is argued and tested, not compared.** No run has yet been flown
+  with `cruise_holds_altitude=False` to measure what the faithful three-axis gate
+  costs. That is `## Next` item 1.
+- One trigger per run, fired by hand. Nothing here is a sampled population, and
+  two engagements is not a rate.
 
 **Next** — see `## Next` above.
