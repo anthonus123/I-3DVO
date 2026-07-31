@@ -1268,6 +1268,14 @@ This audits the thesis's reporting against its own logs.
 - **Table 3.4's `Exp d_min` holds: 18 of 19 rows agree to ≤ 0.05 m**, most to
   ≤ 0.01. The exception is **23c, 0.419 m measured against 0.47 m printed** —
   both below `r_pz`, so the Fail outcome is unaffected.
+- **Both gaps in the whole audit are the neighbouring sample.** 23c's printed
+  0.47 is the trace sample immediately *before* the minimum (0.473); the Gazebo
+  23b's printed 1.02 is the sample immediately *after* its minimum (1.022).
+  That is what an off-by-one in whatever extracted `d_min` looks like, and it is
+  only visible on the 23 series: one sample either side of the minimum moves
+  `d_oi` by ≤ 0.021 m on tests 8–22, against 0.051 / 0.084 / **0.160** m for
+  23a/b/c. Offered as the mechanism that fits, **not** a demonstrated one —
+  23a and flight-23b match exactly.
 - **The falsifiable check passes.** §3.3.1 defines failure as `d_oi < r_pz` and
   names exactly two cases; exactly two of the nineteen measured minima fall
   below 1 m, and they are **16a and 23c**. A third would have meant the
