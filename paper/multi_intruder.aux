@@ -2,54 +2,169 @@
 \providecommand\hyper@newdestlabel[2]{}
 \providecommand\HyField@AuxAddToFields[1]{}
 \providecommand\HyField@AuxAddToCoFields[2]{}
-\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\citation{jenie2016three}
+\citation{fiorini1998velocity}
+\citation{chakravarthy1998obstacle}
+\citation{chakravarthy2012generalization}
+\citation{large2002towards}
+\citation{wilkie2009generalized}
+\citation{vandenberg2008reciprocal}
+\citation{snape2011hybrid}
+\citation{vandenberg2011reciprocal}
+\citation{guy2009clearpath}
+\citation{vandenberg2011acceleration}
+\citation{gopalakrishnan2017prvo}
+\citation{douthwaite2019velocity}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{2}{section.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Scope.}{2}{section*.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {2}The problem, in one encounter}{2}{section.2}\protected@file@percent }
-\newlabel{sec:encounter}{{2}{2}{The problem, in one encounter}{section.2}{}}
-\@writefile{toc}{\contentsline {paragraph}{How the ownship moves.}{2}{section*.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{What happens.}{2}{section*.3}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces One encounter, flown twice, in plan view (top) and elevation (bottom). The two runs are identical until the second decision, so the left and right tracks coincide up to $t = 11.1$~s. Open circles mark the instants at which the law issued a command; the elevation panels show that most of the second manoeuvre is a climb, which a plan view alone would hide. All four panels share one frame. Intruder tracks are numbered at their launch points and continue past the frame. Encounter chosen by the criterion in Section~\ref {sec:results}; seed 331.}}{3}{figure.caption.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related work, and what is actually new here}{2}{section.2}\protected@file@percent }
+\newlabel{sec:related}{{2}{2}{Related work, and what is actually new here}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}The velocity obstacle and its descendants}{2}{subsection.2.1}\protected@file@percent }
+\citation{jenie2014velocity}
+\citation{wang2020two}
+\citation{alonsomora2015collision}
+\citation{kamel2017robust}
+\citation{jenie2016three}
+\citation{jenie2015selective}
+\citation{tan2020three}
+\citation{maalouly2021geometrically}
+\citation{guy2009clearpath}
+\citation{haraldsen2020vehicle}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}The parent method already did this, and the thesis gave it up}{3}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}What is left that is genuinely new}{3}{subsection.2.3}\protected@file@percent }
+\citation{jenie2016three}
+\citation{fiorini1998velocity}
+\citation{vandenberg2011reciprocal}
+\citation{shiller2010nonlinear}
+\citation{khatib1986real}
+\citation{marchidan2020collision}
+\citation{zhou2015reachable}
+\citation{he2020deep}
+\citation{yasin2020unmanned}
+\@writefile{toc}{\contentsline {section}{\numberline {3}The idea in plain terms}{4}{section.3}\protected@file@percent }
+\newlabel{sec:plain}{{3}{4}{The idea in plain terms}{section.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{Only the relative velocity matters.}{4}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{The collision cone.}{4}{section*.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{From relative to absolute: the velocity obstacle.}{4}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Several intruders.}{4}{section*.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Why a sphere.}{5}{section*.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Why you must keep looking.}{5}{section*.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}The problem, in one encounter}{5}{section.4}\protected@file@percent }
+\newlabel{sec:encounter}{{4}{5}{The problem, in one encounter}{section.4}{}}
+\@writefile{toc}{\contentsline {paragraph}{How the ownship moves.}{5}{section*.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{What happens.}{5}{section*.9}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces One encounter, flown twice, in plan view (top) and elevation (bottom). The two runs are identical until the second decision, so the left and right tracks coincide up to $t = 11.1$~s. Open circles mark the instants at which the law issued a command; the elevation panels show that most of the second manoeuvre is a climb, which a plan view alone would hide. All four panels share one frame. Intruder tracks are numbered at their launch points and continue past the frame. Encounter chosen by the criterion in Section~\ref {sec:results}; seed 331.}}{6}{figure.caption.10}\protected@file@percent }
 \providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
-\newlabel{fig:encounter}{{1}{3}{One encounter, flown twice, in plan view (top) and elevation (bottom). The two runs are identical until the second decision, so the left and right tracks coincide up to $t = 11.1$~s. Open circles mark the instants at which the law issued a command; the elevation panels show that most of the second manoeuvre is a climb, which a plan view alone would hide. All four panels share one frame. Intruder tracks are numbered at their launch points and continue past the frame. Encounter chosen by the criterion in Section~\ref {sec:results}; seed 331}{figure.caption.4}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {3}Method}{3}{section.3}\protected@file@percent }
-\newlabel{sec:method}{{3}{3}{Method}{section.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Obstacles in absolute velocity space}{3}{subsection.3.1}\protected@file@percent }
-\newlabel{eq:alpha}{{1}{3}{Obstacles in absolute velocity space}{equation.1}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces The same encounter against time. Top: distance to each intruder under both policies; under commit-once the curve for intruder~3 crosses $r_{pz}$, which is the breach. Middle: the two commands the re-planning run issued, with the appearance of each intruder marked. Bottom: how many intruders are in sensing range, and how many of them make the \emph  {current} velocity unsafe --- the lower trace is the trigger, and the law acts exactly when it is non-zero.}}{4}{figure.caption.5}\protected@file@percent }
-\newlabel{fig:timeline}{{2}{4}{The same encounter against time. Top: distance to each intruder under both policies; under commit-once the curve for intruder~3 crosses $\rpz $, which is the breach. Middle: the two commands the re-planning run issued, with the appearance of each intruder marked. Bottom: how many intruders are in sensing range, and how many of them make the \emph {current} velocity unsafe --- the lower trace is the trigger, and the law acts exactly when it is non-zero}{figure.caption.5}{}}
-\newlabel{eq:vo}{{2}{4}{Obstacles in absolute velocity space}{equation.2}{}}
-\newlabel{eq:feasible}{{3}{4}{Obstacles in absolute velocity space}{equation.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Selection on the speed sphere}{5}{subsection.3.2}\protected@file@percent }
-\newlabel{eq:objective}{{5}{5}{Selection on the speed sphere}{equation.5}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Planning margin}{5}{subsection.3.3}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces The set the policy searches, at the two decisions of Figure~\ref {fig:timeline}. Centre: the velocity currently flown, marked with a cross when it is unsafe. Rings: how far the ownship would have to turn. Shaded: velocities that lead into an intruder's protected zone, numbered by intruder. Star: the selected escape, at the end of the straight radial line that is the turn. Note in the right-hand panel that the star sits exactly on a region boundary --- the minimum-turn velocity is always tangent to some cone, which is why a planning margin is needed. Only the first $60^\circ $ around the heading are drawn; obstacles blocking directions outside the frame are still counted in the titles.}}{6}{figure.caption.6}\protected@file@percent }
-\newlabel{fig:sphere}{{3}{6}{The set the policy searches, at the two decisions of Figure~\ref {fig:timeline}. Centre: the velocity currently flown, marked with a cross when it is unsafe. Rings: how far the ownship would have to turn. Shaded: velocities that lead into an intruder's protected zone, numbered by intruder. Star: the selected escape, at the end of the straight radial line that is the turn. Note in the right-hand panel that the star sits exactly on a region boundary --- the minimum-turn velocity is always tangent to some cone, which is why a planning margin is needed. Only the first $60^\circ $ around the heading are drawn; obstacles blocking directions outside the frame are still counted in the titles}{figure.caption.6}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Departures from the flown law}{6}{subsection.3.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {4}Why continuous re-planning is structural}{6}{section.4}\protected@file@percent }
-\newlabel{sec:replanning}{{4}{6}{Why continuous re-planning is structural}{section.4}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {5}Constructing a scenario that poses the problem}{7}{section.5}\protected@file@percent }
-\newlabel{sec:scenario}{{5}{7}{Constructing a scenario that poses the problem}{section.5}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {6}Results}{7}{section.6}\protected@file@percent }
-\newlabel{sec:results}{{6}{7}{Results}{section.6}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Why the obvious benchmark is not one. Left: $N$ intruders all aimed at the same collision point; the ownship steps off the point once and they all miss. Right: the same $N$, each aimed at the ownship as it is flying when it appears; the ownship must keep re-deciding. Both panels are flown by the same simulator, not drawn by hand. Lower: the turn the fixed-point construction demands, against $N$ --- flat, which is the quantitative statement that it does not become a harder problem as intruders are added.}}{8}{figure.caption.7}\protected@file@percent }
-\newlabel{fig:scenario}{{4}{8}{Why the obvious benchmark is not one. Left: $N$ intruders all aimed at the same collision point; the ownship steps off the point once and they all miss. Right: the same $N$, each aimed at the ownship as it is flying when it appears; the ownship must keep re-deciding. Both panels are flown by the same simulator, not drawn by hand. Lower: the turn the fixed-point construction demands, against $N$ --- flat, which is the quantitative statement that it does not become a harder problem as intruders are added}{figure.caption.7}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}One intruder: agreement with the validated law}{8}{subsection.6.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}Several intruders: the cost of committing once}{8}{subsection.6.2}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Single intruder, against the validated reference. With no planning margin the proposed policy turns no more than the thesis law in $100\%$ of encounters; with the $0.5$~m margin, in $99.5\%$.}}{9}{table.caption.8}\protected@file@percent }
-\newlabel{tab:single}{{1}{9}{Single intruder, against the validated reference. With no planning margin the proposed policy turns no more than the thesis law in $100\%$ of encounters; with the $0.5$~m margin, in $99.5\%$}{table.caption.8}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Turn angle demanded for a single intruder. The thesis's distribution is bounded below by the $45^\circ $ floor of its heuristic; the minimum-turn policy is not. Drawn at $\mu = 0$, the first row of Table~\ref {tab:single}.}}{9}{figure.caption.9}\protected@file@percent }
-\newlabel{fig:turn}{{5}{9}{Turn angle demanded for a single intruder. The thesis's distribution is bounded below by the $45^\circ $ floor of its heuristic; the minimum-turn policy is not. Drawn at $\mu = 0$, the first row of Table~\ref {tab:single}}{figure.caption.9}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {6.3}Where the geometry runs out}{9}{subsection.6.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {6.4}Static density against encounter dynamics}{9}{subsection.6.4}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Continuous re-planning against committing to a single escape velocity, $400$ encounters per row, $d_{\mathrm  {sens}}= 10$~m. Commit-once is exactly what the thesis's $10^{-5}$ re-plan gate produces in practice.}}{10}{table.caption.10}\protected@file@percent }
-\newlabel{tab:replanning}{{2}{10}{Continuous re-planning against committing to a single escape velocity, $400$ encounters per row, $\dsens = 10$~m. Commit-once is exactly what the thesis's $10^{-5}$ re-plan gate produces in practice}{table.caption.10}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Left: protected-zone breaches. The re-planning bars are at zero for every $N$. Right: fifth-percentile miss distance; committing once falls below $r_{pz}$ from $N=2$ onward, while re-planning holds the full planned margin of $r_{pz}+ \mu $.}}{10}{figure.caption.11}\protected@file@percent }
-\newlabel{fig:replanning}{{6}{10}{Left: protected-zone breaches. The re-planning bars are at zero for every $N$. Right: fifth-percentile miss distance; committing once falls below $\rpz $ from $N=2$ onward, while re-planning holds the full planned margin of $\rpz + \mu $}{figure.caption.11}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {7}What has not been established}{10}{section.7}\protected@file@percent }
-\newlabel{sec:limits}{{7}{10}{What has not been established}{section.7}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Feasible fraction of the speed sphere against the number of simultaneous intruders. Sensing distance sets the cone half-angle through \eqref  {eq:alpha}, so obstacles seen from farther away remove less.}}{11}{figure.caption.12}\protected@file@percent }
-\newlabel{fig:feasible}{{7}{11}{Feasible fraction of the speed sphere against the number of simultaneous intruders. Sensing distance sets the cone half-angle through \eqref {eq:alpha}, so obstacles seen from farther away remove less}{figure.caption.12}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Converging traffic, $150$ encounters per row, re-planning every cycle. ``Live'' counts intruders simultaneously inside $d_{\mathrm  {sens}}$. The scheduled count is not the density and is reported separately for that reason.}}{11}{table.caption.13}\protected@file@percent }
-\newlabel{tab:density}{{3}{11}{Converging traffic, $150$ encounters per row, re-planning every cycle. ``Live'' counts intruders simultaneously inside $\dsens $. The scheduled count is not the density and is reported separately for that reason}{table.caption.13}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {8}Conclusion}{12}{section.8}\protected@file@percent }
-\gdef \@abspage@last{12}
+\newlabel{fig:encounter}{{1}{6}{One encounter, flown twice, in plan view (top) and elevation (bottom). The two runs are identical until the second decision, so the left and right tracks coincide up to $t = 11.1$~s. Open circles mark the instants at which the law issued a command; the elevation panels show that most of the second manoeuvre is a climb, which a plan view alone would hide. All four panels share one frame. Intruder tracks are numbered at their launch points and continue past the frame. Encounter chosen by the criterion in Section~\ref {sec:results}; seed 331}{figure.caption.10}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Method}{6}{section.5}\protected@file@percent }
+\newlabel{sec:method}{{5}{6}{Method}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Obstacles in absolute velocity space}{6}{subsection.5.1}\protected@file@percent }
+\newlabel{eq:alpha}{{1}{6}{Obstacles in absolute velocity space}{equation.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces The same encounter against time. Top: distance to each intruder under both policies; under commit-once the curve for intruder~3 crosses $r_{pz}$, which is the breach. Middle: the two commands the re-planning run issued, with the appearance of each intruder marked. Bottom: how many intruders are in sensing range, and how many of them make the \emph  {current} velocity unsafe --- the lower trace is the trigger, and the law acts exactly when it is non-zero.}}{7}{figure.caption.11}\protected@file@percent }
+\newlabel{fig:timeline}{{2}{7}{The same encounter against time. Top: distance to each intruder under both policies; under commit-once the curve for intruder~3 crosses $\rpz $, which is the breach. Middle: the two commands the re-planning run issued, with the appearance of each intruder marked. Bottom: how many intruders are in sensing range, and how many of them make the \emph {current} velocity unsafe --- the lower trace is the trigger, and the law acts exactly when it is non-zero}{figure.caption.11}{}}
+\newlabel{eq:vo}{{2}{7}{Obstacles in absolute velocity space}{equation.2}{}}
+\newlabel{eq:feasible}{{3}{7}{Obstacles in absolute velocity space}{equation.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Selection on the speed sphere}{8}{subsection.5.2}\protected@file@percent }
+\newlabel{eq:objective}{{5}{8}{Selection on the speed sphere}{equation.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Planning margin}{8}{subsection.5.3}\protected@file@percent }
+\newlabel{sec:margin}{{5.3}{8}{Planning margin}{subsection.5.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces The set the policy searches, at the two decisions of Figure~\ref {fig:timeline}. Centre: the velocity currently flown, marked with a cross when it is unsafe. Rings: how far the ownship would have to turn. Shaded: velocities that lead into an intruder's protected zone, numbered by intruder. Star: the selected escape, at the end of the straight radial line that is the turn. Note in the right-hand panel that the star sits exactly on a region boundary --- the minimum-turn velocity is always tangent to some cone, which is why a planning margin is needed. Only the first $60^\circ $ around the heading are drawn; obstacles blocking directions outside the frame are still counted in the titles.}}{9}{figure.caption.12}\protected@file@percent }
+\newlabel{fig:sphere}{{3}{9}{The set the policy searches, at the two decisions of Figure~\ref {fig:timeline}. Centre: the velocity currently flown, marked with a cross when it is unsafe. Rings: how far the ownship would have to turn. Shaded: velocities that lead into an intruder's protected zone, numbered by intruder. Star: the selected escape, at the end of the straight radial line that is the turn. Note in the right-hand panel that the star sits exactly on a region boundary --- the minimum-turn velocity is always tangent to some cone, which is why a planning margin is needed. Only the first $60^\circ $ around the heading are drawn; obstacles blocking directions outside the frame are still counted in the titles}{figure.caption.12}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Speed increase, generalised to several intruders}{9}{subsection.5.4}\protected@file@percent }
+\newlabel{sec:ladder}{{5.4}{9}{Speed increase, generalised to several intruders}{subsection.5.4}{}}
+\newlabel{eq:ladder}{{6}{9}{Speed increase, generalised to several intruders}{equation.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.5}Departures from the flown law}{10}{subsection.5.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Why continuous re-planning is structural}{10}{section.6}\protected@file@percent }
+\newlabel{sec:replanning}{{6}{10}{Why continuous re-planning is structural}{section.6}{}}
+\@writefile{toc}{\contentsline {paragraph}{How strongly this holds depends on the traffic.}{10}{section*.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Constructing a scenario that poses the problem}{10}{section.7}\protected@file@percent }
+\newlabel{sec:scenario}{{7}{10}{Constructing a scenario that poses the problem}{section.7}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Why the obvious benchmark is not one. Left: $N$ intruders all aimed at the same collision point; the ownship steps off the point once and they all miss. Right: the same $N$, each aimed at the ownship as it is flying when it appears; the ownship must keep re-deciding. Both panels are flown by the same simulator, not drawn by hand. Lower: the turn the fixed-point construction demands, against $N$ --- flat, which is the quantitative statement that it does not become a harder problem as intruders are added.}}{11}{figure.caption.14}\protected@file@percent }
+\newlabel{fig:scenario}{{4}{11}{Why the obvious benchmark is not one. Left: $N$ intruders all aimed at the same collision point; the ownship steps off the point once and they all miss. Right: the same $N$, each aimed at the ownship as it is flying when it appears; the ownship must keep re-deciding. Both panels are flown by the same simulator, not drawn by hand. Lower: the turn the fixed-point construction demands, against $N$ --- flat, which is the quantitative statement that it does not become a harder problem as intruders are added}{figure.caption.14}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Traffic that is not aimed at you}{12}{section.8}\protected@file@percent }
+\newlabel{sec:missions}{{8}{12}{Traffic that is not aimed at you}{section.8}{}}
+\@writefile{toc}{\contentsline {paragraph}{Six families.}{12}{section*.15}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{What counts as a demonstration.}{12}{section*.16}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {9}Results}{12}{section.9}\protected@file@percent }
+\newlabel{sec:results}{{9}{12}{Results}{section.9}{}}
+\citation{he2020deep,wang2020two}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Single intruder, against the validated reference. With no planning margin the proposed policy turns no more than the thesis law in $100\%$ of encounters; with the $0.5$~m margin, in $99.5\%$.}}{13}{table.caption.17}\protected@file@percent }
+\newlabel{tab:single}{{1}{13}{Single intruder, against the validated reference. With no planning margin the proposed policy turns no more than the thesis law in $100\%$ of encounters; with the $0.5$~m margin, in $99.5\%$}{table.caption.17}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Turn angle demanded for a single intruder. The thesis's distribution is bounded below by the $45^\circ $ floor of its heuristic; the minimum-turn policy is not. Drawn at $\mu = 0$, the first row of Table~\ref {tab:single}.}}{13}{figure.caption.18}\protected@file@percent }
+\newlabel{fig:turn}{{5}{13}{Turn angle demanded for a single intruder. The thesis's distribution is bounded below by the $45^\circ $ floor of its heuristic; the minimum-turn policy is not. Drawn at $\mu = 0$, the first row of Table~\ref {tab:single}}{figure.caption.18}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.1}One intruder: agreement with the validated law}{13}{subsection.9.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.2}Several intruders: the cost of committing once}{13}{subsection.9.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Continuous re-planning against committing to a single escape velocity, $400$ encounters per row, $d_{\mathrm  {sens}}= 10$~m. Commit-once is exactly what the thesis's $10^{-5}$ re-plan gate produces in practice.}}{14}{table.caption.19}\protected@file@percent }
+\newlabel{tab:replanning}{{2}{14}{Continuous re-planning against committing to a single escape velocity, $400$ encounters per row, $\dsens = 10$~m. Commit-once is exactly what the thesis's $10^{-5}$ re-plan gate produces in practice}{table.caption.19}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Left: protected-zone breaches. The re-planning bars are at zero for every $N$. Right: fifth-percentile miss distance; committing once falls below $r_{pz}$ from $N=2$ onward, while re-planning holds the full planned margin of $r_{pz}+ \mu $.}}{14}{figure.caption.20}\protected@file@percent }
+\newlabel{fig:replanning}{{6}{14}{Left: protected-zone breaches. The re-planning bars are at zero for every $N$. Right: fifth-percentile miss distance; committing once falls below $\rpz $ from $N=2$ onward, while re-planning holds the full planned margin of $\rpz + \mu $}{figure.caption.20}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.3}Six families of neutral traffic, each flown twice}{14}{subsection.9.3}\protected@file@percent }
+\newlabel{sec:missionresults}{{9.3}{14}{Six families of neutral traffic, each flown twice}{subsection.9.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{Two findings that qualify earlier sections, and are reported because the criterion demanded them in advance.}{14}{section*.26}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces The whole claim in two panels. Four aircraft fly fixed missions, identical in both panels and independent of the ownship. \emph  {Left}: the ownship flies its own straight mission and enters all four protected zones. \emph  {Right}: the same traffic, with the law consulted; two commanded turns clear every one. Altitude is plotted as \emph  {up}; the frame, the viewing angle and the intruder legs are shared, so the only difference between the pictures is what the ownship did.}}{15}{figure.caption.21}\protected@file@percent }
+\newlabel{fig:mission3d}{{7}{15}{The whole claim in two panels. Four aircraft fly fixed missions, identical in both panels and independent of the ownship. \emph {Left}: the ownship flies its own straight mission and enters all four protected zones. \emph {Right}: the same traffic, with the law consulted; two commanded turns clear every one. Altitude is plotted as \emph {up}; the frame, the viewing angle and the intruder legs are shared, so the only difference between the pictures is what the ownship did}{figure.caption.21}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.4}Where the geometry runs out}{15}{subsection.9.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces The same encounter, measured. Dashed: distance to each intruder with the law disabled --- every curve dives into the shaded protected zone. Solid: the same quantity with the law consulted; none does. The vertical lines are the two decisions. This is the figure that makes "was on a collision course, and dodged" checkable rather than illustrative.}}{16}{figure.caption.22}\protected@file@percent }
+\newlabel{fig:separations}{{8}{16}{The same encounter, measured. Dashed: distance to each intruder with the law disabled --- every curve dives into the shaded protected zone. Solid: the same quantity with the law consulted; none does. The vertical lines are the two decisions. This is the figure that makes "was on a collision course, and dodged" checkable rather than illustrative}{figure.caption.22}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces The exemplar of Figure~\ref {fig:mission3d}, per intruder. Every unavoided figure is inside the $1$~m protected zone and every flown figure is outside it. The recurring $1.50$~m is not a clamp: it is $r_{pz}+ \mu $, the inflated cone the minimum-turn escape sits on by construction.}}{16}{table.caption.24}\protected@file@percent }
+\newlabel{tab:exemplar}{{3}{16}{The exemplar of Figure~\ref {fig:mission3d}, per intruder. Every unavoided figure is inside the $1$~m protected zone and every flown figure is outside it. The recurring $1.50$~m is not a clamp: it is $\rpz + \mu $, the inflated cone the minimum-turn escape sits on by construction}{table.caption.24}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.5}The speed ladder, and what it recovers}{16}{subsection.9.5}\protected@file@percent }
+\newlabel{sec:ladderresults}{{9.5}{16}{The speed ladder, and what it recovers}{subsection.9.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces All six families at their lowest qualifying seed. Dashed grey: the nominal path, which breaches at least two protected zones in every panel. Solid blue: the same encounter flown under the law. Coloured lines are the intruder missions, which are identical in both cases.}}{17}{figure.caption.23}\protected@file@percent }
+\newlabel{fig:gallery}{{9}{17}{All six families at their lowest qualifying seed. Dashed grey: the nominal path, which breaches at least two protected zones in every panel. Solid blue: the same encounter flown under the law. Coloured lines are the intruder missions, which are identical in both cases}{figure.caption.23}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.6}The ladder in closed loop, and where it actually matters}{17}{subsection.9.6}\protected@file@percent }
+\newlabel{sec:closedloop}{{9.6}{17}{The ladder in closed loop, and where it actually matters}{subsection.9.6}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces The six neutral-mission families, seeds $0$--$199$ each. "Qualifying" counts scenarios meeting all four criteria of Section~\ref {sec:missions}; the law was run on all $200$ of each regardless, and collided in none of the $1200$.}}{18}{table.caption.25}\protected@file@percent }
+\newlabel{tab:missions}{{4}{18}{The six neutral-mission families, seeds $0$--$199$ each. "Qualifying" counts scenarios meeting all four criteria of Section~\ref {sec:missions}; the law was run on all $200$ of each regardless, and collided in none of the $1200$}{table.caption.25}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Feasible fraction of the speed sphere against the number of simultaneous intruders. Sensing distance sets the cone half-angle through \eqref  {eq:alpha}, so obstacles seen from farther away remove less.}}{18}{figure.caption.27}\protected@file@percent }
+\newlabel{fig:feasible}{{10}{18}{Feasible fraction of the speed sphere against the number of simultaneous intruders. Sensing distance sets the cone half-angle through \eqref {eq:alpha}, so obstacles seen from farther away remove less}{figure.caption.27}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.7}How much does the whole sphere buy over twelve planes?}{18}{subsection.9.7}\protected@file@percent }
+\newlabel{sec:planes}{{9.7}{18}{How much does the whole sphere buy over twelve planes?}{subsection.9.7}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces The thesis's speed increase generalised to $N$ intruders, $400$ samples per row at $d_{\mathrm  {sens}}= 10$~m. The left pair is the headline: at $N = 32$ the fraction of geometries with no speed-preserving escape falls from $73.25\%$ to $0.50\%$. No turn is traded for the speed --- the encounters resolved at $k > 1$ turn \emph  {less} than those resolved at $k = 1$, because outrunning an intruder and turning away from it are alternatives, not a sequence.}}{19}{table.caption.28}\protected@file@percent }
+\newlabel{tab:ladder}{{5}{19}{The thesis's speed increase generalised to $N$ intruders, $400$ samples per row at $\dsens = 10$~m. The left pair is the headline: at $N = 32$ the fraction of geometries with no speed-preserving escape falls from $73.25\%$ to $0.50\%$. No turn is traded for the speed --- the encounters resolved at $k > 1$ turn \emph {less} than those resolved at $k = 1$, because outrunning an intruder and turning away from it are alternatives, not a sequence}{table.caption.28}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces The speed ladder flown, $80$ encounters per row, re-planning every cycle. At long sensing the ladder never fires and changes nothing. In dense close traffic it removes every infeasible cycle and every collision. Rows for $N = 32$ at long sensing and $N = 64$ at $d_{\mathrm  {sens}}= 5$~m are omitted for space and show the same pattern.}}{19}{table.caption.29}\protected@file@percent }
+\newlabel{tab:closedloop}{{6}{19}{The speed ladder flown, $80$ encounters per row, re-planning every cycle. At long sensing the ladder never fires and changes nothing. In dense close traffic it removes every infeasible cycle and every collision. Rows for $N = 32$ at long sensing and $N = 64$ at $\dsens = 5$~m are omitted for space and show the same pattern}{table.caption.29}{}}
+\citation{vandenberg2011acceleration,zhou2015reachable,kamel2017robust}
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces The discrete plane family against the global search, $400$ samples per row at $d_{\mathrm  {sens}}= 10$~m. Rows for $N = 1, 2$ and for $24$ planes are omitted for space and show nothing different: no case at $N \leq 8$ has the twelve-plane search fail where the sphere succeeds.}}{20}{table.caption.30}\protected@file@percent }
+\newlabel{tab:planes}{{7}{20}{The discrete plane family against the global search, $400$ samples per row at $\dsens = 10$~m. Rows for $N = 1, 2$ and for $24$ planes are omitted for space and show nothing different: no case at $N \leq 8$ has the twelve-plane search fail where the sphere succeeds}{table.caption.30}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces Converging traffic, $150$ encounters per row, re-planning every cycle. ``Live'' counts intruders simultaneously inside $d_{\mathrm  {sens}}$. The scheduled count is not the density and is reported separately for that reason.}}{20}{table.caption.31}\protected@file@percent }
+\newlabel{tab:density}{{8}{20}{Converging traffic, $150$ encounters per row, re-planning every cycle. ``Live'' counts intruders simultaneously inside $\dsens $. The scheduled count is not the density and is reported separately for that reason}{table.caption.31}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.8}Static density against encounter dynamics}{20}{subsection.9.8}\protected@file@percent }
+\newlabel{sec:density}{{9.8}{20}{Static density against encounter dynamics}{subsection.9.8}{}}
+\citation{jenie2016three}
+\citation{gopalakrishnan2017prvo,choi2017velocity}
+\citation{vandenberg2008reciprocal,snape2011hybrid}
+\@writefile{toc}{\contentsline {section}{\numberline {10}What has not been established}{21}{section.10}\protected@file@percent }
+\newlabel{sec:limits}{{10}{21}{What has not been established}{section.10}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {11}Conclusion}{21}{section.11}\protected@file@percent }
+\bibstyle{plainnat}
+\bibdata{references}
+\bibcite{alonsomora2015collision}{{1}{2015}{{Alonso-Mora et~al.}}{{Alonso-Mora, Naegeli, Siegwart, and Beardsley}}}
+\bibcite{chakravarthy1998obstacle}{{2}{1998}{{Chakravarthy and Ghose}}{{}}}
+\bibcite{chakravarthy2012generalization}{{3}{2012}{{Chakravarthy and Ghose}}{{}}}
+\bibcite{choi2017velocity}{{4}{2017}{{Choi et~al.}}{{Choi, Rubenecia, Shon, and Choi}}}
+\bibcite{douthwaite2019velocity}{{5}{2019}{{Douthwaite et~al.}}{{Douthwaite, Zhao, and Mihaylova}}}
+\bibcite{fiorini1998velocity}{{6}{1998}{{Fiorini and Shiller}}{{}}}
+\bibcite{gopalakrishnan2017prvo}{{7}{2017}{{Gopalakrishnan et~al.}}{{Gopalakrishnan, Singh, Kaushik, Krishna, and Manocha}}}
+\bibcite{guy2009clearpath}{{8}{2009}{{Guy et~al.}}{{Guy, Chhugani, Kim, Satish, Lin, Manocha, and Dubey}}}
+\bibcite{haraldsen2020vehicle}{{9}{2020}{{Haraldsen et~al.}}{{Haraldsen, Wiig, and Pettersen}}}
+\bibcite{he2020deep}{{10}{2020}{{He et~al.}}{{He, Aouf, Whidborne, and Song}}}
+\bibcite{jenie2014velocity}{{11}{2014}{{Jenie et~al.}}{{Jenie, van Kampen, de~Visser, and Chu}}}
+\bibcite{jenie2015selective}{{12}{2015}{{Jenie et~al.}}{{Jenie, van Kampen, de~Visser, Ellerbroek, and Hoekstra}}}
+\bibcite{jenie2016three}{{13}{2016}{{Jenie et~al.}}{{Jenie, van Kampen, de~Visser, Ellerbroek, and Hoekstra}}}
+\bibcite{kamel2017robust}{{14}{2017}{{Kamel et~al.}}{{Kamel, Alonso-Mora, Siegwart, and Nieto}}}
+\bibcite{khatib1986real}{{15}{1986}{{Khatib}}{{}}}
+\bibcite{large2002towards}{{16}{2002}{{Large et~al.}}{{Large, Sekhavat, Shiller, and Laugier}}}
+\bibcite{maalouly2021geometrically}{{17}{2021}{{Maalouly et~al.}}{{Maalouly, Sharf, and Mantegh}}}
+\bibcite{marchidan2020collision}{{18}{2020}{{Marchidan and Bakolas}}{{}}}
+\bibcite{shiller2010nonlinear}{{19}{2010}{{Shiller et~al.}}{{Shiller, Gal, and Fraichard}}}
+\bibcite{snape2011hybrid}{{20}{2011}{{Snape et~al.}}{{Snape, van~den Berg, Guy, and Manocha}}}
+\bibcite{tan2020three}{{21}{2020}{{Tan et~al.}}{{Tan, Huang, Tan, and Teo}}}
+\bibcite{vandenberg2008reciprocal}{{22}{2008}{{van~den Berg et~al.}}{{van~den Berg, Lin, and Manocha}}}
+\bibcite{vandenberg2011reciprocal}{{23}{2011{}}{{van~den Berg et~al.}}{{van~den Berg, Guy, Lin, and Manocha}}}
+\bibcite{vandenberg2011acceleration}{{24}{2011{}}{{van~den Berg et~al.}}{{van~den Berg, Snape, Guy, and Manocha}}}
+\bibcite{wang2020two}{{25}{2020}{{Wang et~al.}}{{Wang, Fan, Han, and Pan}}}
+\bibcite{wilkie2009generalized}{{26}{2009}{{Wilkie et~al.}}{{Wilkie, van~den Berg, and Manocha}}}
+\bibcite{yasin2020unmanned}{{27}{2020}{{Yasin et~al.}}{{Yasin, Mohamed, Haghbayan, Heikkonen, Tenhunen, and Plosila}}}
+\bibcite{zhou2015reachable}{{28}{2015}{{Zhou and Baras}}{{}}}
+\gdef \@abspage@last{24}

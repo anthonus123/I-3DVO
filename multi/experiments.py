@@ -363,6 +363,271 @@ def experiment_walkthrough(seed=WALKTHROUGH_SEED, count=WALKTHROUGH_COUNT,
     }
 
 
+def experiment_missions(seeds=200, families=None):
+    """The neutral-mission scenario suite, against `SCENARIO_CRITERION.md`.
+
+    A third construction, and the one that answers "what if the other aircraft
+    are simply going about their own business?". Each intruder flies a fixed
+    waypoint leg computed without reference to the ownship, so unlike
+    `stream.py` nothing re-aims at the evasion.
+
+    The criterion document names one measurement in advance as the one that
+    could embarrass the paper: whether commit-once, which fails in 79% of
+    converging two-intruder encounters, also fails here. It is reported against
+    **both** denominators, because the qualifying subset is conditioned on the
+    law turning twice and that condition correlates with temporally separated
+    conflicts -- exactly where commit-once does best. The unconditioned rate is
+    the honest one.
+    """
+    from . import mission
+
+    families = mission.FAMILIES if families is None else families
+    rows = []
+
+    for family in families:
+        scan = mission.scan_seeds(family, seeds=seeds)
+        outcomes = scan["outcomes"]
+        qualifying = scan["qualifying"]
+        binding = [o.max_binding for o in outcomes]
+        turns = [o.max_turn_deg for o in outcomes]
+
+        exemplar = None
+        if scan["exemplar"] is not None:
+            chosen = outcomes[scan["exemplar"]]
+            exemplar = {
+                "seed": scan["exemplar"],
+                "intruders": [
+                    {"index": i.index + 1,
+                     "unavoided_min": round(i.unavoided_min, 3),
+                     "unavoided_time": round(i.unavoided_time, 2),
+                     "flown_min": round(i.flown_min, 3),
+                     "flown_time": round(i.flown_time, 2)}
+                    for i in chosen.intruders],
+                "engagement_episodes": chosen.engagement_episodes,
+                "max_binding": chosen.max_binding,
+                "max_turn_deg": round(chosen.max_turn_deg, 1),
+                "commit_once_collided": chosen.commit_once_collided,
+                "commit_once_min_separation": round(chosen.commit_once_min_separation, 3),
+            }
+
+        rows.append({
+            "family": family,
+            "seeds_scanned": seeds,
+            "qualifying": len(qualifying),
+            "exemplar_seed": scan["exemplar"],
+            "intruders_median": int(np.median([len(o.intruders) for o in outcomes])),
+            "flown_collisions": sum(o.flown_collided for o in outcomes),
+            "flown_infeasible_runs": sum(o.infeasible_steps > 0 for o in outcomes),
+            "max_binding_counts": {str(k): int(sum(1 for b in binding if b == k))
+                                   for k in sorted(set(binding))},
+            "turn_median_deg": round(float(np.median(turns)), 1),
+            "turn_max_deg": round(float(np.max(turns)), 1),
+            "commit_once_breaches_qualifying": sum(
+                outcomes[seed].commit_once_collided for seed in qualifying),
+            "commit_once_breaches_all": sum(o.commit_once_collided for o in outcomes),
+            "commit_once_min_separation_median": round(
+                float(np.median([o.commit_once_min_separation for o in outcomes])), 3),
+            "exemplar": exemplar,
+        })
+
+    return rows
+
+
+def _static_population(rng, count, d_sens, rpz, margin):
+    """One draw of `count` simultaneous intruders, as `feasible_fraction` makes it.
+
+    Factored out so the speed-ladder sweep is measured on the *same* population
+    as the published feasible-fraction column rather than on a lookalike. The
+    draw is unchanged: uniform direction, separation uniform in
+    `[rpz + margin + 0.5, d_sens]`, closing on the ownship.
+    """
+    own_velocity = np.array([1.0, 0.0, 0.0])
+    intruders = []
+    for _ in range(count):
+        direction = rng.normal(size=3)
+        direction /= np.linalg.norm(direction)
+        separation = rng.uniform(rpz + margin + 0.5, d_sens)
+        intruders.append((separation * direction,
+                          own_velocity - rng.uniform(0.8, 2.5) * direction))
+
+    return own_velocity, build(np.zeros(3), own_velocity, intruders,
+                               rpz, d_sens, margin=margin)
+
+
+def experiment_speed_ladder(samples=400, counts=(1, 2, 4, 8, 16, 32),
+                            d_sens=10.0, rpz=1.0, margin=0.5,
+                            ladder=(1.0, 2.0, 3.0)):
+    """The thesis's own contribution 2, generalised to N intruders.
+
+    I-3DVO steps a gain `k` on the ownship's speed until the turn equation has
+    a solution (Eq 2.30), because under short sensing pure turning has none.
+    The multi-intruder policy inherits the same failure in a different guise:
+    when every direction on the speed sphere is blocked it reports an empty
+    feasible set. Searching shells of increasing radius is the same idea, and
+    the geometry is not a scaling -- each cone's apex sits at its intruder's
+    velocity, so a larger shell sits differently against every one of them.
+
+    Measured against the gain-1 column of `feasible_fraction`, on the same draw.
+    """
+    rng = np.random.default_rng(SEED)
+    rows = []
+
+    for count in counts:
+        empty_plain, empty_ladder = 0, 0
+        gains, turns_plain, turns_gained = [], [], []
+        for _ in range(samples):
+            own_velocity, obstacles = _static_population(rng, count, d_sens, rpz, margin)
+
+            plain = select(own_velocity, obstacles)
+            geared = select(own_velocity, obstacles, speed_gains=ladder)
+
+            if plain.engaged and not plain.feasible:
+                empty_plain += 1
+            if geared.engaged and not geared.feasible:
+                empty_ladder += 1
+
+            if geared.engaged and geared.feasible:
+                gains.append(geared.gain)
+                if geared.gain == 1.0:
+                    turns_plain.append(np.degrees(geared.turn))
+                else:
+                    turns_gained.append(np.degrees(geared.turn))
+
+        rows.append({
+            "count": count, "d_sens": d_sens,
+            "empty_fraction_plain": round(empty_plain / samples, 4),
+            "empty_fraction_ladder": round(empty_ladder / samples, 4),
+            "resolved_at_gain": {str(int(k)): int(sum(1 for g in gains if g == k))
+                                 for k in ladder},
+            "turn_median_gain1_deg": (round(float(np.median(turns_plain)), 1)
+                                      if turns_plain else None),
+            "turn_median_gained_deg": (round(float(np.median(turns_gained)), 1)
+                                       if turns_gained else None),
+        })
+
+    return rows
+
+
+LADDER_REGIMES = (
+    # (label, count, d_sens, spawn_range)
+    ("long sensing", 16, 10.0, 12.0),
+    ("long sensing", 32, 10.0, 12.0),
+    ("long sensing", 64, 10.0, 12.0),
+    ("close traffic", 64, 5.0, 6.0),
+    ("close traffic", 96, 5.0, 6.0),
+    ("close traffic", 96, 3.5, 4.0),
+)
+
+
+def experiment_ladder_closed_loop(runs=150, regimes=LADDER_REGIMES,
+                                  ladder=(1.0, 2.0, 3.0)):
+    """What the speed ladder costs once the encounter is allowed to continue.
+
+    The static sweep above is a single decision. Flying at two or three times
+    speed carries the ownship through the traffic faster, which shortens the
+    time to closest approach on the next cycle while `arcsin(rpz/d)` widens the
+    cones -- so a ladder that unambiguously helps one decision could still hurt
+    a run. Nobody has measured that, and it is reported here whichever way it
+    comes out.
+
+    Converging traffic (`stream`) rather than mission traffic, because it is
+    the population that actually produces infeasible cycles: mission traffic at
+    these envelopes has none at all, so the ladder would never fire.
+    """
+    rows = []
+
+    for label, count, d_sens, spawn_range in regimes:
+        for gains in ((1.0,), ladder):
+            rng = np.random.default_rng(SEED + count)
+            collisions, infeasible_runs, engagements = 0, 0, []
+            minima, turns, commanded = [], [], []
+            for _ in range(runs):
+                scenario = sample_stream(rng, count=count, t_final=60.0,
+                                         spawn_range=spawn_range)
+                outcome = run_stream(scenario, d_sens=d_sens, replan=True,
+                                     speed_gains=gains, trace=True)
+                collisions += bool(outcome.collided)
+                infeasible_runs += outcome.infeasible_steps > 0
+                engagements.append(outcome.engagements)
+                turns.append(np.degrees(outcome.max_turn))
+                if np.isfinite(outcome.min_separation):
+                    minima.append(outcome.min_separation)
+                commanded.append(float(np.max(np.linalg.norm(
+                    np.array(outcome.trace.own_velocity), axis=1))))
+
+            rows.append({
+                "regime": label, "count": count, "d_sens": d_sens,
+                "spawn_range": spawn_range,
+                "ladder": list(gains), "runs": runs,
+                "collisions": collisions,
+                "runs_with_infeasible_cycle": int(infeasible_runs),
+                "min_separation_p5": round(float(np.percentile(minima, 5)), 3),
+                "min_separation_median": round(float(np.median(minima)), 3),
+                "engagements_median": int(np.median(engagements)),
+                "max_turn_median_deg": round(float(np.median(turns)), 1),
+                "max_speed_median": round(float(np.median(commanded)), 3),
+                "runs_that_sped_up": int(sum(1 for v in commanded if v > 1.001)),
+            })
+
+    return rows
+
+
+def experiment_plane_family(samples=400, counts=(1, 2, 4, 8, 16, 32),
+                            plane_counts=(12, 24, 48), d_sens=10.0,
+                            rpz=1.0, margin=0.5):
+    """What searching the whole sphere buys over Jenie's twelve planes.
+
+    The literature review for this paper established that the parent 3DVO
+    method already handled several intruders, by searching a discrete family of
+    twelve avoidance planes and keeping escape points outside every other
+    obstacle. Escape directions reachable from `P` planes lie on `P` great
+    circles through the heading -- a set of measure zero on the sphere the
+    policy here searches. Whether the continuum buys anything is an empirical
+    question, and this is the experiment that answers it.
+
+    `planes.select` shares this module's obstacles, feasibility test, objective
+    and refinement, so the only difference measured is the search set.
+    """
+    from . import planes
+
+    rng = np.random.default_rng(SEED)
+    rows = []
+
+    for count in counts:
+        populations = [_static_population(rng, count, d_sens, rpz, margin)
+                       for _ in range(samples)]
+        globals_ = [select(v, o) for v, o in populations]
+
+        for n_planes in plane_counts:
+            missed, both_failed, gap = 0, 0, []
+            for (v_own, obstacles), best in zip(populations, globals_):
+                restricted = planes.select(v_own, obstacles, n_planes=n_planes)
+                if not restricted.engaged:
+                    continue
+                if not restricted.feasible:
+                    if best.feasible:
+                        missed += 1
+                    else:
+                        both_failed += 1
+                elif best.feasible:
+                    gap.append(np.degrees(restricted.turn - best.turn))
+
+            engaged = sum(1 for c in globals_ if c.engaged)
+            rows.append({
+                "count": count, "planes": n_planes, "engaged": engaged,
+                "empty_only_for_planes": missed,
+                "empty_for_both": both_failed,
+                "extra_turn_median_deg": (round(float(np.median(gap)), 2)
+                                          if gap else None),
+                "extra_turn_p90_deg": (round(float(np.percentile(gap, 90)), 2)
+                                       if gap else None),
+                "extra_turn_max_deg": (round(float(np.max(gap)), 2)
+                                       if gap else None),
+            })
+
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="results/multi")
@@ -382,6 +647,10 @@ def main():
         "density": lambda: experiment_density(runs=int(200 * scale)),
         "feasible_fraction": lambda: experiment_feasible_fraction(samples=int(400 * scale)),
         "fixed_point": lambda: experiment_fixed_point(runs=int(200 * scale)),
+        "missions": lambda: experiment_missions(seeds=int(200 * scale) or 20),
+        "speed_ladder": lambda: experiment_speed_ladder(samples=int(400 * scale) or 40),
+        "ladder_closed_loop": lambda: experiment_ladder_closed_loop(runs=int(80 * scale) or 15),
+        "plane_family": lambda: experiment_plane_family(samples=int(400 * scale) or 40),
         "exemplar_search": experiment_exemplar_search,
         "walkthrough": experiment_walkthrough,
     }

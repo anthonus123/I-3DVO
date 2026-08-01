@@ -6,6 +6,7 @@
 \usepackage{booktabs}
 \usepackage[hidelinks]{hyperref}
 \usepackage{caption}
+\usepackage[numbers,sort&compress]{natbib}
 
 \newcommand{\rpz}{r_{pz}}
 \newcommand{\dsens}{d_{\mathrm{sens}}}
@@ -16,7 +17,7 @@
 \title{Extending I-3DVO to several intruders:\\
 a minimum-turn policy on the speed sphere}
 \author{}
-\date{Draft, 31 July 2026}
+\date{Draft, 1 August 2026}
 
 \begin{document}
 \maketitle
@@ -31,12 +32,18 @@ measures it.
 
 The I-3DVO law of Maalouly's thesis is strictly pairwise:
 it resolves one intruder by choosing an \emph{avoidance plane}, cutting the
-collision cone with it, and solving a conic intersection in closed form. That
-construction does not extend to several intruders, because there is in general
-no plane simultaneously optimal for all of them. We replace the plane with a
-direct search on the sphere of constant speed, where each intruder removes a
-region and the task is to find the surviving point closest in heading to the
-current velocity. Four results are measured. First, the extension is
+collision cone with it, and solving a conic intersection in closed form. It is
+worth being precise about whose limitation that is. The 3DVO method I-3DVO
+derives from~\citep{jenie2016three} \emph{did} treat several intruders, by
+searching a discrete family of twelve candidate planes and admitting only escape
+points lying outside every other imminent obstacle. The thesis's own first
+contribution --- replacing that search with the single closed-form plane whose
+conic section is closest to a circle --- is what gave the capability up, because
+that plane is defined for one intruder. This note restores and generalises it:
+we replace the plane with a direct search on the sphere of constant speed, where
+each intruder removes a region and the task is to find the surviving point
+closest in heading to the current velocity. Four results are measured. First,
+the extension is
 \emph{correct} for one intruder: over 1636 engaged encounters it leaves the
 collision cone in every case, exactly as the validated reference implementation
 does, while commanding a median turn of $15.3^\circ$ against the thesis's
@@ -50,10 +57,27 @@ $N=1$ to $1\%$ at $N=32$ simultaneous intruders at $\dsens = 10$~m. Fourth, the
 obvious way to build a multi-intruder benchmark --- taking the thesis's Monte
 Carlo and drawing $N$ intruders --- does not build one: aimed at a common
 collision point, $24$ intruders demand a median turn of $21.0^\circ$ against
-$19.5^\circ$ for a single intruder, so the difficulty is flat in $N$. We restrict
-attention throughout to large sensing distances, where the ownship's velocity
-transient is negligible; the short-sensing case requires a reachable-set
-formulation and is left as the next piece of work.
+$19.5^\circ$ for a single intruder, so the difficulty is flat in $N$.
+
+Three further results come from taking the framing correction seriously. The
+thesis's \emph{second} contribution, the speed increase, generalises to $N$
+intruders as a ladder of spheres, and removes the empty-feasible-set failure
+almost entirely: at $32$ simultaneous intruders it falls from $73.25\%$ of
+geometries to $0.50\%$, at no cost in turn. Flown, it never fires at all at the
+sensing distances considered here, and eliminates $22$ collisions in $80$ runs
+when traffic is compressed to $3.5$~m. Against the twelve-plane search of the
+parent method the whole-sphere search buys \emph{very little} --- no case in
+$400$ at $N \leq 8$ where twelve planes fail and the sphere succeeds, and a
+median extra turn of a tenth of a degree --- which we report because it is what
+the measurement says. And on traffic that flies its own missions rather than
+converging on the ownship, the law clears all $1200$ encounters across six
+scenario families with a largest turn of $25.8^\circ$, while the cost of
+committing once falls from $79\%$ to $23.5\%$: the re-planning claim is
+conditional on the traffic model, and is stated that way.
+
+We restrict attention throughout to large sensing distances, where the ownship's
+velocity transient is negligible; the short-sensing case requires a
+reachable-set formulation and is left as the next piece of work.
 \end{abstract}
 
 \section{Introduction}
@@ -75,14 +99,20 @@ to be simultaneously good; the closed form has nowhere to stand.
 
 The question this note answers is therefore narrow and concrete: \emph{what
 should a quadrotor flying the thesis's law do when more than one aircraft is
-converging on it at once?} Section~\ref{sec:encounter} answers it by flying one
-such encounter and narrating what the vehicle does, step by step, before any
+converging on it at once?} Section~\ref{sec:related} places the question in the
+literature, and is candid that the parent method had already answered a version
+of it. Section~\ref{sec:plain} states the whole idea in plain terms, assuming
+no background beyond first-year dynamics. Section~\ref{sec:encounter} then flies
+one such encounter and narrates what the vehicle does, step by step, before any
 formalism is introduced. Section~\ref{sec:method} states the rule that produced
-that behaviour. Section~\ref{sec:replanning} explains why the vehicle must keep
+that behaviour, including the generalisation of the thesis's speed increase to
+$N$ intruders. Section~\ref{sec:replanning} explains why the vehicle must keep
 re-deciding rather than turn once. Section~\ref{sec:scenario} is a
 methodological warning: the obvious way to build a multi-intruder benchmark
 produces one that is not multi-intruder at all, and we measure that rather than
-assert it. Section~\ref{sec:results} reports the aggregate results and
+assert it. Section~\ref{sec:missions} introduces the traffic model the figures
+use --- aircraft on their own missions, indifferent to the ownship.
+Section~\ref{sec:results} reports the aggregate results and
 Section~\ref{sec:limits} is explicit about what has not been established.
 
 \paragraph{Scope.} We consider \emph{large sensing distances} only. This is not
@@ -95,6 +125,183 @@ ownship used here is not an idealisation that flatters the result; it is what
 the dynamic one does. Below it, the governing question is which velocities are
 \emph{reachable}, which is a different problem and is discussed in
 Section~\ref{sec:limits}.
+
+\section{Related work, and what is actually new here}\label{sec:related}
+
+\subsection{The velocity obstacle and its descendants}
+
+The velocity obstacle is due to \citet{fiorini1998velocity}: the set of ownship
+velocities leading to collision with an obstacle of known constant velocity is a
+cone in velocity space, translated by that velocity, and avoidance is the
+selection of a velocity outside it. The equivalent collision-cone condition was
+developed independently and contemporaneously by
+\citet{chakravarthy1998obstacle}, and later lifted to three dimensions and to
+arbitrary object shapes as a motion-safety criterion
+\citep{chakravarthy2012generalization}. Two extensions matter for what follows.
+The nonlinear velocity obstacle \citep{large2002towards} replaces the straight
+obstacle track with a general known trajectory, warping the cone; we do not use
+it, and it is what dropping our constant-velocity intruder assumption would
+require. The generalized velocity obstacle \citep{wilkie2009generalized} defines
+the obstacle over the vehicle's own \emph{control inputs} rather than over
+velocities it may not be able to attain --- the same move, in the plane and for a
+car-like model, that Section~\ref{sec:limits} identifies as the missing piece for
+short sensing.
+
+The best-known multi-obstacle members of the family are reciprocal. RVO
+\citep{vandenberg2008reciprocal} removes the oscillation that arises when two
+agents each apply a plain velocity obstacle to the other by having each take half
+the deviation; HRVO \citep{snape2011hybrid} repairs a residual side-choice
+failure; ORCA \citep{vandenberg2011reciprocal} convexifies each neighbour's
+truncated obstacle into a half-plane, so that avoiding many neighbours at once
+becomes a small linear program. ClearPath \citep{guy2009clearpath} instead solves
+the union exactly, and establishes the geometric fact this note leans on in
+Section~\ref{sec:margin}: the optimum lies on the \emph{boundary} of some
+obstacle. Acceleration-velocity obstacles \citep{vandenberg2011acceleration}
+bound the rate at which the commanded velocity may change, and PRVO
+\citep{gopalakrishnan2017prvo} propagates Gaussian state uncertainty through the
+construction. All of these are reciprocal and, as published, planar; a critical
+comparison of the family is given by \citet{douthwaite2019velocity}.
+
+Reciprocity is the axis on which the present problem separates from that
+literature. Halved responsibility is sound only when the other vehicle is running
+the same law. Our intruders are not: they fly their own missions and never react,
+which is the non-cooperative framing \citet{jenie2014velocity} set out for UAV
+encounters and which the thesis's flight tests used. It is also why the
+ORCA-imitating learned policies \citep{wang2020two} inherit an assumption we
+cannot make. In three dimensions the nearest neighbours are
+\citet{alonsomora2015collision}, who solve a convex optimisation in velocity
+space for heterogeneous agents with an explicit reciprocity parameter and fly it
+on quadrotors, and MPC formulations such as \citet{kamel2017robust}, which handle
+several obstacles and vehicle dynamics together at a computational cost far above
+the $0.1$~ms the thesis reports for I-3DVO.
+
+\subsection{The parent method already did this, and the thesis gave it up}
+
+The most important reference here is the one the thesis corrects.
+\citet{jenie2016three} --- the 3DVO method, reference [27] of the thesis --- is
+three-dimensional, non-cooperative, speed-preserving and minimum-turn, and it
+\emph{already handles several intruders at once}. Its Eq.~(4) is the union of
+velocity obstacles, the same object as our~\eqref{eq:feasible}; multiple
+encounters are resolved by admitting only escape points that lie outside every
+other imminent obstacle; the escape taken is the one of smallest turn angle, "the
+subtlest manoeuvre to avoid"; and it is validated on a $25\,000$-sample Monte
+Carlo and an eight-vehicle three-dimensional super-conflict. A related but
+distinct paper, the \emph{selective} velocity obstacle
+\citep{jenie2015selective}, adds right-of-way rules for cooperating aircraft, and
+\citet{tan2020three} reports a further improvement to 3DVO's plane selection.
+
+It follows that the multi-intruder capability was present in the parent method
+and was \emph{lost} in I-3DVO, as a side effect of its first contribution. The
+thesis replaces the twelve-candidate plane search with the closed-form plane
+whose conic section is closest to a circle \citep{maalouly2021geometrically}, a
+construction defined for a single intruder; the thesis itself notes in passing
+that the earlier scheme "was also able to handle multiple intruders at the same
+time". So the correct description of this note is not that it supplies a missing
+capability but that it \textbf{restores} one, in a form that no longer depends on
+choosing a plane at all.
+
+\subsection{What is left that is genuinely new}
+
+Stating this precisely matters more than claiming a lot, so the list is short and
+each item names the measurement that supports it.
+
+\begin{itemize}
+  \item \textbf{Selection over the whole speed sphere rather than a discrete
+        family of planes.} Escape directions reachable from twelve avoidance
+        planes lie on twelve great circles through $\vo$ --- a set of measure
+        zero on the sphere our policy searches. Whether that matters is an
+        empirical question and not a rhetorical one, so
+        Section~\ref{sec:planes} measures it directly against a twelve-plane
+        search using the same obstacles and the same feasibility test.
+  \item \textbf{Re-planning isolated and measured as a structural requirement}
+        rather than assumed. Every method cited above re-plans every cycle; none
+        of them reports what not doing so costs, and the thesis's own simulation
+        does not re-plan at all (Section~\ref{sec:replanning}).
+  \item \textbf{An explicit distance margin} $\mu$ in place of the thesis's
+        overturning heuristic, motivated by the boundary-tangency fact of
+        \citet{guy2009clearpath} and by the analysis of what a bare velocity
+        obstacle actually guarantees for a vehicle of non-zero extent and
+        non-trivial dynamics \citep{haraldsen2020vehicle}.
+  \item \textbf{Two negative methodological results}: that a
+        common-collision-point multi-intruder benchmark is flat in $N$
+        (Section~\ref{sec:scenario}), and that neutral mission traffic and
+        traffic converging on the ownship are not the same test
+        (Section~\ref{sec:missions}).
+\end{itemize}
+
+We do not claim the first non-reciprocal three-dimensional multi-intruder
+velocity obstacle; \citet{jenie2016three} is that, and it predates this work by a
+decade. Two further points of hygiene. We do \emph{not} truncate the velocity
+obstacle at a time horizon: \eqref{eq:vo} is an untruncated cone plus a signed
+approaching test, and $\dsens$ is a range gate, not a horizon $\tau$. A distant
+intruder on a collision course therefore constrains the sphere regardless of its
+time to closest approach. Truncation originates with
+\citet{fiorini1998velocity}, takes its familiar $\mathrm{VO}^\tau$ form in
+\citet{vandenberg2011reciprocal}, and has its horizon-selection problem treated
+by \citet{shiller2010nonlinear}; it is cited here only to say that we do not do
+it. And the classical alternatives --- potential fields
+\citep{khatib1986real}, avoidance vector fields \citep{marchidan2020collision},
+reachable-set methods \citep{zhou2015reachable} and learned policies
+\citep{he2020deep} --- are context rather than baselines; the thesis surveys them
+\citep{yasin2020unmanned} and its own Chapter 4 compares against a learned agent.
+
+\section{The idea in plain terms}\label{sec:plain}
+
+This section assumes no background beyond first-year dynamics. Everything after
+it is the same story told precisely.
+
+\paragraph{Only the relative velocity matters.} Two aircraft, each holding a
+constant velocity, are on a collision course or they are not, and which of the
+two it is depends on a single vector: the velocity of one \emph{as seen from}
+the other, $\vv_{\mathrm{rel}} = \vo - \vv_j$. Sit in the ownship's frame and
+the intruder appears to travel in a straight line along $-\vv_{\mathrm{rel}}$.
+It reaches us if that line passes within the protected-zone radius $\rpz$, and
+misses if it does not. Speed only decides \emph{when}; direction decides
+\emph{whether}.
+
+\paragraph{The collision cone.} Draw, from the ownship, every direction
+$\vv_{\mathrm{rel}}$ could point that would put that straight line through the
+intruder's protected zone. They form a cone opening toward the intruder, whose
+half-angle follows from one triangle: the zone has radius $\rpz$ and sits at
+distance $d_j$, so it subtends $\alpha_j = \arcsin(\rpz/d_j)$. Far away the cone
+is narrow and almost every heading is safe; close in it is wide. This is the
+whole reason sensing distance governs the difficulty of the problem, and it is
+\eqref{eq:alpha}.
+
+\paragraph{From relative to absolute: the velocity obstacle.} The cone is a
+statement about $\vv_{\mathrm{rel}}$, but what the vehicle commands is $\vo$.
+Since $\vv_{\mathrm{rel}} = \vo - \vv_j$, translating the cone by the intruder's
+velocity $\vv_j$ turns it into a statement about the quantity we control: the
+set of \emph{our own} velocities that lead to a collision. That translated cone
+is the velocity obstacle, \eqref{eq:vo}. Avoidance has now become a geometry
+problem with no time in it --- stay out of the cone.
+
+\paragraph{Several intruders.} Each intruder contributes its own cone, with its
+own apex and its own width, and a velocity is safe only if it is outside
+\emph{all} of them. The safe set is what is left of velocity space after
+punching out a union of cones. Two consequences follow immediately, and they are
+what makes this problem different in kind from the single-intruder one. The
+leftover set need not be convex or even connected, so the closed-form solution
+that works for one cone has nothing to grip. And it can be empty --- boxed in
+--- which is a real physical outcome rather than a failure of the solver.
+
+\paragraph{Why a sphere.} The thesis's law preserves speed when it evades: it
+turns, it does not accelerate. If $\|\vo\|$ is fixed then only directions remain
+to be chosen, and every candidate velocity lies on a sphere of radius
+$\|\vo\|$. Each cone cuts a patch out of that sphere, and steering becomes a
+search on a two-dimensional surface: \emph{stand at the point representing the
+heading you are flying; if it is inside a patch, walk to the nearest point that
+is outside every patch.} That sentence is the entire method.
+\eqref{eq:objective} is that sentence in symbols and Figure~\ref{fig:sphere} is
+a photograph of it.
+
+\paragraph{Why you must keep looking.} The cones move. Their apexes sit at the
+intruders' velocities, which do not change, but their half-angles grow as
+$\arcsin(\rpz/d_j)$ with $d_j$ shrinking, and their axes swing as the geometry
+evolves. A heading comfortably outside every cone now can be inside one three
+seconds later. With a single intruder this rarely matters, and the thesis's
+simulation quietly relies on that; with several it matters in almost every
+encounter, and Section~\ref{sec:replanning} measures what ignoring it costs.
 
 \section{The problem, in one encounter}\label{sec:encounter}
 
@@ -278,7 +485,7 @@ feasible set rather than returning an arbitrary velocity; an empty $\mathcal{F}$
 is a real outcome of the multi-intruder problem and the caller must be able to
 see it.
 
-\subsection{Planning margin}
+\subsection{Planning margin}\label{sec:margin}
 
 The minimiser of \eqref{eq:objective} lies exactly on the boundary of some
 $\mathrm{VO}_j$: the minimum-turn velocity is tangent to a cone, as
@@ -295,6 +502,42 @@ a distance, it appears directly in the achieved miss, and it does not couple the
 size of the safety margin to the turn geometry. The consequence is visible in
 the results: every re-planning run in Table~\ref{tab:replanning} achieves a
 fifth-percentile miss of exactly $\rpz + \mu = 1.5$~m.
+
+\subsection{Speed increase, generalised to several intruders}\label{sec:ladder}
+
+The rule as stated so far can fail, and it fails in a specific and recognisable
+way: when every direction on the sphere lies inside some obstacle,
+$\mathcal{S} \cap \mathcal{F} = \emptyset$ and there is no speed-preserving
+escape at all. This is not a defect peculiar to the multi-intruder case. It is
+the same failure the thesis's \emph{second} contribution exists to answer. Under
+short sensing the single-intruder turn equation has a negative discriminant ---
+no turn solves it --- and I-3DVO responds by stepping a gain $k$ on the ownship's
+speed, $k = 1, 2, 3, \dots$, until a solution exists.
+
+The generalisation is immediate once the search space is written as a sphere:
+instead of one sphere, search a ladder of them,
+\begin{equation}
+  \vv^\star \;=\;
+  \arg\min_{\vv \,\in\, k^\star \mathcal{S} \cap \mathcal{F}} \angle(\vv, \vo),
+  \qquad
+  k^\star = \min\{\, k \in \mathcal{K} \;:\; k\mathcal{S} \cap \mathcal{F}
+    \neq \emptyset \,\},
+  \label{eq:ladder}
+\end{equation}
+with $\mathcal{K} = (1, 2, 3)$ throughout. The ordering is lexicographic ---
+smallest feasible gain first, then minimum turn within that shell --- which is
+what the thesis's "step $k$ until a solution exists" already does, and is
+explicable in a way that a scalarised trade of turn against speed would not be.
+That choice is not free, and Section~\ref{sec:results} quantifies what it gives
+up.
+
+One point of geometry deserves emphasis, because it is why this works at all and
+why it cannot be implemented by scaling. A larger shell is \emph{not} a scaled
+copy of a smaller one as far as the obstacles are concerned. Each
+$\mathrm{VO}_j$ has its apex at $\vv_j$, not at the origin, so growing $\|\vv\|$
+moves the shell relative to every apex; directions blocked at $k=1$ can be clear
+at $k=2$ precisely because the ownship is then outrunning the intruder rather
+than turning away from it. Each rung must therefore be searched afresh.
 
 \subsection{Departures from the flown law}
 
@@ -331,6 +574,17 @@ ownship's \emph{new} velocity, not its original one. The feasible set
 \eqref{eq:feasible} must therefore be recomputed every cycle. This is a
 requirement of the problem, not a refinement of the solution, and
 Section~\ref{sec:results} measures the cost of ignoring it.
+
+\paragraph{How strongly this holds depends on the traffic.} The mechanism just
+described has two halves --- obstacles drifting relative to one another, and new
+intruders entering against the ownship's \emph{new} velocity --- and the second
+half is a property of the scenario, not of the geometry. Traffic aimed at the
+ownship supplies it; traffic flying its own missions does not.
+Section~\ref{sec:missionresults} measures both, and the difference is large: the
+$79\%$ figure above becomes $23.5\%$ on neutral mission traffic. The claim that
+survives both populations is the weaker and still decisive one --- commit-once
+is safe at $N = 1$ and unsafe for every $N > 1$ we have measured, in every
+traffic model we have measured.
 
 \section{Constructing a scenario that poses the problem}\label{sec:scenario}
 
@@ -385,6 +639,50 @@ not become a harder problem as intruders are added.}
 \label{fig:scenario}
 \end{figure}
 
+\section{Traffic that is not aimed at you}\label{sec:missions}
+
+Section~\ref{sec:scenario} rejected one construction and adopted another, and
+both of them have the ownship at the centre of the intruders' intentions --- in
+the first they are aimed at a point on its track, in the second at the velocity
+it is flying. Neither is what the airspace actually looks like. The case that
+matters operationally is traffic that is \emph{indifferent}: other aircraft
+flying their own missions, from their own start waypoints to their own goals,
+which have never heard of the ownship and would fly exactly the same line if it
+were not there.
+
+So a third construction is used here, and it is the one the figures draw. An
+intruder is a leg: a start waypoint, an end waypoint and a cruise speed, from
+which its constant velocity follows. Nothing about the ownship enters that
+computation --- a property asserted in the test suite by perturbing the
+ownship's mission and checking that every intruder position and velocity is
+bit-identical, rather than merely claimed here. Conflicts are made likely by
+\emph{choosing the waypoints}, so that a leg passes close to a point on the
+ownship's nominal straight path at a chosen time. That is scenario design, done
+once, before anything flies; it is not aiming, because nothing is ever
+re-aimed and no intruder reacts to the evasion.
+
+\paragraph{Six families.} \texttt{head\_on} (reciprocal traffic at a similar
+altitude), \texttt{crossing} (tracks cutting across at a range of bearings and
+altitudes), \texttt{overtaking} (a faster aircraft closing from behind while
+others cross ahead), \texttt{descending\_merge} (traffic climbing or descending
+through the ownship's level), \texttt{corridor} (an urban-canyon case in which
+the traffic is confined to a narrow lateral corridor, so escapes are
+geometrically constrained), and \texttt{converging\_swarm} (many aircraft whose
+missions happen to funnel through one volume at one time). Each is a randomised
+envelope, not a hand-placed one-off.
+
+\paragraph{What counts as a demonstration.} The acceptance rule was written
+down before the sweep was run, and is reproduced in
+\texttt{results/multi/SCENARIO\_CRITERION.md}. A scenario qualifies only if,
+with the law disabled, the ownship's separation falls below $\rpz$ against
+\emph{at least two distinct intruders}; with the law enabled it stays above
+$\rpz$ against \emph{every} intruder; every intruder velocity is constant and
+computed without reference to the ownship; and the law engages at two or more
+distinct times or has two or more obstacles binding at once. One breach and
+three fly-bys is a single-intruder encounter with scenery, and would not
+qualify. The exemplar drawn in each figure is the \emph{lowest} qualifying seed,
+with no tie-break and no aesthetic input.
+
 \section{Results}\label{sec:results}
 
 All figures below were measured on one machine on 31 July 2026 (Python 3.10.12,
@@ -435,7 +733,8 @@ geometric comparison and the second row the like-for-like one. Either way the
 manoeuvre demanded by the $45^\circ$ floor is roughly twice what the geometry
 requires at these sensing distances. This is a quantitative form of an
 observation the thesis itself makes when comparing against a learned policy,
-which resolved comparable conflicts with turns of about $23^\circ$.
+which resolved comparable conflicts with turns of about $23^\circ$
+\citep{he2020deep,wang2020two}.
 
 \begin{figure}[t]
 \centering
@@ -492,6 +791,147 @@ policy is genuinely re-solving rather than turning once and coasting. And the
 fifth-percentile miss under re-planning is exactly $\rpz + \mu$ for every $N$:
 the margin is what the method delivers, not an average it approaches.
 
+\subsection{Six families of neutral traffic, each flown twice}\label{sec:missionresults}
+
+This is the demonstration the criterion of Section~\ref{sec:missions} was
+written for, and it is the clearest statement of what the method does.
+Figure~\ref{fig:mission3d} is one encounter drawn twice in three dimensions:
+the same four aircraft on the same four mission legs, once with the ownship
+flying straight through them and once with the law consulted.
+Figure~\ref{fig:separations} is the same encounter as distance against time,
+where "inside the protected zone" is a line on the page rather than a judgement
+about a perspective drawing, and Figure~\ref{fig:gallery} repeats the
+comparison for all six families.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/mission3d.pdf}
+\caption{The whole claim in two panels. Four aircraft fly fixed missions,
+identical in both panels and independent of the ownship. \emph{Left}: the
+ownship flies its own straight mission and enters all four protected zones.
+\emph{Right}: the same traffic, with the law consulted; two commanded turns
+clear every one. Altitude is plotted as \emph{up}; the frame, the viewing angle
+and the intruder legs are shared, so the only difference between the pictures is
+what the ownship did.}
+\label{fig:mission3d}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/mission_separations.pdf}
+\caption{The same encounter, measured. Dashed: distance to each intruder with
+the law disabled --- every curve dives into the shaded protected zone. Solid:
+the same quantity with the law consulted; none does. The vertical lines are the
+two decisions. This is the figure that makes "was on a collision course, and
+dodged" checkable rather than illustrative.}
+\label{fig:separations}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/gallery3d.pdf}
+\caption{All six families at their lowest qualifying seed. Dashed grey: the
+nominal path, which breaches at least two protected zones in every panel. Solid
+blue: the same encounter flown under the law. Coloured lines are the intruder
+missions, which are identical in both cases.}
+\label{fig:gallery}
+\end{figure}
+
+The exemplar of Figures~\ref{fig:mission3d} and~\ref{fig:separations} is
+\texttt{descending\_merge} at seed 2, and its per-intruder numbers are the
+argument in miniature (Table~\ref{tab:exemplar}). Flying its own mission, the
+ownship would pass within $0.24$--$0.42$~m of four aircraft --- four separate
+losses of separation, spread over nine seconds, not one pile-up. Two commanded
+turns, the larger of $13.9^\circ$, clear all four.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{crrrr}
+\toprule
+intruder & \multicolumn{2}{c}{no avoidance} & \multicolumn{2}{c}{flown} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & closest approach & at $t$ & closest approach & at $t$ \\
+\midrule
+1 & $0.37$~m & $19.5$~s & $\mathbf{4.37}$~m & $19.0$~s \\
+2 & $0.24$~m & $11.0$~s & $\mathbf{1.50}$~m & $10.8$~s \\
+3 & $0.42$~m & $13.5$~s & $\mathbf{2.66}$~m & $13.8$~s \\
+4 & $0.30$~m & $10.4$~s & $\mathbf{1.67}$~m & $10.3$~s \\
+\bottomrule
+\end{tabular}
+\caption{The exemplar of Figure~\ref{fig:mission3d}, per intruder. Every
+unavoided figure is inside the $1$~m protected zone and every flown figure is
+outside it. The recurring $1.50$~m is not a clamp: it is $\rpz + \mu$, the
+inflated cone the minimum-turn escape sits on by construction.}
+\label{tab:exemplar}
+\end{table}
+
+Across the six families, scanning seeds $0$--$199$ each, the law collided
+\textbf{zero times in all $1200$ encounters} and produced no infeasible cycle in
+any of them, at a median turn of $7.2^\circ$ to $18.0^\circ$ and a largest turn
+anywhere of $25.8^\circ$ (Table~\ref{tab:missions}). That is a much less
+aggressive manoeuvre than the thesis's $45^\circ$ floor, on encounters the
+thesis's law was never posed.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{lrrrrrr}
+\toprule
+family & qualifying & collisions & median turn & max turn
+       & \multicolumn{2}{c}{commit-once breaches} \\
+\cmidrule(lr){6-7}
+ & (of 200) & (of 200) & & & of qualifying & of all 200 \\
+\midrule
+head\_on          & 28  & 0 & $18.0^\circ$ & $25.8^\circ$ & 12/28  & 23 \\
+crossing          & 47  & 0 & $11.0^\circ$ & $23.2^\circ$ & 9/47   & 22 \\
+overtaking        & 35  & 0 & $11.4^\circ$ & $20.2^\circ$ & 9/35   & 24 \\
+descending\_merge & 97  & 0 & $11.1^\circ$ & $25.4^\circ$ & 58/97  & 69 \\
+corridor          & 94  & 0 & $9.2^\circ$  & $23.6^\circ$ & 30/94  & 49 \\
+converging\_swarm & 167 & 0 & $7.2^\circ$  & $20.1^\circ$ & 85/167 & 95 \\
+\midrule
+total             & 468 & \textbf{0} & --- & $25.8^\circ$ & 203/468 & 282/1200 \\
+\bottomrule
+\end{tabular}
+\caption{The six neutral-mission families, seeds $0$--$199$ each. "Qualifying"
+counts scenarios meeting all four criteria of Section~\ref{sec:missions}; the
+law was run on all $200$ of each regardless, and collided in none of the
+$1200$.}
+\label{tab:missions}
+\end{table}
+
+\paragraph{Two findings that qualify earlier sections, and are reported because
+the criterion demanded them in advance.}
+
+First, \textbf{commit-once is far less penalised by neutral traffic than by
+converging traffic}. Section~\ref{sec:replanning} argued that continuous
+re-planning is structural, and Table~\ref{tab:replanning} measured
+commit-once failing in $79\%$ of two-intruder converging encounters and $100\%$
+by $N = 6$. On neutral mission traffic carrying two to eight aircraft, it
+breaches in $282$ of $1200$ --- $23.5\%$. The mechanism is exactly the one the
+criterion named before the sweep was run: converging traffic re-aims at the
+velocity the previous evasion produced, and mission traffic does not, so the
+"evade one, fly into the next" failure is much rarer. The two populations are
+not comparable and $23.5\%$ does not replace $79\%$; what the measurement
+establishes is that \emph{the strength of the re-planning claim depends on the
+traffic model}, and the honest statement of it is conditional. Note also that
+where commit-once "clears", it often only just clears: over all $200$ seeds its
+median minimum separation is $1.02$~m in \texttt{converging\_swarm} and
+$1.29$~m in \texttt{descending\_merge}, against a protected zone of $1.00$~m and
+a planned margin of $1.50$~m that re-planning attains in every run. A slightly
+larger protected zone would move a substantial part of that "clears" column into
+the breach column.
+
+Second, \textbf{neutral traffic mostly produces conflicts in sequence, not
+simultaneously}. Two obstacles bind at the same instant in about $1\%$ of seeds
+in five of the six families; only \texttt{converging\_swarm} does better, with
+$34$ of $200$ seeds reaching two or more. So most of these encounters are
+resolved by two or three successive single-obstacle turns rather than by one
+genuinely simultaneous decision. That is a real qualifier on the criterion's own
+justification for its fourth rule, and it says something about the airspace
+rather than about the method: simultaneous multi-intruder conflict is rare
+unless the traffic is dense, which is precisely why
+Section~\ref{sec:encounter}'s converging construction was needed to exhibit it
+at all.
+
 \subsection{Where the geometry runs out}
 
 The limit on this method is not the search but the feasible set itself.
@@ -517,7 +957,178 @@ direction --- $18\%$ feasible at $N=16$ against $9\%$ --- because
 \eqref{eq:alpha} makes distant obstacles narrow. This is the quantitative
 statement of why large sensing distances are the tractable regime.
 
-\subsection{Static density against encounter dynamics}
+\subsection{The speed ladder, and what it recovers}\label{sec:ladderresults}
+
+The empty feasible sets of the previous subsection are exactly the failure
+\eqref{eq:ladder} addresses, and the effect is large. Table~\ref{tab:ladder}
+measures it on the same draw as Figure~\ref{fig:feasible} --- the gain-1 column
+reproduces the empty fractions of that figure to the digit, which is the check
+that the two are the same population and not a lookalike.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{rccrrrcc}
+\toprule
+$N$ & \multicolumn{2}{c}{empty feasible set} & \multicolumn{3}{c}{resolved at gain}
+    & \multicolumn{2}{c}{median turn} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(lr){7-8}
+    & $k = 1$ only & ladder $(1,2,3)$ & $k{=}1$ & $k{=}2$ & $k{=}3$
+    & at $k{=}1$ & at $k > 1$ \\
+\midrule
+ 1 & $3.25\%$ & $\mathbf{0.00\%}$ & 387 & 13  & 0  & $23.3^\circ$ & $33.4^\circ$ \\
+ 2 & $3.25\%$ & $\mathbf{0.00\%}$ & 387 & 13  & 0  & $31.3^\circ$ & $15.2^\circ$ \\
+ 4 & $11.25\%$ & $\mathbf{0.00\%}$ & 355 & 44  & 1  & $43.9^\circ$ & $34.8^\circ$ \\
+ 8 & $14.25\%$ & $\mathbf{0.00\%}$ & 343 & 54  & 3  & $63.4^\circ$ & $40.0^\circ$ \\
+16 & $42.25\%$ & $\mathbf{0.00\%}$ & 231 & 164 & 5  & $76.8^\circ$ & $41.0^\circ$ \\
+32 & $73.25\%$ & $\mathbf{0.50\%}$ & 107 & 232 & 59 & $103.4^\circ$ & $57.1^\circ$ \\
+\bottomrule
+\end{tabular}
+\caption{The thesis's speed increase generalised to $N$ intruders, $400$
+samples per row at $\dsens = 10$~m. The left pair is the headline: at $N = 32$
+the fraction of geometries with no speed-preserving escape falls from
+$73.25\%$ to $0.50\%$. No turn is traded for the speed --- the encounters resolved at
+$k > 1$ turn \emph{less} than those resolved at $k = 1$, because outrunning an
+intruder and turning away from it are alternatives, not a sequence.}
+\label{tab:ladder}
+\end{table}
+
+Two things about this deserve to be said carefully. First, the gain-1 behaviour
+is unchanged bit for bit: with $\mathcal{K} = (1)$ the selection is the identical
+computation, so nothing in the earlier tables moves and the ladder is purely
+additive. Second, and less comfortably, the lexicographic ordering leaves value
+on the table. Among geometries already feasible at $k = 1$, searching the $k=2$
+shell as well would have offered a strictly smaller turn in almost every case.
+That is a reason to prefer the lexicographic rule rather than an argument
+against it: a scalarised objective trading turn against speed would speed up in
+essentially every encounter for any small weight, which is a different law from
+the thesis's, not an implementation of it.
+
+The important limitation is that Table~\ref{tab:ladder} is a \emph{single
+decision} on static geometry. Flying at two or three times speed carries the
+ownship through the traffic faster, shortening the time to closest approach on
+the next cycle while $\arcsin(\rpz/d_j)$ widens. Section~\ref{sec:closedloop}
+measures the closed loop.
+
+\subsection{The ladder in closed loop, and where it actually matters}\label{sec:closedloop}
+
+Table~\ref{tab:closedloop} answers the question Table~\ref{tab:ladder} could not.
+The result has two halves and the first is a null.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{lrrcrrrr}
+\toprule
+regime & sched. & $\dsens$ & ladder & collisions & runs with an
+       & runs that & median \\
+       & $N$ & (m) & & & infeasible cycle & sped up & max turn \\
+\midrule
+long sensing  & 16 & 10.0 & ---       & 0/80 & 0  & 0  & $19.9^\circ$ \\
+long sensing  & 16 & 10.0 & $(1,2,3)$ & 0/80 & 0  & 0  & $19.9^\circ$ \\
+long sensing  & 64 & 10.0 & ---       & 0/80 & 0  & 0  & $21.2^\circ$ \\
+long sensing  & 64 & 10.0 & $(1,2,3)$ & 0/80 & 0  & 0  & $21.2^\circ$ \\
+\midrule
+close traffic & 96 & 5.0  & ---       & 1/80 & 5  & 0  & $43.9^\circ$ \\
+close traffic & 96 & 5.0  & $(1,2,3)$ & \textbf{0/80} & \textbf{0} & 5 & $43.9^\circ$ \\
+close traffic & 96 & 3.5  & ---       & \textbf{22/80} & 32 & 0 & $66.5^\circ$ \\
+close traffic & 96 & 3.5  & $(1,2,3)$ & \textbf{0/80} & \textbf{0} & 32 & $66.0^\circ$ \\
+\bottomrule
+\end{tabular}
+\caption{The speed ladder flown, $80$ encounters per row, re-planning every
+cycle. At long sensing the ladder never fires and changes nothing. In dense
+close traffic it removes every infeasible cycle and every collision. Rows for
+$N = 32$ at long sensing and $N = 64$ at $\dsens = 5$~m are omitted for space
+and show the same pattern.}
+\label{tab:closedloop}
+\end{table}
+
+\textbf{At the sensing distances this paper is scoped to, the ladder never
+fires.} Not once in $240$ encounters carrying up to $64$ scheduled aircraft: no
+cycle ever had an empty feasible set, so the higher shells were never reached
+and every number is bit-identical with and without it. The static sweep's
+population --- $N$ intruders drawn \emph{simultaneously} throughout the sensing
+volume, many of them close in --- simply does not occur in traffic, for the
+reason Section~\ref{sec:density} already gives: an intruder is at long range
+when it first constrains the ownship, and by the time it is close the ownship
+has turned.
+
+\textbf{Where it does fire, it is decisive.} Compress the encounter --- $96$
+aircraft, sensing cut to $3.5$~m --- and the speed-preserving policy suffers an
+empty feasible set in $32$ of $80$ runs and collides in $22$. With the ladder,
+both are zero, at an unchanged median turn: the ownship outruns what it cannot
+turn around. That is the thesis's own contribution~2 doing, for $N$ intruders,
+precisely what it was introduced to do for one --- and it is a satisfying
+result, because the thesis introduced the speed increase for short sensing and
+this is short sensing.
+
+\textbf{Which is exactly why it must be labelled.} The rows at $\dsens = 3.5$~m
+sit inside the regime Section~\ref{sec:limits} excludes, where a kinematic
+ownship is known \emph{not} to be what a rigid-body one does. They are evidence
+that the ladder resolves the geometry, and they are not evidence that a
+quadrotor could fly the resulting command. Reading them as a short-sensing
+result for a real vehicle would be exactly the error this paper's scope
+paragraph exists to prevent.
+
+\subsection{How much does the whole sphere buy over twelve planes?}\label{sec:planes}
+
+Section~\ref{sec:related} established that the parent 3DVO method already
+resolved several intruders, over a discrete family of avoidance planes. The
+escape directions reachable from $P$ planes are $P$ great circles through
+$\vo$; the policy here searches the whole sphere. It is natural to assume the
+continuum is worth something, and the assumption is testable, so we tested it.
+The comparison uses the same obstacles, the same feasibility test, the same
+minimum-turn objective and the same bisection refinement, and differs only in
+the set of directions considered.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{rrrrr}
+\toprule
+$N$ & planes & empty for the planes but not the sphere
+    & median extra turn & 90th pct.\ extra turn \\
+\midrule
+ 4 & 12 & 0 / 400 & $0.03^\circ$ & $0.63^\circ$ \\
+ 8 & 12 & 0 / 400 & $0.12^\circ$ & $2.62^\circ$ \\
+16 & 12 & 5 / 400 & $0.63^\circ$ & $5.74^\circ$ \\
+16 & 48 & 1 / 400 & $0.03^\circ$ & $0.93^\circ$ \\
+32 & 12 & 4 / 400 & $1.18^\circ$ & $7.99^\circ$ \\
+32 & 48 & 1 / 400 & $0.05^\circ$ & $1.23^\circ$ \\
+\bottomrule
+\end{tabular}
+\caption{The discrete plane family against the global search, $400$ samples per
+row at $\dsens = 10$~m. Rows for $N = 1, 2$ and for $24$ planes are omitted for
+space and show nothing different: no case at $N \leq 8$ has the twelve-plane
+search fail where the sphere succeeds.}
+\label{tab:planes}
+\end{table}
+
+\textbf{The answer is: very little.} Up to eight simultaneous intruders the
+twelve-plane search never reports an empty feasible set where the global search
+finds an escape, and the extra turn it demands has a median of a tenth of a
+degree. Only at $N = 16$ and $N = 32$ does a gap open at all, and it is $5$ and
+$4$ cases in $400$ --- against $168$ and $292$ cases in which \emph{both}
+searches fail, which is the regime where the speed ladder rather than a finer
+angular search is what recovers the encounter. Refining the family to $48$
+planes removes almost all of the residual difference.
+
+We report this because it is what the measurement says, and because the
+opposite claim would have been easy to make and hard to check. The honest
+reading is that the sphere search is a \emph{convenience} rather than a
+capability: it removes the plane-selection step entirely, which is what makes
+the extension to $N$ intruders straightforward to state and to implement, and
+it is the natural continuum limit of the twelve-plane construction --- but on
+this population it does not find escapes that a modest discrete family misses.
+The load-bearing contributions of this note are elsewhere: continuous
+re-planning (Section~\ref{sec:replanning}), the explicit margin
+(Section~\ref{sec:margin}), the speed ladder (Section~\ref{sec:ladderresults}),
+and the two scenario-construction results.
+
+One caveat bounds the claim in the other direction. This is a comparison of
+\emph{search sets} on a static population, not a reimplementation of Jenie's
+algorithm, which additionally orders its planes by a danger criterion and
+carries a buffer velocity set. Any difference measured here is attributable to
+the discretisation of the search alone.
+
+\subsection{Static density against encounter dynamics}\label{sec:density}
 
 Figure~\ref{fig:feasible} is a \emph{static} characterisation: $N$ intruders
 drawn uniformly in range throughout the sensing volume, so a large fraction of
@@ -583,21 +1194,37 @@ is noted in Section~\ref{sec:limits}.
         collides in almost all of them with the real one. The multi-intruder
         problem in that regime is not the one solved here: it requires the
         feasible set to be intersected with the set of velocities the vehicle
-        can actually \emph{reach} within the time available, which depends on
+        can actually \emph{reach} within the time available
+        \citep{vandenberg2011acceleration,zhou2015reachable,kamel2017robust}, which depends on
         mass, inertia, thrust limit and control law. That is the natural next
         piece of work, and the dynamics heuristic of the thesis is best
         understood as a one-parameter approximation to it.
-  \item \textbf{No speed increase.} The escape preserves speed. Encounters in
-        which no speed-preserving velocity is safe are reported as infeasible
-        rather than resolved by accelerating.
+  \item \textbf{The speed ladder is measured, not flown, and not tuned.} The
+        gains $(1, 2, 3)$ are the thesis's own integer steps, and no attempt was
+        made to find a better ladder or a continuous one. More importantly, the
+        regime in which it changes anything (Section~\ref{sec:closedloop}) is
+        the short-sensing regime this paper's ownship model does not cover, so
+        that row is a statement about geometry and not about a quadrotor.
+  \item \textbf{The scenario families are designed, not sampled.} Six
+        envelopes, chosen to be recognisable encounter types and parameterised
+        randomly within themselves, are not a traffic distribution. Nothing here
+        estimates how often such encounters occur.
+  \item \textbf{The twelve-plane comparison isolates the search set only.} It
+        uses this paper's obstacles, feasibility test and objective, so it is
+        not a reimplementation of \citet{jenie2016three}, which additionally
+        orders its planes by a danger criterion and carries a buffer velocity
+        set.
   \item \textbf{Perfect state information.} Intruder positions and velocities
-        are exact. The thesis reports position-estimate drift of up to $1$~m in
+        are exact, and no sensing model is included
+        \citep{gopalakrishnan2017prvo,choi2017velocity}. The thesis reports
+        position-estimate drift of up to $1$~m in
         flight, which at these obstacle geometries is not negligible, and no
         sensing model is included here.
   \item \textbf{Non-reactive intruders.} Every intruder flies a constant
         velocity. The reciprocal case, in which other vehicles run the same
         law, is untouched; it is well known that na\"ive velocity obstacles
-        oscillate under reciprocity.
+        oscillate under reciprocity
+        \citep{vandenberg2008reciprocal,snape2011hybrid}.
   \item \textbf{Simulation only.} Nothing here has been flown, in
         hardware-in-the-loop or otherwise. The single-intruder agreement is
         against a reference implementation that is itself validated against
@@ -621,12 +1248,31 @@ non-convex and can be empty. Working directly with that object gives a policy
 that is provably no less safe and measurably less aggressive than the original
 law on the case the original law was validated for, and that extends to several
 intruders provided it is allowed to re-plan continuously. The cost of not
-re-planning is not a degradation; at $N \geq 4$ it is total.
+re-planning is not a degradation; at $N \geq 4$ in converging traffic it is
+total, and even on indifferent mission traffic it is a breach in one encounter
+in four.
+
+Two of the results here are deflationary and are worth restating as such,
+because a reader is entitled to know which parts of a contribution survived
+being measured. The parent 3DVO method already resolved several intruders, so
+this work restores a capability that I-3DVO's own plane-selection contribution
+had given up rather than supplying a new one --- and searching the entire speed
+sphere, which is the obvious way to describe what is new, turns out to buy
+almost nothing over the twelve discrete planes that method used. What does carry
+weight is smaller and more specific: re-planning isolated as a requirement and
+measured in two traffic models, an explicit distance margin in place of an
+overturning heuristic, the thesis's own speed increase generalised to $N$
+intruders and shown to remove the empty-feasible-set failure, and two
+constructions of a multi-intruder benchmark that do not test what they appear
+to.
 
 The boundary of the approach is geometric and quantifiable: the feasible
 fraction of the speed sphere, which \eqref{eq:alpha} ties directly to sensing
 distance. At the distances considered here it is comfortable. Closing the gap to
 short sensing requires intersecting the feasible set with a reachable set, and
 that is the work this note is intended to set up.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
 
 \end{document}

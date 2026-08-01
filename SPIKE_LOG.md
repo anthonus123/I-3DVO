@@ -15,7 +15,22 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
 - **`multi/` is an extension, not a port** — it has no thesis counterpart and is the only
   part of this repo that is not validated against something recorded. Its `N = 1` case is
   checked against `i3dvo`; everything at `N > 1` is simulation only. `paper/README.md` lists
-  each claim against its evidence, and `paper/multi_intruder.pdf` (12 pp) is the write-up.
+  each claim against its evidence, and `paper/multi_intruder.pdf` (**24 pp**) is the write-up.
+- **THE PARENT METHOD ALREADY DID MULTI-INTRUDER (2026-08-01).** Jenie et al. 2016,
+  the thesis's reference [27], handles several intruders in 3D, non-cooperatively,
+  speed-preserving and minimum-turn, over a union of cones. The capability was **lost**
+  when the thesis replaced the twelve-plane search with its closed-form optimal plane.
+  `multi/` **restores** it rather than supplying it, and measurement says searching the
+  whole sphere buys **very little** over twelve planes (no case in 400 at `N <= 8`).
+  Do not let a future revision reintroduce a first-of-its-kind claim here.
+- **Neutral mission traffic is a third construction (2026-08-01), and it qualifies the
+  re-planning claim.** Commit-once breaches 79 % of converging `N = 2` encounters but
+  23.5 % of neutral-mission ones. Both numbers stand; neither replaces the other.
+  Six scenario families, 1200 encounters, **zero collisions**, largest turn 25.8°.
+- **The thesis's speed increase now generalises to N intruders** (a ladder of spheres):
+  empty feasible set 73.25 % → 0.50 % at `N = 32`. It **never fires** in closed loop at
+  `d_sens = 10 m`, and removes 22 collisions in 80 runs at 3.5 m — which is the
+  short-sensing regime the kinematic ownship cannot speak for.
 - **Subject:** Anthony Maalouly, *Geometric and Learning-based Collision Avoidance for
   Quadrotors*, MSc, McGill Mechanical Engineering, submitted 2021-12-15 (PDF compiled
   2022-03-30), 104 pages. Supervisors Inna Sharf, Iraj Mantegh. Chapter 2 = ICUAS 2021 [44].
@@ -1561,3 +1576,158 @@ work is now legible, but it is still simulation-only against a reference that is
 itself validated only for N = 1. The obvious next measurement is whether the
 minimum-turn policy's smaller turns survive the *dynamic* ownship of Chapter 2
 at `d_sens < 6 m`, which is exactly where the paper declines to go.
+
+---
+
+## Session 2026-08-01 (multi-intruder: literature, neutral traffic, speed ladder, 3D figures)
+
+**Did**
+
+Fanned out five subagents on the owner's instruction; three completed, two were
+killed by a session limit and their work was finished inline. Owner's brief: put
+multiple intruders into the I-3DVO methodology, review the literature, build on
+the existing work, regenerate the PDF with clear mathematics and 3D figures
+showing neutral intruders on their own missions being dodged, validate by
+simulation, come up with original ideas, and explain it so a mechanical
+engineering undergraduate can follow it.
+
+1. **Wrote the acceptance rule before the sweep** (`results/multi/SCENARIO_CRITERION.md`),
+   on the `results/chapter2/CRITERION.md` pattern, including a section naming in
+   advance the measurement that could embarrass the paper.
+2. **Literature review, 30 verified references** (`paper/references.bib`,
+   `results/multi/literature.md`). No field was copied from the thesis's printed
+   bibliography, whose numeric fields are damaged; unverifiable fields are
+   omitted rather than guessed, and what could not be verified is listed.
+3. **`multi/mission.py` + six scenario families** -- neutral traffic: each
+   intruder flies a fixed waypoint leg computed with no reference to the ownship.
+4. **`multi/planes.py`** -- Jenie's twelve-plane search set, evaluated against
+   the same obstacles and objective, so the comparison isolates the search set.
+5. **Generalised the thesis's contribution 2 (the speed gain `k`) to N
+   intruders** as a ladder of spheres, in `multi/policy.py`.
+6. **`multi/figures3d.py`** -- three figures: the headline 3D encounter flown
+   twice, the same encounter as separation against time, and a six-family gallery.
+7. **Four new experiments** in `multi/experiments.py`; `speed_gains` and a
+   `selector` hook threaded through `simulate.run`/`run_stream`.
+8. **Rewrote the paper: 12 pp -> 24 pp**, with a related-work section, a
+   plain-terms section for an undergraduate reader, the speed-ladder method and
+   results, the twelve-plane comparison, the neutral-mission construction and
+   its results, and a bibliography.
+
+**The finding that changed the paper's framing**
+
+**Jenie et al. 2016 -- the thesis's own reference [27], the paper the thesis
+corrects two equations in -- already did multi-intruder avoidance**: 3D,
+non-cooperative, speed-preserving, minimum-turn, over a union of cones, validated
+on 25,000 Monte Carlo samples and an eight-vehicle super-conflict. Verified
+against the full text, not a paraphrase. So the multi-intruder capability was
+present in the parent method and was **lost** when the thesis replaced the
+twelve-candidate plane search with its single closed-form optimal plane, which is
+defined for one intruder. The work **restores** a capability rather than
+supplying one, and the abstract, related-work section and conclusion now say so.
+
+**Measured this session (this machine, 2026-08-01, seed 20260731)**
+
+- **Neutral mission traffic, six families x 200 seeds: 0 collisions in all 1200
+  encounters**, 0 infeasible cycles, median turn 7.2-18.0 deg, largest turn
+  anywhere 25.8 deg. Qualifying scenarios under the fixed criterion: 468 of 1200.
+- **The re-planning claim is conditional on the traffic model.** Commit-once
+  breaches **79%** of converging two-intruder encounters and **23.5%**
+  (282/1200) of neutral-mission ones. The criterion named this in advance as the
+  measurement that could embarrass the paper; it did, and it is reported in the
+  results, in a new paragraph qualifying the re-planning section, and in the
+  abstract. What survives both populations: commit-once is safe at `N = 1` and
+  unsafe at every `N > 1` in every traffic model measured.
+- **Neutral traffic mostly serialises its conflicts.** Two obstacles bind at the
+  same instant in ~1% of seeds in five of six families; only `converging_swarm`
+  reaches 34/200. Simultaneous multi-intruder conflict is rare unless traffic is
+  dense -- which is why the converging construction was needed to exhibit it.
+- **The speed ladder removes the empty-feasible-set failure.** Static, 400
+  samples per N at `d_sens = 10 m`: empty fraction **73.25% -> 0.50%** at
+  `N = 32`, **3.25% -> 0.00%** at `N = 1`. The gain-1 column reproduces the
+  published `feasible_fraction` empty fractions **to the digit**, which is the
+  check that it is the same population. No turn is traded: encounters resolved
+  at `k > 1` turn *less* than those resolved at `k = 1`.
+- **Closed loop, the ladder has two halves and the first is a null.** At
+  `d_sens = 10 m` it **never fires** in 240 encounters with up to 64 scheduled
+  aircraft -- no cycle ever had an empty feasible set. Compress the encounter to
+  96 aircraft at `d_sens = 3.5 m` and gain-1 collides **22/80** with 32
+  infeasible runs, while the ladder collides **0/80** with 0. **That regime is
+  the short-sensing one this work excludes**, where a kinematic ownship is known
+  not to be what a rigid-body one does, and the paper labels it as geometry
+  rather than as a flyable result.
+- **Searching the whole sphere buys very little over twelve planes.** 400
+  samples per N: **no case at `N <= 8`** where the twelve-plane search reports an
+  empty feasible set and the sphere finds an escape; 5/400 at `N = 16` and 4/400
+  at `N = 32`, against 168 and 292 where **both** fail. Median extra turn
+  0.03-1.18 deg, falling to ~0.05 deg with 48 planes. Reported as a deflationary
+  result in its own subsection and in the conclusion.
+
+**Why**
+
+- *The criterion first, again.* "The ownship was on a collision course and the
+  algorithm dodged" is falsifiable only if what counts as a demonstration is
+  fixed before the sweep. Rule 1 (>= 2 distinct intruders breach with the law
+  off) is what stops the headline figure being one dodge and three fly-bys --
+  which is the 2026-07-31 complaint that the visualisations were not
+  understandable.
+- *The counterfactual is the deliverable.* `simulate.run(avoid=False)` and
+  `mission.unavoided_separations` exist so the paper can print, per intruder,
+  `0.24 m unavoided -> 1.50 m flown`. That is a measurement; a picture of a
+  curved trajectory is not.
+- *Delegate code and measurement, not prose.* The paper's voice and its
+  measured-vs-printed rules do not survive subagents. Every .tex edit is
+  first-hand.
+
+**Verified**
+
+- **264 tests pass** (was 249; 15 added), pyflakes clean over the whole tree
+  including the three new modules, and an AST scan confirms **zero try/except**.
+- **The published tables did not move.** `--only` merges; every pre-existing key
+  in `results/multi/experiments.json` (`replanning`, `single_intruder`,
+  `density`, `feasible_fraction`, `walkthrough`, `fixed_point`,
+  `exemplar_search`) is **byte-identical** to the committed version, checked by
+  diffing the parsed JSON against `git show HEAD:`.
+- **The speed ladder is inert at its default.** `speed_gains=(1.0,)` is the
+  identical computation; the gain-1 empty fractions reproduce the published
+  `feasible_fraction` column exactly, which is an independent confirmation.
+- **Every numeral in the new prose traces to `experiments.json`**, checked
+  mechanically rather than by eye. **One did not** -- a commit-once median
+  separation of 0.99 m taken from a subagent's report, which was a median over
+  *qualifying* seeds where the experiment records all 200. Corrected to the
+  recorded 1.02 / 1.29 m before the PDF was built.
+- **The 3D figures were inspected as rendered images**, not assumed. The first
+  render was defective in two ways -- the legend was clipped off the canvas and
+  the in-scene closest-approach labels overlapped into an unreadable clump
+  because four intruders converge within two seconds. Fixed by moving the misses
+  into a per-panel corner block in axes coordinates and rendering with a tight
+  bounding box, then re-inspected.
+- **Paper builds clean**: 24 pp, no LaTeX errors, no undefined references, no
+  undefined citations; 28 of the 30 bibliography entries are cited.
+
+**Not done / still true**
+
+- **Nothing here has been flown**, in SITL or otherwise. Unchanged.
+- The `tan2020three` reference is bibliographically verified but its **full text
+  was not retrievable** (Springer auth wall). It is the second most
+  novelty-relevant reference in the review and should be read before submission,
+  because if it also does multi-intruder plane selection it reinforces the
+  framing correction above.
+- The twelve-plane comparison is of **search sets on a static population**, not
+  a reimplementation of Jenie's algorithm, which also orders planes by a danger
+  criterion and carries a buffer velocity set. The dynamic comparison was not run.
+- The scenario families are **designed envelopes, not a traffic distribution**.
+  Nothing estimates how often such encounters occur.
+- The speed ladder's gains `(1, 2, 3)` are the thesis's integer steps; no better
+  or continuous ladder was searched for.
+
+**Next** -- see `## Next` above. Three items this session adds:
+
+1. **Read `tan2020three` and re-check the framing.** It is the one
+   novelty-relevant reference whose full text could not be retrieved.
+2. **Run the twelve-plane comparison dynamically.** The static answer is "the
+   sphere buys very little"; whether that survives inside encounters, where the
+   plane family is re-chosen every cycle, is unmeasured.
+3. **Decide whether the speed ladder should be on by default.** It is inert at
+   long sensing and decisive at short sensing -- which is exactly the regime the
+   kinematic ownship cannot speak for. Answering it properly needs the
+   reachable-set formulation already named as the next piece of work.

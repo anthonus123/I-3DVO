@@ -1,16 +1,19 @@
 # Multi-intruder extension: paper and its measurements
 
-`multi_intruder.pdf` (12 pp) is built from `multi_intruder.tex` and the figures in
-`figures/`. Every number in it is produced by `multi/experiments.py` and written
-to `results/multi/experiments.json`; nothing is typed into the text by hand.
+`multi_intruder.pdf` (24 pp) is built from `multi_intruder.tex`, the figures in
+`figures/` and `references.bib`. Every number in it is produced by
+`multi/experiments.py` and written to `results/multi/experiments.json`; nothing
+is typed into the text by hand. That invariant has been broken once (an 18.9
+degree figure quoted from a single run), so it is re-checked after every
+editing session by matching each numeral in the new prose against the JSON.
 
 Rebuild end to end:
 
-    python3 -m multi.experiments --out results/multi     # ~13 min, all six experiments
-                                                        # (the four sweeps dominate; the two
-                                                        #  exemplar experiments are ~20 s)
+    python3 -m multi.experiments --out results/multi     # ~45 min, all eleven experiments
     python3 -m multi.figures --out paper/figures
-    cd paper && pdflatex multi_intruder && pdflatex multi_intruder
+    python3 -m multi.figures3d --out paper/figures
+    cd paper && pdflatex multi_intruder && bibtex multi_intruder \
+        && pdflatex multi_intruder && pdflatex multi_intruder
 
 To re-measure one experiment without paying for the sweeps, `--only` merges into
 the existing JSON and leaves the rest untouched:
@@ -35,6 +38,13 @@ earlier version re-flew the encounter by hand inside `figures.py`; that is what
 | `sphere.pdf` | the set the policy actually searches, at both decisions — equal-area, centred on the current heading |
 | `scenario.pdf` | the fixed-collision-point construction against the stream one, both flown |
 | `replanning.pdf`, `feasible_fraction.pdf`, `turn_comparison.pdf` | the aggregate results |
+| `mission3d.pdf` | **the headline picture**: one encounter in 3D, flown straight into neutral mission traffic and then under the law |
+| `mission_separations.pdf` | the same encounter as distance against time, where "inside the protected zone" is a line on the page |
+| `gallery3d.pdf` | all six scenario families at their lowest qualifying seed |
+
+The three 3D figures are produced by `multi/figures3d.py` and obey the same rule:
+every track is a recorded `simulate.Trace`, and every counterfactual comes from
+`mission.unavoided_separations`, which is the scenario's own closed form.
 
 The exemplar encounter is **not** chosen by eye. `experiment_exemplar_search`
 scans 400 seeds against four criteria fixed in advance and breaks the tie on the
@@ -49,6 +59,21 @@ shortest spawn window; it selects seed 331, which is what the figures draw.
 | Continuous re-planning is required | commit-once: 0/400 collisions at `N = 1`, 317/400 at `N = 2`, 400/400 at `N = 6` |
 | The limit is geometric, not algorithmic | feasible fraction of the speed sphere 79% at `N = 1` down to 1% at `N = 32` |
 | The obvious benchmark is not a multi-intruder one | fixed collision point, 200 runs per point: median turn 19.5 deg at `N = 1`, 21.0 deg at `N = 24`, no collisions at any `N` |
+| It clears neutral mission traffic | six families x 200 seeds: 0 collisions in 1200 encounters, largest turn anywhere 25.8 deg |
+| ...but the re-planning claim is conditional on the traffic model | commit-once breaches 79% of converging `N = 2` encounters and 23.5% of neutral-mission ones |
+| The thesis's speed increase generalises to `N` | empty feasible set 73.25% -> 0.50% at `N = 32`; flown, it never fires at `d_sens = 10 m` and removes 22 collisions in 80 runs at 3.5 m |
+| Searching the whole sphere buys little over Jenie's twelve planes | 0 cases in 400 at `N <= 8` where twelve planes fail and the sphere succeeds; median extra turn 0.03-0.12 deg |
+
+## What the literature review changed
+
+`results/multi/literature.md` (30 verified references) established that the
+parent 3DVO method of Jenie et al. 2016 -- the thesis's reference [27] -- already
+handled several intruders in 3D, non-cooperatively, speed-preserving and
+minimum-turn. The multi-intruder capability was **lost** when the thesis replaced
+the twelve-plane search with its single closed-form optimal plane. The paper now
+says so in the abstract, in a related-work section, and in the conclusion, and
+`experiment_plane_family` measures the difference rather than asserting it. Two
+of the paper's results are consequently deflationary and are labelled as such.
 
 **Simulation only.** Nothing here has been flown. The `N = 1` agreement is against
 `i3dvo`, which reproduces 47 recorded 2021 runs bit-exactly, and that is the

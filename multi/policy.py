@@ -4,7 +4,9 @@ The thesis restricts the escape to the ownship's current speed (`k = 1` unless
 the short-sensing speed-up fires), so the search space is the **sphere** of
 radius `|v_o|`. Each velocity obstacle removes a region from that sphere, and
 the task is to find the point of the remaining set closest in angle to the
-current heading.
+current heading. `select`'s optional `speed_gains` generalises the thesis's
+speed-up to N intruders by searching a ladder of such spheres; it is off by
+default, and why that matters is in that function's docstring.
 
 Why this is not the thesis's search with a bigger loop: the single-intruder
 method reduces the sphere to a *circle* by choosing an avoidance plane, then
@@ -45,6 +47,7 @@ class Choice:
     feasible: bool              # was a clear velocity found at all?
     turn: float                 # angle from the current velocity, radians
     binding: int                # obstacles active at the moment of choosing
+    gain: float = 1.0           # speed multiplier the escape was found at (`k`)
 
 
 def fibonacci_sphere(count):
@@ -81,6 +84,14 @@ def _refine(heading, target, speed, obstacles):
     The lattice gives a feasible direction; this recovers the turn angle to a
     tolerance far below the lattice spacing, which matters because the turn
     angle is the quantity compared against the thesis.
+
+    At `speed > |v_own|` -- the speed-ladder rungs -- `t = 0` is no longer
+    necessarily blocked: flying straight ahead *faster* can already be clear,
+    because the obstacle cones have their apexes at the intruder velocities and
+    do not scale with the shell. The bisection handles that without a special
+    case, driving `high` to zero and returning the heading itself, which is a
+    pure speed increase with no turn -- precisely the thesis's Eq (2.30)
+    behaviour.
     """
     low, high = 0.0, 1.0
     for _ in range(BISECTION_STEPS):
@@ -93,8 +104,8 @@ def _refine(heading, target, speed, obstacles):
     return _slerp(heading, target, high)
 
 
-def select(v_own, obstacles, restrict_upward=False):
-    """The minimum-turn velocity clearing every obstacle, at unchanged speed.
+def select(v_own, obstacles, restrict_upward=False, speed_gains=(1.0,)):
+    """The minimum-turn velocity clearing every obstacle, at the smallest speed.
 
     Returns the current velocity unchanged when nothing is violated, so the
     caller can stream this every cycle and it acts only when it must.
@@ -104,6 +115,66 @@ def select(v_own, obstacles, restrict_upward=False):
     default here**: with several obstacles the upward half-sphere is often
     entirely covered, and Section 3.3.4 of the thesis already records that the
     restriction caused failure 16a and may have caused 23c.
+
+    ## The speed ladder (the thesis's contribution #2, generalised)
+
+    `speed_gains` is the ladder of multipliers `k` tried in order, searching the
+    sphere of radius `k*|v_o|` at each rung. It **defaults to `(1.0,)`, which is
+    exactly the speed-preserving search and returns a bit-identical `Choice`** --
+    the paper's published tables were measured with that behaviour, so the
+    default is not allowed to move. Pass `(1.0, 2.0, 3.0)` to enable the ladder.
+
+    The thesis's own version (Eq 2.30) steps `k` from 1 by +1 until the
+    discriminant of the turn equation turns positive, because when short sensing
+    makes the conic hyperbolic, *pure turning has no solution*. The
+    multi-intruder analogue of "no solution" is an empty feasible set on the
+    speed sphere, and the same remedy applies for the same geometric reason:
+    each obstacle is a cone with its apex at the **intruder's** velocity `v_j`,
+    not at the origin, so the shell of radius `k*|v_o|` is *not* a scaled copy of
+    the shell of radius `|v_o|`. Growing the shell moves it relative to every
+    apex and can carry part of it outside a cone that swallowed the smaller one
+    whole. Each rung is therefore re-tested from scratch against every obstacle;
+    nothing about a rung can be inferred from the one below it.
+
+    ## Why lexicographic, and what the alternative would be
+
+    The objective is *smallest feasible gain first, then minimum turn within
+    that shell* -- so `k` is only ever raised when the whole shell below is
+    blocked, and among the survivors at that `k` the nearest to the current
+    heading wins. This is chosen because it is the thesis's own rule ("step `k`
+    until a solution exists", not "trade `k` against the turn") and because it
+    is explicable: a reader can say what the policy will do without knowing a
+    weight.
+
+    The alternative is a scalarised cost, `turn + lambda*(k - 1)`, minimised over
+    all rungs at once. It is rejected because `lambda` has no principled value
+    anywhere in the thesis -- it would price radians against speed multiples by
+    fiat -- and because it makes the default non-inert.
+
+    **The price of the lexicographic rule is measured, not hypothetical.** On the
+    paper's static sweep (2026-08-01, `d_sens = 10 m`, 400 samples per N), among
+    the encounters already feasible at `k = 1` the `k = 2` shell offered a
+    strictly smaller turn in 386 of 387 cases at `N = 1` and 387 of 387 at
+    `N = 2`, median saving 22 to 42 degrees across `N = 1..32`. So a scalarised
+    objective with any small `lambda` would speed up in essentially *every*
+    encounter, which is manifestly not the thesis's "step `k` until a solution
+    exists" -- it is a different law. Lexicographic keeps the speed increase a
+    last resort, at the cost of turning further than necessary almost every time
+    it declines to use it. It never trades safety, only aggressiveness.
+
+    The ladder is a finite tuple, which also settles D10 by construction: the
+    flown speed-up loop had no iteration cap (the port added `Params.max_gain`),
+    whereas an explicit ladder cannot fail to terminate.
+
+    ## Two things the caller should know before switching it on
+
+    The thesis raises `k` only in the short-sensing regime, which this module
+    explicitly excludes -- so using the mechanism at `d_sens = 10 m` is using it
+    outside its provenance, justified by the multi-intruder empty set rather than
+    by a hyperbolic conic. And `simulate.py`'s kinematic ownship is justified by
+    a measurement about *turning* at unchanged speed; a `k = 3` escape is a
+    larger velocity change than a 90-degree constant-speed turn, so that
+    justification covers the ladder less well than it covers the default.
     """
     v_own = np.asarray(v_own, dtype=float)
     speed = float(np.linalg.norm(v_own))
@@ -118,19 +189,25 @@ def select(v_own, obstacles, restrict_upward=False):
     heading = v_own / speed
     candidates = _LATTICE[_LATTICE[:, 2] <= 0.0] if restrict_upward else _LATTICE
 
-    # One vectorised pass over the whole lattice, then nearest-first among the
-    # survivors: the first clear direction is the minimum-turn one to within
-    # the lattice spacing, and the bisection tightens it from there.
-    clear = ~blocked_mask(obstacles, speed * candidates)
-    if clear.any():
-        survivors = candidates[clear]
-        best = survivors[int(np.argmax(survivors @ heading))]
-        refined = _refine(heading, best, speed, obstacles)
-        turn = float(np.arccos(np.clip(heading @ refined, -1.0, 1.0)))
+    for gain in speed_gains:
+        shell = gain * speed
 
-        return Choice(speed * refined, True, True, turn, binding)
+        # One vectorised pass over the whole lattice, then nearest-first among
+        # the survivors: the first clear direction is the minimum-turn one to
+        # within the lattice spacing, and the bisection tightens it from there.
+        # Done per rung rather than for all rungs at once, so the overwhelming
+        # majority of encounters -- resolved at `k = 1` -- pay for one pass.
+        clear = ~blocked_mask(obstacles, shell * candidates)
+        if clear.any():
+            survivors = candidates[clear]
+            best = survivors[int(np.argmax(survivors @ heading))]
+            refined = _refine(heading, best, shell, obstacles)
+            turn = float(np.arccos(np.clip(heading @ refined, -1.0, 1.0)))
 
-    # Every sampled direction is inside some obstacle. Report it rather than
-    # returning something arbitrary: an empty feasible set is a real outcome of
-    # the multi-intruder problem and the caller must be able to see it.
+            return Choice(shell * refined, True, True, turn, binding, gain)
+
+    # Every sampled direction on every shell is inside some obstacle. Report it
+    # rather than returning something arbitrary: an empty feasible set is a real
+    # outcome of the multi-intruder problem and the caller must be able to see
+    # it. The reported gain is 1.0 because no escape was flown at all.
     return Choice(v_own, True, False, 0.0, binding)

@@ -18,6 +18,15 @@ here and is named as the next piece of work.
 to the first escape velocity, which is what `ode4.m`'s 1e-5 gate does in
 practice (the dynamic ownship's velocity error never re-crosses it inside a
 15 s run, so each run commands exactly one escape).
+
+`avoid=False` is a third setting and a different kind of thing: the law is not
+consulted at all, so the ownship holds its initial velocity for the whole run.
+It is the **counterfactual**, not a policy -- it is what turns "the ownship was
+on a collision course" from an assertion into a measurement, by flying the
+encounter with nothing steering. Note that the run still stops at the first
+protected-zone breach, so a caller that needs to count *every* breach (rule 1 of
+`results/multi/SCENARIO_CRITERION.md`) must propagate the straight lines itself;
+`multi.mission.unavoided_separations` does, and is pinned against this path.
 """
 
 from dataclasses import dataclass, field
@@ -100,7 +109,8 @@ class Outcome:
 
 
 def run(encounter, rpz=1.0, d_sens=10.0, replan=True, buffer_rate=0.0,
-        restrict_upward=False, margin=0.5, trace=False):
+        restrict_upward=False, margin=0.5, trace=False, avoid=True,
+        speed_gains=(1.0,), selector=select):
     """Propagate the encounter to `t_final` or to the first protected-zone breach."""
     x_own = np.array(encounter.x_own, dtype=float)
     v_own = np.array(encounter.v_own, dtype=float)
@@ -129,11 +139,12 @@ def run(encounter, rpz=1.0, d_sens=10.0, replan=True, buffer_rate=0.0,
 
         turn = 0.0
         binding = 0
-        if replan or not committed:
+        if avoid and (replan or not committed):
             obstacles = obstacle.build(x_own, v_own, zip(x_int, v_int),
                                        rpz, d_sens, buffer_rate, step,
                                        margin=margin)
-            choice = select(v_own, obstacles, restrict_upward=restrict_upward)
+            choice = selector(v_own, obstacles, restrict_upward=restrict_upward,
+                              speed_gains=speed_gains)
             max_binding = max(max_binding, choice.binding)
             binding = choice.binding
             if choice.engaged:
@@ -159,7 +170,8 @@ def run(encounter, rpz=1.0, d_sens=10.0, replan=True, buffer_rate=0.0,
 
 
 def run_stream(stream, rpz=1.0, d_sens=10.0, replan=True, buffer_rate=0.0,
-               restrict_upward=False, margin=0.5, trace=False):
+               restrict_upward=False, margin=0.5, trace=False, avoid=True,
+               speed_gains=(1.0,), selector=select):
     """Fly a `stream` scenario, launching intruders on schedule.
 
     The difference from `run` is only where the intruders come from: each is
@@ -210,11 +222,12 @@ def run_stream(stream, rpz=1.0, d_sens=10.0, replan=True, buffer_rate=0.0,
                 return Outcome(True, min_separation, engagements, infeasible,
                                max_binding, max_turn, max_live, history)
 
-            if replan or not committed:
+            if avoid and (replan or not committed):
                 obstacles = obstacle.build(x_own, v_own, zip(x_int, v_int),
                                            rpz, d_sens, buffer_rate, step,
                                            margin=margin)
-                choice = select(v_own, obstacles, restrict_upward=restrict_upward)
+                choice = selector(v_own, obstacles, restrict_upward=restrict_upward,
+                              speed_gains=speed_gains)
                 max_binding = max(max_binding, choice.binding)
                 binding = choice.binding
                 if choice.engaged:

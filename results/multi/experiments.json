@@ -1,5 +1,5 @@
 {
-  "generated": "2026-07-31T21:42:48",
+  "generated": "2026-08-01T08:21:08",
   "machine": "anthony-System-Product-Name",
   "python": "3.10.12",
   "numpy": "2.2.6",
@@ -548,5 +548,844 @@
     ],
     "chosen": 331,
     "tie_break": "shortest interval between the first and last spawn"
-  }
+  },
+  "speed_ladder": [
+    {
+      "count": 1,
+      "d_sens": 10.0,
+      "empty_fraction_plain": 0.0325,
+      "empty_fraction_ladder": 0.0,
+      "resolved_at_gain": {
+        "1": 387,
+        "2": 13,
+        "3": 0
+      },
+      "turn_median_gain1_deg": 23.3,
+      "turn_median_gained_deg": 33.4
+    },
+    {
+      "count": 2,
+      "d_sens": 10.0,
+      "empty_fraction_plain": 0.0325,
+      "empty_fraction_ladder": 0.0,
+      "resolved_at_gain": {
+        "1": 387,
+        "2": 13,
+        "3": 0
+      },
+      "turn_median_gain1_deg": 31.3,
+      "turn_median_gained_deg": 15.2
+    },
+    {
+      "count": 4,
+      "d_sens": 10.0,
+      "empty_fraction_plain": 0.1125,
+      "empty_fraction_ladder": 0.0,
+      "resolved_at_gain": {
+        "1": 355,
+        "2": 44,
+        "3": 1
+      },
+      "turn_median_gain1_deg": 43.9,
+      "turn_median_gained_deg": 34.8
+    },
+    {
+      "count": 8,
+      "d_sens": 10.0,
+      "empty_fraction_plain": 0.1425,
+      "empty_fraction_ladder": 0.0,
+      "resolved_at_gain": {
+        "1": 343,
+        "2": 54,
+        "3": 3
+      },
+      "turn_median_gain1_deg": 63.4,
+      "turn_median_gained_deg": 40.0
+    },
+    {
+      "count": 16,
+      "d_sens": 10.0,
+      "empty_fraction_plain": 0.4225,
+      "empty_fraction_ladder": 0.0,
+      "resolved_at_gain": {
+        "1": 231,
+        "2": 164,
+        "3": 5
+      },
+      "turn_median_gain1_deg": 76.8,
+      "turn_median_gained_deg": 41.0
+    },
+    {
+      "count": 32,
+      "d_sens": 10.0,
+      "empty_fraction_plain": 0.7325,
+      "empty_fraction_ladder": 0.005,
+      "resolved_at_gain": {
+        "1": 107,
+        "2": 232,
+        "3": 59
+      },
+      "turn_median_gain1_deg": 103.4,
+      "turn_median_gained_deg": 57.1
+    }
+  ],
+  "plane_family": [
+    {
+      "count": 1,
+      "planes": 12,
+      "engaged": 400,
+      "empty_only_for_planes": 0,
+      "empty_for_both": 13,
+      "extra_turn_median_deg": 0.03,
+      "extra_turn_p90_deg": 0.39,
+      "extra_turn_max_deg": 0.91
+    },
+    {
+      "count": 1,
+      "planes": 24,
+      "engaged": 400,
+      "empty_only_for_planes": 0,
+      "empty_for_both": 13,
+      "extra_turn_median_deg": 0.09,
+      "extra_turn_p90_deg": 0.48,
+      "extra_turn_max_deg": 0.91
+    },
+    {
+      "count": 1,
+      "planes": 48,
+      "engaged": 400,
+      "empty_only_for_planes": 0,
+      "empty_for_both": 13,
+      "extra_turn_median_deg": 0.13,
+      "extra_turn_p90_deg": 0.57,
+      "extra_turn_max_deg": 0.91
+    },
+    {
+      "count": 2,
+      "planes": 12,
+      "engaged": 400,
+      "empty_only_for_planes": 0,
+      "empty_for_both": 13,
+      "extra_turn_median_deg": 0.02,
+      "extra_turn_p90_deg": 0.43,
+      "extra_turn_max_deg": 2.56
+    },
+    {
+      "count": 2,
+      "planes": 24,
+      "engaged": 400,
+      "empty_only_for_planes": 0,
+      "empty_for_both": 13,
+      "extra_turn_median_deg": 0.03,
+      "extra_turn_p90_deg": 0.47,
+      "extra_turn_max_deg": 1.26
+    },
+    {
+      "count": 2,
+      "planes": 48,
+      "engaged": 400,
+      "empty_only_for_planes": 0,
+      "empty_for_both": 13,
+      "extra_turn_median_deg": 0.08,
+      "extra_turn_p90_deg": 0.57,
+      "extra_turn_max_deg": 0.85
+    },
+    {
+      "count": 4,
+      "planes": 12,
+      "engaged": 400,
+      "empty_only_for_planes": 0,
+      "empty_for_both": 45,
+      "extra_turn_median_deg": 0.03,
+      "extra_turn_p90_deg": 0.63,
+      "extra_turn_max_deg": 8.83
+    },
+    {
+      "count": 4,
+      "planes": 24,
+      "engaged": 400,
+      "empty_only_for_planes": 0,
+      "empty_for_both": 45,
+      "extra_turn_median_deg": 0.05,
+      "extra_turn_p90_deg": 0.54,
+      "extra_turn_max_deg": 7.01
+    },
+    {
+      "count": 4,
+      "planes": 48,
+      "engaged": 400,
+      "empty_only_for_planes": 0,
+      "empty_for_both": 45,
+      "extra_turn_median_deg": 0.08,
+      "extra_turn_p90_deg": 0.57,
+      "extra_turn_max_deg": 7.01
+    },
+    {
+      "count": 8,
+      "planes": 12,
+      "engaged": 400,
+      "empty_only_for_planes": 0,
+      "empty_for_both": 57,
+      "extra_turn_median_deg": 0.12,
+      "extra_turn_p90_deg": 2.62,
+      "extra_turn_max_deg": 27.33
+    },
+    {
+      "count": 8,
+      "planes": 24,
+      "engaged": 400,
+      "empty_only_for_planes": 0,
+      "empty_for_both": 57,
+      "extra_turn_median_deg": 0.06,
+      "extra_turn_p90_deg": 1.05,
+      "extra_turn_max_deg": 12.68
+    },
+    {
+      "count": 8,
+      "planes": 48,
+      "engaged": 400,
+      "empty_only_for_planes": 0,
+      "empty_for_both": 57,
+      "extra_turn_median_deg": 0.04,
+      "extra_turn_p90_deg": 0.61,
+      "extra_turn_max_deg": 5.25
+    },
+    {
+      "count": 16,
+      "planes": 12,
+      "engaged": 400,
+      "empty_only_for_planes": 5,
+      "empty_for_both": 168,
+      "extra_turn_median_deg": 0.63,
+      "extra_turn_p90_deg": 5.74,
+      "extra_turn_max_deg": 26.65
+    },
+    {
+      "count": 16,
+      "planes": 24,
+      "engaged": 400,
+      "empty_only_for_planes": 2,
+      "empty_for_both": 168,
+      "extra_turn_median_deg": 0.14,
+      "extra_turn_p90_deg": 2.8,
+      "extra_turn_max_deg": 22.32
+    },
+    {
+      "count": 16,
+      "planes": 48,
+      "engaged": 400,
+      "empty_only_for_planes": 1,
+      "empty_for_both": 168,
+      "extra_turn_median_deg": 0.03,
+      "extra_turn_p90_deg": 0.93,
+      "extra_turn_max_deg": 6.45
+    },
+    {
+      "count": 32,
+      "planes": 12,
+      "engaged": 400,
+      "empty_only_for_planes": 4,
+      "empty_for_both": 292,
+      "extra_turn_median_deg": 1.18,
+      "extra_turn_p90_deg": 7.99,
+      "extra_turn_max_deg": 56.97
+    },
+    {
+      "count": 32,
+      "planes": 24,
+      "engaged": 400,
+      "empty_only_for_planes": 1,
+      "empty_for_both": 292,
+      "extra_turn_median_deg": 0.4,
+      "extra_turn_p90_deg": 3.16,
+      "extra_turn_max_deg": 26.07
+    },
+    {
+      "count": 32,
+      "planes": 48,
+      "engaged": 400,
+      "empty_only_for_planes": 1,
+      "empty_for_both": 292,
+      "extra_turn_median_deg": 0.05,
+      "extra_turn_p90_deg": 1.23,
+      "extra_turn_max_deg": 22.31
+    }
+  ],
+  "missions": [
+    {
+      "family": "head_on",
+      "seeds_scanned": 200,
+      "qualifying": 28,
+      "exemplar_seed": 7,
+      "intruders_median": 3,
+      "flown_collisions": 0,
+      "flown_infeasible_runs": 0,
+      "max_binding_counts": {
+        "1": 199,
+        "2": 1
+      },
+      "turn_median_deg": 18.0,
+      "turn_max_deg": 25.8,
+      "commit_once_breaches_qualifying": 12,
+      "commit_once_breaches_all": 23,
+      "commit_once_min_separation_median": 1.5,
+      "exemplar": {
+        "seed": 7,
+        "intruders": [
+          {
+            "index": 1,
+            "unavoided_min": 0.435,
+            "unavoided_time": 12.65,
+            "flown_min": 1.527,
+            "flown_time": 12.6
+          },
+          {
+            "index": 2,
+            "unavoided_min": 0.441,
+            "unavoided_time": 17.5,
+            "flown_min": 1.5,
+            "flown_time": 19.25
+          }
+        ],
+        "engagement_episodes": 2,
+        "max_binding": 1,
+        "max_turn_deg": 13.9,
+        "commit_once_collided": false,
+        "commit_once_min_separation": 1.436
+      }
+    },
+    {
+      "family": "crossing",
+      "seeds_scanned": 200,
+      "qualifying": 47,
+      "exemplar_seed": 0,
+      "intruders_median": 3,
+      "flown_collisions": 0,
+      "flown_infeasible_runs": 0,
+      "max_binding_counts": {
+        "1": 198,
+        "2": 2
+      },
+      "turn_median_deg": 11.0,
+      "turn_max_deg": 23.2,
+      "commit_once_breaches_qualifying": 9,
+      "commit_once_breaches_all": 22,
+      "commit_once_min_separation_median": 1.5,
+      "exemplar": {
+        "seed": 0,
+        "intruders": [
+          {
+            "index": 1,
+            "unavoided_min": 0.36,
+            "unavoided_time": 9.2,
+            "flown_min": 1.766,
+            "flown_time": 9.2
+          },
+          {
+            "index": 2,
+            "unavoided_min": 0.077,
+            "unavoided_time": 8.95,
+            "flown_min": 1.5,
+            "flown_time": 8.9
+          },
+          {
+            "index": 3,
+            "unavoided_min": 0.587,
+            "unavoided_time": 9.35,
+            "flown_min": 1.971,
+            "flown_time": 9.4
+          },
+          {
+            "index": 4,
+            "unavoided_min": 0.165,
+            "unavoided_time": 17.6,
+            "flown_min": 3.137,
+            "flown_time": 17.2
+          }
+        ],
+        "engagement_episodes": 2,
+        "max_binding": 1,
+        "max_turn_deg": 7.6,
+        "commit_once_collided": false,
+        "commit_once_min_separation": 1.066
+      }
+    },
+    {
+      "family": "overtaking",
+      "seeds_scanned": 200,
+      "qualifying": 35,
+      "exemplar_seed": 0,
+      "intruders_median": 3,
+      "flown_collisions": 0,
+      "flown_infeasible_runs": 0,
+      "max_binding_counts": {
+        "1": 199,
+        "2": 1
+      },
+      "turn_median_deg": 11.4,
+      "turn_max_deg": 20.2,
+      "commit_once_breaches_qualifying": 9,
+      "commit_once_breaches_all": 24,
+      "commit_once_min_separation_median": 1.5,
+      "exemplar": {
+        "seed": 0,
+        "intruders": [
+          {
+            "index": 1,
+            "unavoided_min": 0.414,
+            "unavoided_time": 17.25,
+            "flown_min": 2.23,
+            "flown_time": 16.8
+          },
+          {
+            "index": 2,
+            "unavoided_min": 0.155,
+            "unavoided_time": 13.45,
+            "flown_min": 2.104,
+            "flown_time": 13.3
+          },
+          {
+            "index": 3,
+            "unavoided_min": 0.264,
+            "unavoided_time": 10.55,
+            "flown_min": 1.5,
+            "flown_time": 10.2
+          }
+        ],
+        "engagement_episodes": 2,
+        "max_binding": 1,
+        "max_turn_deg": 6.4,
+        "commit_once_collided": false,
+        "commit_once_min_separation": 1.014
+      }
+    },
+    {
+      "family": "descending_merge",
+      "seeds_scanned": 200,
+      "qualifying": 97,
+      "exemplar_seed": 2,
+      "intruders_median": 3,
+      "flown_collisions": 0,
+      "flown_infeasible_runs": 0,
+      "max_binding_counts": {
+        "1": 197,
+        "2": 3
+      },
+      "turn_median_deg": 11.1,
+      "turn_max_deg": 25.4,
+      "commit_once_breaches_qualifying": 58,
+      "commit_once_breaches_all": 69,
+      "commit_once_min_separation_median": 1.292,
+      "exemplar": {
+        "seed": 2,
+        "intruders": [
+          {
+            "index": 1,
+            "unavoided_min": 0.372,
+            "unavoided_time": 19.5,
+            "flown_min": 4.365,
+            "flown_time": 18.95
+          },
+          {
+            "index": 2,
+            "unavoided_min": 0.235,
+            "unavoided_time": 10.95,
+            "flown_min": 1.5,
+            "flown_time": 10.75
+          },
+          {
+            "index": 3,
+            "unavoided_min": 0.417,
+            "unavoided_time": 13.5,
+            "flown_min": 2.656,
+            "flown_time": 13.75
+          },
+          {
+            "index": 4,
+            "unavoided_min": 0.304,
+            "unavoided_time": 10.4,
+            "flown_min": 1.673,
+            "flown_time": 10.3
+          }
+        ],
+        "engagement_episodes": 2,
+        "max_binding": 1,
+        "max_turn_deg": 13.9,
+        "commit_once_collided": false,
+        "commit_once_min_separation": 1.296
+      }
+    },
+    {
+      "family": "corridor",
+      "seeds_scanned": 200,
+      "qualifying": 94,
+      "exemplar_seed": 4,
+      "intruders_median": 4,
+      "flown_collisions": 0,
+      "flown_infeasible_runs": 0,
+      "max_binding_counts": {
+        "1": 196,
+        "2": 4
+      },
+      "turn_median_deg": 9.2,
+      "turn_max_deg": 23.6,
+      "commit_once_breaches_qualifying": 30,
+      "commit_once_breaches_all": 49,
+      "commit_once_min_separation_median": 1.368,
+      "exemplar": {
+        "seed": 4,
+        "intruders": [
+          {
+            "index": 1,
+            "unavoided_min": 0.043,
+            "unavoided_time": 15.8,
+            "flown_min": 1.923,
+            "flown_time": 14.6
+          },
+          {
+            "index": 2,
+            "unavoided_min": 0.576,
+            "unavoided_time": 20.75,
+            "flown_min": 2.471,
+            "flown_time": 20.85
+          },
+          {
+            "index": 3,
+            "unavoided_min": 0.293,
+            "unavoided_time": 16.9,
+            "flown_min": 1.957,
+            "flown_time": 16.55
+          },
+          {
+            "index": 4,
+            "unavoided_min": 0.161,
+            "unavoided_time": 13.55,
+            "flown_min": 1.501,
+            "flown_time": 13.55
+          },
+          {
+            "index": 5,
+            "unavoided_min": 0.185,
+            "unavoided_time": 17.9,
+            "flown_min": 2.311,
+            "flown_time": 17.9
+          }
+        ],
+        "engagement_episodes": 2,
+        "max_binding": 1,
+        "max_turn_deg": 6.0,
+        "commit_once_collided": false,
+        "commit_once_min_separation": 1.153
+      }
+    },
+    {
+      "family": "converging_swarm",
+      "seeds_scanned": 200,
+      "qualifying": 167,
+      "exemplar_seed": 0,
+      "intruders_median": 7,
+      "flown_collisions": 0,
+      "flown_infeasible_runs": 0,
+      "max_binding_counts": {
+        "1": 166,
+        "2": 27,
+        "3": 6,
+        "4": 1
+      },
+      "turn_median_deg": 7.2,
+      "turn_max_deg": 20.1,
+      "commit_once_breaches_qualifying": 85,
+      "commit_once_breaches_all": 95,
+      "commit_once_min_separation_median": 1.023,
+      "exemplar": {
+        "seed": 0,
+        "intruders": [
+          {
+            "index": 1,
+            "unavoided_min": 0.214,
+            "unavoided_time": 13.05,
+            "flown_min": 1.547,
+            "flown_time": 13.0
+          },
+          {
+            "index": 2,
+            "unavoided_min": 0.265,
+            "unavoided_time": 16.65,
+            "flown_min": 2.194,
+            "flown_time": 12.6
+          },
+          {
+            "index": 3,
+            "unavoided_min": 0.157,
+            "unavoided_time": 14.75,
+            "flown_min": 2.137,
+            "flown_time": 14.95
+          },
+          {
+            "index": 4,
+            "unavoided_min": 0.264,
+            "unavoided_time": 18.75,
+            "flown_min": 2.795,
+            "flown_time": 16.6
+          },
+          {
+            "index": 5,
+            "unavoided_min": 0.194,
+            "unavoided_time": 15.95,
+            "flown_min": 1.501,
+            "flown_time": 16.7
+          },
+          {
+            "index": 6,
+            "unavoided_min": 0.501,
+            "unavoided_time": 16.3,
+            "flown_min": 1.601,
+            "flown_time": 16.95
+          },
+          {
+            "index": 7,
+            "unavoided_min": 0.306,
+            "unavoided_time": 17.0,
+            "flown_min": 2.268,
+            "flown_time": 18.55
+          }
+        ],
+        "engagement_episodes": 3,
+        "max_binding": 1,
+        "max_turn_deg": 6.7,
+        "commit_once_collided": true,
+        "commit_once_min_separation": 0.982
+      }
+    }
+  ],
+  "ladder_closed_loop": [
+    {
+      "regime": "long sensing",
+      "count": 16,
+      "d_sens": 10.0,
+      "spawn_range": 12.0,
+      "ladder": [
+        1.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 12,
+      "max_turn_median_deg": 19.9,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "long sensing",
+      "count": 16,
+      "d_sens": 10.0,
+      "spawn_range": 12.0,
+      "ladder": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 12,
+      "max_turn_median_deg": 19.9,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "long sensing",
+      "count": 32,
+      "d_sens": 10.0,
+      "spawn_range": 12.0,
+      "ladder": [
+        1.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 21,
+      "max_turn_median_deg": 20.7,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "long sensing",
+      "count": 32,
+      "d_sens": 10.0,
+      "spawn_range": 12.0,
+      "ladder": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 21,
+      "max_turn_median_deg": 20.7,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "long sensing",
+      "count": 64,
+      "d_sens": 10.0,
+      "spawn_range": 12.0,
+      "ladder": [
+        1.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 36,
+      "max_turn_median_deg": 21.2,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "long sensing",
+      "count": 64,
+      "d_sens": 10.0,
+      "spawn_range": 12.0,
+      "ladder": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 36,
+      "max_turn_median_deg": 21.2,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "close traffic",
+      "count": 64,
+      "d_sens": 5.0,
+      "spawn_range": 6.0,
+      "ladder": [
+        1.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 1,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 42,
+      "max_turn_median_deg": 43.7,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "close traffic",
+      "count": 64,
+      "d_sens": 5.0,
+      "spawn_range": 6.0,
+      "ladder": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 42,
+      "max_turn_median_deg": 43.7,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 1
+    },
+    {
+      "regime": "close traffic",
+      "count": 96,
+      "d_sens": 5.0,
+      "spawn_range": 6.0,
+      "ladder": [
+        1.0
+      ],
+      "runs": 80,
+      "collisions": 1,
+      "runs_with_infeasible_cycle": 5,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 56,
+      "max_turn_median_deg": 43.9,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "close traffic",
+      "count": 96,
+      "d_sens": 5.0,
+      "spawn_range": 6.0,
+      "ladder": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 56,
+      "max_turn_median_deg": 43.9,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 5
+    },
+    {
+      "regime": "close traffic",
+      "count": 96,
+      "d_sens": 3.5,
+      "spawn_range": 4.0,
+      "ladder": [
+        1.0
+      ],
+      "runs": 80,
+      "collisions": 22,
+      "runs_with_infeasible_cycle": 32,
+      "min_separation_p5": 0.925,
+      "min_separation_median": 1.5,
+      "engagements_median": 65,
+      "max_turn_median_deg": 66.5,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "close traffic",
+      "count": 96,
+      "d_sens": 3.5,
+      "spawn_range": 4.0,
+      "ladder": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 64,
+      "max_turn_median_deg": 66.0,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 32
+    }
+  ]
 }

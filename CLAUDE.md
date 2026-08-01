@@ -371,6 +371,40 @@ Two further things the thesis results do **not** cover on this path:
   tracks are dead-reckoned and clamped at 2 s. This is a real degradation of the
   sensing assumption.
 
+## The multi-intruder extension (`multi/` + `paper/`)
+
+Not a port. No thesis counterpart, validated only against `i3dvo` at `N = 1`.
+Three facts a future session must not re-derive or accidentally reverse:
+
+- **Jenie [27] already did multi-intruder avoidance** — 3D, non-cooperative,
+  speed-preserving, minimum-turn, over a union of cones, on 25,000 Monte Carlo
+  samples. The capability was **lost** in I-3DVO, as a side effect of its own
+  first contribution (the closed-form optimal plane is defined for one
+  intruder). `multi/` **restores** it. Verified 2026-08-01 against the full text
+  of Jenie 2016, not a paraphrase. **Never write a first-of-its-kind claim here.**
+- **Searching the whole speed sphere buys very little over twelve planes.**
+  Measured 2026-08-01, `multi.experiments.experiment_plane_family`: no case in
+  400 at `N <= 8` where twelve planes report an empty feasible set and the
+  sphere finds an escape; median extra turn 0.03–1.18°. The load-bearing
+  contributions are elsewhere — re-planning, the margin, the speed ladder, and
+  the two scenario-construction results.
+- **The re-planning claim is conditional on the traffic model.** Commit-once
+  breaches **79 %** of converging two-intruder encounters and **23.5 %** of
+  neutral-mission ones (six families, 1200 encounters, 2026-08-01). Both are
+  measured; neither replaces the other. What survives both: commit-once is safe
+  at `N = 1` and unsafe at every `N > 1` measured.
+
+Three constructions exist and they are not interchangeable —
+`scenario.py` aims every intruder at a fixed collision point (the benchmark that
+is *not* one, flat in `N`), `stream.py` aims each at the ownship's live velocity
+(converging traffic), and `mission.py` aims none of them at anything (neutral
+waypoint legs). `results/multi/SCENARIO_CRITERION.md` fixes what counts as a
+demonstration, and was written before the sweep.
+
+The speed ladder generalises the thesis's contribution 2 to `N` intruders.
+`speed_gains=(1.0,)` is the default and is **bit-identical** to the pre-ladder
+behaviour — the published tables depend on that.
+
 ## Code style
 
 - **Never use try/except.** Explicit result/error checks, per the user's global rule.
