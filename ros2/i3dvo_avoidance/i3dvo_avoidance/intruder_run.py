@@ -64,9 +64,14 @@ class IntruderRun(Node):
 
         self.declare_parameter("speed", 2.0)
         self.declare_parameter("overshoot", 2.0)
+        # Metres this drone flies BELOW the ownship, measured from the
+        # ownship's own track rather than assumed from two takeoff altitudes.
+        # See `fire`.
+        self.declare_parameter("vertical_split", 0.5)
 
         self.speed = self.get_parameter("speed").value
         self.overshoot = self.get_parameter("overshoot").value
+        self.vertical_split = self.get_parameter("vertical_split").value
 
         self.own_id = _drone_id_from_namespace(self.get_namespace())
         self.position = None
@@ -151,11 +156,36 @@ class IntruderRun(Node):
         # the ownship.
         return self.position[:2] + self.overshoot * (meet - self.position[:2])
 
-    def fire(self, destination):
+    def fire(self, destination, own):
+        """Reposition onto the intercept, `vertical_split` below the ownship.
+
+        The altitude is taken from the ownship's TRACK, not from this drone's
+        own current altitude and not from the mission's `takeoff_altitude`.
+        Measured 2026-08-01 across four SITL runs: the two aircraft settle
+        within about a metre of their commanded altitudes, and independently --
+        one run put the intruder 0.99 m high, which inverted a 0.5 m split and
+        left the intruder *above* the ownship. That destroys the encounter
+        twice over: the escape is upward-only (D2), so the ownship climbs
+        toward the intruder, and the vertical miss alone exceeds `rpz`, so
+        there was no conflict to resolve.
+
+        The usable band is narrow -- D12's guard needs the elevation above
+        ~2 deg, which at 10 m is 0.35 m, and a conflict needs the miss under
+        `rpz = 1 m` -- so roughly 0.35-1.0 m, against a metre of per-vehicle
+        altitude error. Differencing against the tracked ownship removes both
+        vehicles' errors at once and leaves only the track's own accuracy.
+        This is the same move that fixed the timing: measure the relative
+        quantity instead of predicting it from two absolute ones.
+        """
         request = SetReposition.Request()
         request.north = float(destination[0])
         request.east = float(destination[1])
-        request.altitude = float(-self.position[2])
+        request.altitude = float(-(own.position[2] + self.vertical_split))
+
+        self.get_logger().info(
+            f"altitude {request.altitude:.2f} m, from the ownship's tracked "
+            f"{-own.position[2]:.2f} m less a {self.vertical_split:.2f} m split "
+            f"(this drone is at {-self.position[2]:.2f} m)")
 
         self.get_logger().info(
             f"reposition: north {request.north:+.1f} east {request.east:+.1f} "
@@ -229,7 +259,7 @@ def main(args=None):
     else:
         destination = node.solve(own)
         if destination is not None:
-            node.fire(destination)
+            node.fire(destination, own)
 
     node.destroy_node()
     rclpy.shutdown()

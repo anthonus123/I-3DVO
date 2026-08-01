@@ -1,0 +1,28 @@
+{
+  "outcome": "VOID",
+  "checks": [
+    {
+      "id": "V1",
+      "ok": true,
+      "detail": "source manifest inside the containers matches the host"
+    },
+    {
+      "id": "V3",
+      "ok": true,
+      "detail": "approach bearing 32.2 deg, required 11-90 deg for gate_3axis"
+    },
+    {
+      "id": "V2",
+      "ok": false,
+      "detail": "counterfactual minimum separation 1.284 m against rpz 1.00 m"
+    },
+    {
+      "id": "V4",
+      "ok": true,
+      "detail": "ownship flew 1.994 m/s over the 5 s before detection against a commanded 2.00 m/s"
+    }
+  ],
+  "reported": {
+    "scenario": "gate_3axis"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "scenario": "gate_3axis",
+  "started": "2026-08-01 14:08:35",
+  "flown": true,
+  "detail": "flown",
+  "approach_bearing_deg": 32.2,
+  "git": {
+    "repo_head": "a5dcf1b97c3d97d17c507222b4a6f65e28c50fa3",
+    "repo_dirty": true,
+    "aas_submodule": "114d5275d382cfc3d5a9b50a831f54d4119264de"
+  },
+  "provenance": {
+    "overlay_hash": "4fa2624f6a5dfa7637503a800efa1e558d5254fe3bddea990cc51f6c295518ae",
+    "px4_version": "v1.17.0"
+  },
+  "staging": {
+    "intruder_mission": "i3dvo_intruder.yaml",
+    "node_params": {
+      "cruise_holds_altitude": false
+    },
+    "cruise_speed_m_s": 2.0,
+    "rpz_m": 1.0
+  }
+}

@@ -203,14 +203,8 @@ def _gate_prediction(measurement, log):
     }
 
 
-def score(scenario, measurement, log, overlay_verified, bearing_deg):
-    """Apply the criterion. `scenario` is a `Scenario`; `log` a `DecisionLog`."""
-    voids = _voids(scenario, measurement, overlay_verified, bearing_deg)
-    if any(not c.ok for c in voids):
-        return Verdict(VOID, tuple(voids), {"scenario": scenario.name})
-
-    checks = list(voids) + _universals(scenario, measurement, log)
-
+def _reported(scenario, measurement, log, bearing_deg):
+    """Everything the run measured, scored or not."""
     first = log.first_engagement()
     reported = {
         "scenario": scenario.name,
@@ -228,14 +222,39 @@ def score(scenario, measurement, log, overlay_verified, bearing_deg):
         "gain": None if first is None else first.gain,
         "degenerate_solves": sum(1 for h in log.holds if h.family == "degenerate"),
         "d12_rejections": len(log.d12_elevations_deg()),
+    }
+
+    if measurement is None:
+        return reported
+
+    reported.update({
         "min_separation_flown_m": measurement["min_separation_flown_m"],
         "min_separation_unavoided_m": measurement["min_separation_unavoided_m"],
         "altitude_drift_before_detect_m": measurement["altitude_drift_before_detect_m"],
         "elevation_at_detect_deg": measurement["elevation_at_detect_deg"],
         "vz_estimate_bias_m_s": measurement["vz_estimate_bias_m_s"],
-    }
+    })
     if scenario.name == "gate_3axis":
         reported["gate_prediction"] = _gate_prediction(measurement, log)
+
+    return reported
+
+
+def score(scenario, measurement, log, overlay_verified, bearing_deg):
+    """Apply the criterion. `scenario` is a `Scenario`; `log` a `DecisionLog`."""
+    voids = _voids(scenario, measurement, overlay_verified, bearing_deg)
+    reported = _reported(scenario, measurement, log, bearing_deg)
+
+    # A VOID still reports everything it measured. It did not, once, and the
+    # cost was immediate: the first `gate_3axis` run voided on V2 and the
+    # verdict recorded only the scenario name -- discarding the gate error,
+    # the altitude drift and the elevation, which are the three numbers that
+    # say *which* mechanism voided it. A run that tested nothing still
+    # measured something.
+    if any(not c.ok for c in voids):
+        return Verdict(VOID, tuple(voids), reported)
+
+    checks = list(voids) + _universals(scenario, measurement, log)
 
     if scenario.expected_conic is not None:
         conic = None if log.first_engagement() is None else log.first_engagement().conic
