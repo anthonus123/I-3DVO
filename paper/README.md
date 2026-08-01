@@ -73,6 +73,9 @@ shortest spawn window; it selects seed 331, which is what the figures draw.
 | The thesis's speed increase generalises to `N` | empty feasible set 73.25% -> 0.50% at `N = 32`; flown, it never fires at `d_sens = 10 m` and removes 22 collisions in 80 runs at 3.5 m |
 | Searching the whole sphere buys little over Jenie's twelve planes | 0 cases in 400 at `N <= 8` where twelve planes fail and the sphere succeeds; median extra turn 0.03-0.12 deg |
 | ...but a great deal over I-3DVO's single plane | 21/400 at `N = 4` and 50/400 at `N = 8` where the thesis's own rule finds no escape and the sphere does; median extra turn 4 / 9 / 20 deg at `N = 4 / 8 / 16` |
+| The rigid-body ownship does not defeat it, if it re-plans | 0 collisions in 480 encounters at `d_sens` 10/6/4/3 m; commit-once collides where the kinematic ownship does not |
+| Reciprocity degrades safety with fleet size | 16 vehicles all avoiding: 9/40 collisions vs 1/40 control, 5th-pct 0.66 m vs 1.42 m, 456 reversals vs 7 |
+| In closed loop the search set stops mattering | sphere, 12 planes and I-3DVO's 1 plane indistinguishable over 900 encounters |
 | It costs 5-40x the thesis's 0.1 ms | 0.55 ms/decision at `N = 1`, 3.95 at `N = 32` on this desktop; a 4096-point sweep against a closed form |
 | The default margin does not survive the thesis's measured position error | at sigma = 1 m, 6 collisions in 200 at `mu = 0.5`; 0 at `mu = 1.0` |
 | The upward-only escape (D2) is a modest cost, and the speed ladder recovers it | 0.26% of feasible encounters lost at `N = 1`, 9.5% at `N = 16`; with the ladder, feasible 400/400 up to `N = 8` |

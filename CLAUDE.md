@@ -417,6 +417,29 @@ default `margin = 0.5` collides in 6/200 encounters; `margin = 1.0` collides in
 0.55 ms/decision at `N = 1`, 3.95 at `N = 32`, this desktop). A 4096-point sweep
 against a closed form. That is the price of the generality and the paper says so.
 
+**Re-planning substitutes for search breadth.** Measured 2026-08-01,
+`experiment_plane_family_dynamic`: flown on converging traffic at `N = 4, 8, 16`,
+the sphere, twelve planes and I-3DVO's single plane are **indistinguishable** —
+0 collisions in 100 runs each, 5th-percentile miss exactly 1.50 m in all nine
+rows. A search set that fails in 50/400 *static* geometries never fails inside a
+re-planning encounter. Do not re-open the search-set question without saying
+which of static and dynamic is meant. (First run used `sample_encounter` and all
+three tied — uninformative, since §5 shows that construction is flat in `N`.
+Use `stream`.)
+
+**The rigid-body ownship does not defeat the policy, if it re-plans.** Measured
+2026-08-01, `multi/dynamic.py` + `experiment_dynamic_ownship`: 0 collisions in
+480 encounters at `d_sens` 10/6/4/3 m with the Chapter 2 rigid body and the
+Table 2.1 cascade, decisions at 20 Hz. Commit-once collides where the kinematic
+ownship does not. **Not comparable with Table 2.2** — different law, four
+intruders, different margin.
+
+**Do not fly a fleet on this policy.** Measured 2026-08-01,
+`multi/reciprocal.py`: with every vehicle avoiding, 16 vehicles give 9/40
+collisions against 1/40 for a single-avoider control, 5th-percentile separation
+0.66 m against 1.42 m, and 456 command reversals against 7. The known VO
+reciprocity failure; none of RVO/HRVO's machinery is present.
+
 Three constructions exist and they are not interchangeable —
 `scenario.py` aims every intruder at a fixed collision point (the benchmark that
 is *not* one, flat in `N`), `stream.py` aims each at the ownship's live velocity

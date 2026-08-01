@@ -77,9 +77,16 @@ scenario families with a largest turn of $25.8^\circ$, while the cost of
 committing once falls from $79\%$ to $23.5\%$: the re-planning claim is
 conditional on the traffic model, and is stated that way.
 
-We restrict attention throughout to large sensing distances, where the ownship's
-velocity transient is negligible; the short-sensing case requires a
-reachable-set formulation and is left as the next piece of work.
+Three further measurements test the method's own assumptions rather than the
+thesis's. Flown by the thesis's rigid-body ownship instead of a kinematic one,
+the policy clears every encounter down to $\dsens = 3$~m provided it re-plans,
+and collides without that. Flown reciprocally --- every vehicle running the same
+law --- it degrades with fleet size, to nine collisions in forty at sixteen
+vehicles, which is the known velocity-obstacle reciprocity failure and bounds
+the method to uncooperative traffic. And in closed loop the search set stops
+mattering altogether: the sphere, twelve planes and the thesis's single plane
+are indistinguishable over $900$ encounters, because re-planning substitutes for
+search breadth.
 \end{abstract}
 
 \section{Introduction}
@@ -127,6 +134,14 @@ ownship used here is not an idealisation that flatters the result; it is what
 the dynamic one does. Below it, the governing question is which velocities are
 \emph{reachable}, which is a different problem and is discussed in
 Section~\ref{sec:limits}.
+
+That threshold is inherited from a measurement of the \emph{pairwise} law
+issuing one command, so Section~\ref{sec:rigid} checks it rather than assuming
+it, by flying the thesis's own rigid-body ownship. The result is more favourable
+than the scope claim needs: with re-planning it clears every encounter down to
+$\dsens = 3$~m. The restriction is therefore kept as the honest description of
+what the \emph{other} tables assume, not as a claim that the policy fails below
+it.
 
 \section{Related work, and what is actually new here}\label{sec:related}
 
@@ -1184,6 +1199,27 @@ re-planning (Section~\ref{sec:replanning}), the explicit margin
 (Section~\ref{sec:margin}), the speed ladder (Section~\ref{sec:ladderresults}),
 and the two scenario-construction results.
 
+\paragraph{In closed loop the search set stops mattering entirely.}
+Table~\ref{tab:planes} is a static population: one decision, one geometry. Flown
+inside encounters, with the law consulted every cycle on converging traffic at
+$N = 4$, $8$ and $16$ --- the construction of Section~\ref{sec:scenario}, chosen
+because the fixed-collision-point one is flat in $N$ and cannot separate methods
+--- all three search sets are \emph{indistinguishable}: zero collisions in $100$
+runs each, a fifth-percentile miss of exactly $1.50$~m in all nine rows, and
+median largest turns agreeing to a fifth of a degree ($17.6$ against $17.8$ at
+$N = 4$; $20.0$ against $20.1$ at $N = 16$). No run of any of them contained an
+infeasible cycle.
+
+Including the single plane. A search set that fails outright in $50$ of $400$
+static geometries never once fails inside a re-planning encounter, because the
+geometry moves: a cycle in which one plane offers a poor escape is followed
+$0.05$~s later by a cycle in which it offers a good one, and the trajectory
+absorbs the difference. \textbf{Re-planning substitutes for search breadth.}
+That is the third and strongest form of this paper's central claim --- what
+matters is being allowed to decide again, not how widely each decision looks ---
+and it is also the most deflationary result here, because it says the search set
+this note replaced the plane with is, in the regime measured, not doing the work.
+
 One caveat bounds the claim in the other direction. This is a comparison of
 \emph{search sets} on a static population, not a reimplementation of Jenie's
 algorithm, which additionally orders its planes by a danger criterion and
@@ -1306,6 +1342,121 @@ decision persists. A real estimator's error is correlated in time --- a $1$~m
 bias is not a $1$~m jitter --- and would do more damage. Read
 Table~\ref{tab:noise} as a lower bound.
 
+\subsection{The rigid-body ownship}\label{sec:rigid}
+
+Every result so far flies a kinematic ownship. The justification, given in the
+scope paragraph, is a Chapter 2 measurement: the rigid-body and kinematic
+columns agree at $\dsens \geq 6$~m. But that measurement was made for the
+\emph{pairwise} law issuing one escape command, and this policy issues a new
+one every cycle with much smaller turns, so neither the argument nor its
+threshold transfers for free. Table~\ref{tab:rigid} removes the assumption
+instead of defending it: the same encounters, flown by the thesis's own
+$21$-state rigid body under the Table 2.1 cascade, at its $0.005$~s integration
+step, with the law consulted at $20$~Hz.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{rlrrrr}
+\toprule
+$\dsens$ (m) & policy & collisions, kinematic & collisions, rigid body
+    & 5th-pct.\ miss & median $\|\vv - \vv_{\mathrm{targ}}\|$ \\
+\midrule
+10 & re-plan      & 0/60 & \textbf{0/60} & $1.50$~m & $0.36$~m/s \\
+10 & commit once  & 0/60 & 3/60 & $1.01$~m & $0.36$~m/s \\
+ 6 & re-plan      & 0/60 & \textbf{0/60} & $1.50$~m & $0.61$~m/s \\
+ 6 & commit once  & 0/60 & 2/60 & $1.02$~m & $0.61$~m/s \\
+ 4 & re-plan      & 0/60 & \textbf{0/60} & $1.40$~m & $0.93$~m/s \\
+ 4 & commit once  & 0/60 & 1/60 & $1.02$~m & $0.92$~m/s \\
+ 3 & re-plan      & 0/60 & \textbf{0/60} & $1.20$~m & $1.25$~m/s \\
+ 3 & commit once  & 0/60 & 0/60 & $1.05$~m & $1.11$~m/s \\
+\bottomrule
+\end{tabular}
+\caption{The thesis's rigid-body ownship against the kinematic one, $60$
+encounters per row at $N = 4$. The last column is the median largest velocity
+tracking error over a run, i.e.\ the size of the transient the kinematic model
+omits.}
+\label{tab:rigid}
+\end{table}
+
+\textbf{The transient does not defeat the policy, provided it re-plans.} With
+re-planning the rigid-body ownship collides in none of the $480$ encounters, at
+every sensing distance down to $3$~m, even though its velocity error reaches a
+median of $1.25$~m/s at that distance --- larger than its own cruise speed. What
+erodes is the margin, not the outcome: the fifth-percentile miss falls from
+$\rpz + \mu = 1.50$~m to $1.20$~m as the vehicle is increasingly commanded
+faster than it can turn.
+
+Without re-planning, the same ownship collides where the kinematic one does not:
+$3$, $2$ and $1$ times in $60$ at $10$, $6$ and $4$~m. So the transient is not
+harmless --- it is exactly what converts commit-once from adequate to unsafe.
+This is the same finding as Section~\ref{sec:replanning} arriving by a
+different route, and it is the mechanism Chapter 2 could not see, because its
+integrator's $10^{-5}$ gate makes every dynamic run a commit-once run.
+
+Two things this does \emph{not} say. It is not a comparison with Table 2.2,
+which measures a different law on a different scenario with one intruder and a
+different margin; nothing here beats or fails to beat a published number. And a
+kinematic ownship remains what the rest of the paper uses, so every other table
+carries the assumption --- this one bounds the error it introduces, which is the
+useful thing to know about an assumption.
+
+\subsection{What happens if everybody runs it}\label{sec:reciprocal}
+
+The intruders in this paper never react. That is right for uncooperative
+traffic and wrong for a fleet, which is a likely deployment: several vehicles
+running the same law in the same volume. A plain velocity obstacle applied by
+both parties is known to oscillate --- each takes the whole evasion, sees the
+other has evaded, and evades back --- and it is why RVO
+\citep{vandenberg2008reciprocal} and HRVO \citep{snape2011hybrid} exist. This
+policy contains none of that machinery, so the question is not whether it is a
+reciprocal method but how badly it behaves used as one.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{rlrrrr}
+\toprule
+vehicles & who avoids & collisions & command reversals
+    & 5th-pct.\ miss & path penalty \\
+\midrule
+ 2 & all       & 0/40 & 0   & $1.54$~m & $1.0001$ \\
+ 2 & one       & 0/40 & 0   & $1.50$~m & $1.0000$ \\
+ 4 & all       & 0/40 & 20  & $1.31$~m & $1.0007$ \\
+ 4 & one       & 0/40 & 0   & $1.49$~m & $1.0001$ \\
+ 8 & all       & 2/40 & 97  & $1.00$~m & $1.0013$ \\
+ 8 & one       & 1/40 & 2   & $1.50$~m & $1.0002$ \\
+16 & all       & \textbf{9/40} & \textbf{456} & $\mathbf{0.66}$~m & $1.0024$ \\
+16 & one       & 1/40 & 7   & $1.42$~m & $1.0001$ \\
+\bottomrule
+\end{tabular}
+\caption{Vehicles converging on a common volume, $40$ fleets per row. "One"
+is the control: the same geometry and the same law, but only one vehicle
+consults it. Safety is judged only on pairs containing an avoiding vehicle,
+since in the control the others fly blind into each other and that is not the
+law's doing. A reversal is a command that turns back across the previous one.}
+\label{tab:reciprocal}
+\end{table}
+
+\textbf{Reciprocity degrades safety, and the degradation grows with the fleet.}
+At two vehicles there is nothing to see. By sixteen, the same law that collides
+once in forty with a single avoider collides \emph{nine} times in forty when
+everyone avoids, and the fifth-percentile separation falls from $1.42$~m to
+$0.66$~m --- well inside the protected zone. Command reversals rise from $7$ to
+$456$, which identifies the mechanism as the reciprocal dance rather than mere
+crowding: these are commands undoing the command before them, and the control
+run on identical geometry produces almost none.
+
+The surprise is that it is not an \emph{efficiency} failure. The path penalty
+--- flown distance over net displacement --- stays within a quarter of a percent
+of unity in every row, so the fleet is not milling about or deadlocking. It
+flies almost straight and hits things. Oscillation here is a small, fast
+disagreement about which way to pass, resolved too late rather than never.
+
+The conclusion is not subtle and is worth stating for anyone who might deploy
+this: \textbf{do not fly a fleet on this policy.} Uncooperative traffic is what
+it is for. A reciprocal formulation is a known and solved problem in two
+dimensions, and adapting one to this setting is the clearest next piece of work
+this paper points to.
+
 \subsection{Static density against encounter dynamics}\label{sec:density}
 
 Figure~\ref{fig:feasible} is a \emph{static} characterisation: $N$ intruders
@@ -1363,8 +1514,15 @@ is noted in Section~\ref{sec:limits}.
 \section{What has not been established}\label{sec:limits}
 
 \begin{itemize}
-  \item \textbf{Short sensing distances are excluded, and that is where the
-        hard problem is.} Everything above assumes the ownship attains its
+  \item \textbf{Short sensing distances are excluded from the tables, though
+        not evidently from the method.} Section~\ref{sec:rigid} flies the
+        rigid-body ownship to $\dsens = 3$~m without a collision, so the
+        exclusion below is a statement about what the other tables assume and
+        about the feasible-versus-reachable question, not a demonstrated
+        failure. What follows is unchanged, because one $60$-run table at
+        $N = 4$ does not license lifting a scope restriction.
+
+        \textbf{The original statement:} Everything above assumes the ownship attains its
         commanded velocity quickly relative to the encounter. On the thesis's
         own rigid-body model that assumption is measurably sound at
         $\dsens \geq 6$~m and measurably false below $4$~m, where the same
@@ -1399,11 +1557,16 @@ is noted in Section~\ref{sec:limits}.
         model: there is no estimator, no correlated bias, no dropout and no
         track association \citep{gopalakrishnan2017prvo,choi2017velocity}, and
         independent noise is the optimistic case.
-  \item \textbf{Non-reactive intruders.} Every intruder flies a constant
-        velocity. The reciprocal case, in which other vehicles run the same
-        law, is untouched; it is well known that na\"ive velocity obstacles
-        oscillate under reciprocity
-        \citep{vandenberg2008reciprocal,snape2011hybrid}.
+  \item \textbf{Non-reactive intruders, and the policy must stay that way.}
+        Every intruder flies a constant velocity.
+        Section~\ref{sec:reciprocal} measures what happens when they do not ---
+        when every vehicle runs this law --- and the answer is that safety
+        degrades with fleet size, to nine collisions in forty at sixteen
+        vehicles. This is the known reciprocity failure
+        \citep{vandenberg2008reciprocal,snape2011hybrid} and this policy has
+        none of the machinery that fixes it. It is a limitation with a measured
+        magnitude rather than an untouched case, and it bounds the method to
+        uncooperative traffic.
   \item \textbf{Simulation only.} Nothing here has been flown, in
         hardware-in-the-loop or otherwise. The single-intruder agreement is
         against a reference implementation that is itself validated against
@@ -1442,13 +1605,21 @@ against the thesis's \emph{own} single plane the gap is large, which locates
 the loss precisely: between one plane and twelve, not between twelve and the
 continuum. Contribution~1 traded generality for a single closed-form evaluation,
 which is a defensible trade on a Raspberry Pi companion computer and was not
-described as one. What does carry
-weight is smaller and more specific: re-planning isolated as a requirement and
-measured in two traffic models, an explicit distance margin in place of an
-overturning heuristic, the thesis's own speed increase generalised to $N$
-intruders and shown to remove the empty-feasible-set failure, and two
-constructions of a multi-intruder benchmark that do not test what they appear
-to.
+described as one. In closed loop the search set stops
+separating the methods at all. What does carry weight is smaller and more
+specific: re-planning isolated as a requirement and measured in three
+independent ways --- against commit-once in two traffic models, against a
+rigid-body ownship, and as the thing that makes the choice of search set
+irrelevant --- an explicit distance margin in place of an overturning heuristic,
+the thesis's own speed increase generalised to $N$ intruders and shown to remove
+the empty-feasible-set failure, and two constructions of a multi-intruder
+benchmark that do not test what they appear to.
+
+The clearest boundary this paper can now draw is a deployment one. The policy is
+for traffic that does not cooperate; run reciprocally by a fleet it becomes
+progressively unsafe, and adapting a reciprocal formulation to this setting is
+the next piece of work it points to, alongside the reachable-set treatment of
+short sensing.
 
 The boundary of the approach is geometric and quantifiable: the feasible
 fraction of the speed sphere, which \eqref{eq:alpha} ties directly to sensing

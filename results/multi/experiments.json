@@ -1,5 +1,5 @@
 {
-  "generated": "2026-08-01T11:00:05",
+  "generated": "2026-08-01T11:18:18",
   "machine": "anthony-System-Product-Name",
   "python": "3.10.12",
   "numpy": "2.2.6",
@@ -1670,6 +1670,269 @@
       "collisions": 0,
       "min_separation_p5": 2.892,
       "min_separation_median": 4.454
+    }
+  ],
+  "reciprocal": [
+    {
+      "count": 2,
+      "reciprocal": true,
+      "runs": 40,
+      "collisions": 0,
+      "reversals": 0,
+      "infeasible": 0,
+      "min_separation_p5": 1.539,
+      "min_separation_median": 2.173,
+      "path_penalty_mean": 1.0001
+    },
+    {
+      "count": 2,
+      "reciprocal": false,
+      "runs": 40,
+      "collisions": 0,
+      "reversals": 0,
+      "infeasible": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 2.075,
+      "path_penalty_mean": 1.0
+    },
+    {
+      "count": 4,
+      "reciprocal": true,
+      "runs": 40,
+      "collisions": 0,
+      "reversals": 20,
+      "infeasible": 0,
+      "min_separation_p5": 1.315,
+      "min_separation_median": 1.731,
+      "path_penalty_mean": 1.0007
+    },
+    {
+      "count": 4,
+      "reciprocal": false,
+      "runs": 40,
+      "collisions": 0,
+      "reversals": 0,
+      "infeasible": 0,
+      "min_separation_p5": 1.491,
+      "min_separation_median": 1.5,
+      "path_penalty_mean": 1.0001
+    },
+    {
+      "count": 8,
+      "reciprocal": true,
+      "runs": 40,
+      "collisions": 2,
+      "reversals": 97,
+      "infeasible": 0,
+      "min_separation_p5": 1.004,
+      "min_separation_median": 1.567,
+      "path_penalty_mean": 1.0013
+    },
+    {
+      "count": 8,
+      "reciprocal": false,
+      "runs": 40,
+      "collisions": 1,
+      "reversals": 2,
+      "infeasible": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "path_penalty_mean": 1.0002
+    },
+    {
+      "count": 16,
+      "reciprocal": true,
+      "runs": 40,
+      "collisions": 9,
+      "reversals": 456,
+      "infeasible": 0,
+      "min_separation_p5": 0.663,
+      "min_separation_median": 1.5,
+      "path_penalty_mean": 1.0024
+    },
+    {
+      "count": 16,
+      "reciprocal": false,
+      "runs": 40,
+      "collisions": 1,
+      "reversals": 7,
+      "infeasible": 0,
+      "min_separation_p5": 1.424,
+      "min_separation_median": 1.5,
+      "path_penalty_mean": 1.0001
+    }
+  ],
+  "plane_family_dynamic": [
+    {
+      "count": 4,
+      "search": "sphere lattice",
+      "runs": 100,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "max_turn_median_deg": 17.58
+    },
+    {
+      "count": 4,
+      "search": "12 planes",
+      "runs": 100,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "max_turn_median_deg": 17.84
+    },
+    {
+      "count": 4,
+      "search": "i3dvo 1 plane",
+      "runs": 100,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "max_turn_median_deg": 17.64
+    },
+    {
+      "count": 8,
+      "search": "sphere lattice",
+      "runs": 100,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "max_turn_median_deg": 19.26
+    },
+    {
+      "count": 8,
+      "search": "12 planes",
+      "runs": 100,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "max_turn_median_deg": 19.24
+    },
+    {
+      "count": 8,
+      "search": "i3dvo 1 plane",
+      "runs": 100,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "max_turn_median_deg": 19.18
+    },
+    {
+      "count": 16,
+      "search": "sphere lattice",
+      "runs": 100,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "max_turn_median_deg": 20.02
+    },
+    {
+      "count": 16,
+      "search": "12 planes",
+      "runs": 100,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "max_turn_median_deg": 19.97
+    },
+    {
+      "count": 16,
+      "search": "i3dvo 1 plane",
+      "runs": 100,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "max_turn_median_deg": 20.13
+    }
+  ],
+  "dynamic_ownship": [
+    {
+      "d_sens": 10.0,
+      "replan": true,
+      "runs": 60,
+      "collisions_kinematic": 0,
+      "collisions_dynamic": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "max_tracking_error_median": 0.358,
+      "settled_fraction_median": 0.98
+    },
+    {
+      "d_sens": 10.0,
+      "replan": false,
+      "runs": 60,
+      "collisions_kinematic": 0,
+      "collisions_dynamic": 3,
+      "min_separation_p5": 1.013,
+      "min_separation_median": 1.26,
+      "max_tracking_error_median": 0.356,
+      "settled_fraction_median": 1.0
+    },
+    {
+      "d_sens": 6.0,
+      "replan": true,
+      "runs": 60,
+      "collisions_kinematic": 0,
+      "collisions_dynamic": 0,
+      "min_separation_p5": 1.499,
+      "min_separation_median": 1.5,
+      "max_tracking_error_median": 0.606,
+      "settled_fraction_median": 0.967
+    },
+    {
+      "d_sens": 6.0,
+      "replan": false,
+      "runs": 60,
+      "collisions_kinematic": 0,
+      "collisions_dynamic": 2,
+      "min_separation_p5": 1.024,
+      "min_separation_median": 1.14,
+      "max_tracking_error_median": 0.606,
+      "settled_fraction_median": 1.0
+    },
+    {
+      "d_sens": 4.0,
+      "replan": true,
+      "runs": 60,
+      "collisions_kinematic": 0,
+      "collisions_dynamic": 0,
+      "min_separation_p5": 1.401,
+      "min_separation_median": 1.479,
+      "max_tracking_error_median": 0.934,
+      "settled_fraction_median": 0.89
+    },
+    {
+      "d_sens": 4.0,
+      "replan": false,
+      "runs": 60,
+      "collisions_kinematic": 0,
+      "collisions_dynamic": 1,
+      "min_separation_p5": 1.017,
+      "min_separation_median": 1.068,
+      "max_tracking_error_median": 0.924,
+      "settled_fraction_median": 1.0
+    },
+    {
+      "d_sens": 3.0,
+      "replan": true,
+      "runs": 60,
+      "collisions_kinematic": 0,
+      "collisions_dynamic": 0,
+      "min_separation_p5": 1.202,
+      "min_separation_median": 1.335,
+      "max_tracking_error_median": 1.249,
+      "settled_fraction_median": 0.89
+    },
+    {
+      "d_sens": 3.0,
+      "replan": false,
+      "runs": 60,
+      "collisions_kinematic": 0,
+      "collisions_dynamic": 0,
+      "min_separation_p5": 1.053,
+      "min_separation_median": 1.108,
+      "max_tracking_error_median": 1.242,
+      "settled_fraction_median": 1.0
     }
   ]
 }

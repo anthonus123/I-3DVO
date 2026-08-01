@@ -818,6 +818,145 @@ def experiment_sensing_noise(runs=200, count=4, d_sens=10.0, rpz=1.0,
     return rows
 
 
+def experiment_reciprocal(runs=40, counts=(2, 4, 8, 16), d_sens=10.0):
+    """What happens when every vehicle runs this law, not just the ownship.
+
+    The whole paper assumes indifferent intruders, which is right for
+    uncooperative traffic and wrong for a fleet. A plain velocity obstacle
+    applied by both parties is known to oscillate -- it is why RVO exists -- and
+    this policy has none of that machinery, so the question is how badly it
+    behaves when used reciprocally.
+
+    The control is the same geometry and the same law with only vehicle 0
+    avoiding, and safety is judged only on pairs containing an avoiding vehicle:
+    in the control the others fly blind into each other at the centre, which
+    says nothing about the law.
+    """
+    from .reciprocal import converging_fleet, run_fleet
+
+    rows = []
+    for count in counts:
+        for reciprocal in (True, False):
+            rng = np.random.default_rng(SEED + count)
+            collisions, reversals, infeasible = 0, 0, 0
+            minima, penalties = [], []
+            for _ in range(runs):
+                fleet = converging_fleet(rng, count=count)
+                result = run_fleet(fleet, d_sens=d_sens, reciprocal=reciprocal)
+                collisions += result["collided"]
+                reversals += result["reversals"]
+                infeasible += result["infeasible"]
+                minima.append(result["min_separation"])
+                if result["path_penalty"] is not None:
+                    penalties.append(result["path_penalty"])
+
+            rows.append({
+                "count": count, "reciprocal": reciprocal, "runs": runs,
+                "collisions": collisions,
+                "reversals": reversals,
+                "infeasible": infeasible,
+                "min_separation_p5": round(float(np.percentile(minima, 5)), 3),
+                "min_separation_median": round(float(np.median(minima)), 3),
+                "path_penalty_mean": (round(float(np.mean(penalties)), 4)
+                                      if penalties else None),
+            })
+
+    return rows
+
+
+def experiment_dynamic_ownship(runs=60, count=4, sensing=(10.0, 6.0, 4.0, 3.0)):
+    """Do the small turns survive the thesis's own rigid-body ownship?
+
+    Everything else here flies a kinematic ownship, on the measurement that the
+    dynamic and kinematic Chapter 2 columns agree at `d_sens >= 6 m`. That
+    measurement was made for the *pairwise* law commanding one escape. This one
+    commands a new velocity every cycle at 20 Hz, and the turns are smaller, so
+    neither the transient argument nor its conclusion carries over for free.
+
+    Both re-plan settings are run at every sensing distance, because the
+    interesting failure is the one where re-planning is necessary for the
+    geometry and harmful for the controller.
+    """
+    from .dynamic import run_dynamic
+
+    rows = []
+    for d_sens in sensing:
+        for replan in (True, False):
+            rng = np.random.default_rng(SEED)
+            kinematic_collisions, dynamic_collisions = 0, 0
+            minima, errors, settled = [], [], []
+            for _ in range(runs):
+                encounter = sample_encounter(rng, count=count)
+                kinematic = run(encounter, d_sens=d_sens, replan=replan)
+                flown = run_dynamic(encounter, d_sens=d_sens, replan=replan)
+
+                kinematic_collisions += kinematic.collided
+                dynamic_collisions += flown.collided
+                minima.append(flown.min_separation)
+                errors.append(flown.max_tracking_error)
+                settled.append(flown.settled_fraction)
+
+            rows.append({
+                "d_sens": d_sens, "replan": replan, "runs": runs,
+                "collisions_kinematic": kinematic_collisions,
+                "collisions_dynamic": dynamic_collisions,
+                "min_separation_p5": round(float(np.percentile(minima, 5)), 3),
+                "min_separation_median": round(float(np.median(minima)), 3),
+                "max_tracking_error_median": round(float(np.median(errors)), 3),
+                "settled_fraction_median": round(float(np.median(settled)), 3),
+            })
+
+    return rows
+
+
+def experiment_plane_family_dynamic(runs=100, counts=(4, 8, 16), d_sens=10.0):
+    """The plane comparison inside encounters, not on a static draw.
+
+    The static answer is that the whole sphere buys very little over twelve
+    planes and a great deal over one. A dynamic run re-chooses the plane family
+    every cycle against evolving geometry, so a search set that is merely
+    adequate each cycle may still accumulate a worse trajectory -- or may
+    recover, because a later cycle can fix an earlier compromise. Which of those
+    happens is not deducible from the static table.
+
+    Flown on the **converging stream**, not on `sample_encounter`. The first
+    attempt used the latter and every search set scored identically, which is
+    uninformative rather than reassuring: Section "Constructing a scenario"
+    measures that construction as flat in N, so it cannot separate methods. The
+    stream is the population that poses the problem.
+    """
+    from . import planes
+
+    rows = []
+    selectors = (("sphere lattice", select),
+                 ("12 planes", planes.select),
+                 ("i3dvo 1 plane", planes.select_i3dvo))
+
+    for count in counts:
+        for label, selector in selectors:
+            rng = np.random.default_rng(SEED)
+            collisions, infeasible_runs = 0, 0
+            minima, turns = [], []
+            for _ in range(runs):
+                scenario = sample_stream(rng, count=count, t_final=60.0)
+                outcome = run_stream(scenario, d_sens=d_sens, replan=True,
+                                     selector=selector)
+                collisions += outcome.collided
+                infeasible_runs += outcome.infeasible_steps > 0
+                minima.append(outcome.min_separation)
+                turns.append(np.degrees(outcome.max_turn))
+
+            rows.append({
+                "count": count, "search": label, "runs": runs,
+                "collisions": collisions,
+                "runs_with_infeasible_cycle": int(infeasible_runs),
+                "min_separation_p5": round(float(np.percentile(minima, 5)), 3),
+                "max_turn_median_deg": round(float(np.median(turns)), 2),
+            })
+
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="results/multi")
@@ -844,6 +983,9 @@ def main():
         "upward_only": lambda: experiment_upward_only(samples=int(400 * scale) or 40),
         "cost": lambda: experiment_cost(samples=int(200 * scale) or 20),
         "sensing_noise": lambda: experiment_sensing_noise(runs=int(200 * scale) or 20),
+        "reciprocal": lambda: experiment_reciprocal(runs=int(40 * scale) or 8),
+        "dynamic_ownship": lambda: experiment_dynamic_ownship(runs=int(60 * scale) or 10),
+        "plane_family_dynamic": lambda: experiment_plane_family_dynamic(runs=int(100 * scale) or 15),
         "exemplar_search": experiment_exemplar_search,
         "walkthrough": experiment_walkthrough,
     }

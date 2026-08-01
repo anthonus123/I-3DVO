@@ -1808,6 +1808,63 @@ because we do not understand what is going on."
 try/except, paper builds at 26 pp with no undefined references, and the
 pre-existing JSON keys are unmoved.
 
+### Third follow-up: the three open items, done
+
+Owner: "do everything you think we should go ahead". The `## Next` list had
+reciprocity, the rigid-body ownship, the dynamic plane comparison and SITL.
+The first three are done and are the strongest results of the session.
+
+- **`multi/dynamic.py` -- the thesis's own rigid-body ownship, against N
+  intruders.** The 21-state model of `sim/dynamics.py` under the Table 2.1
+  cascade, RK4 at 0.005 s, the law consulted at **20 Hz** (not every
+  integration step, which is what `ode4.m` does and which would be a 200 Hz
+  planner). **The transient does not defeat the policy provided it re-plans:
+  0 collisions in 480 encounters at `d_sens` 10 / 6 / 4 / 3 m**, even with a
+  median velocity tracking error of 1.25 m/s at 3 m -- larger than cruise speed.
+  What erodes is the margin, 1.50 m -> 1.20 m at the 5th percentile. **Without
+  re-planning the same ownship collides where the kinematic one does not**
+  (3, 2, 1 in 60 at 10, 6, 4 m), which is the mechanism Chapter 2 cannot see
+  because its 1e-5 gate makes every dynamic run a commit-once run.
+  **Not a comparison with Table 2.2** -- different law, one intruder vs four,
+  different margin. Said so in the paper.
+- **`multi/reciprocal.py` -- what happens if everybody runs it.** Fleets
+  converging on a common volume, against a control that is the same geometry
+  and law with only one avoider. **Reciprocity degrades safety and the
+  degradation grows with the fleet**: at 16 vehicles, 9/40 collisions against
+  1/40 for the control, 5th-percentile separation **0.66 m against 1.42 m**, and
+  **456 command reversals against 7**. The reversal count identifies it as the
+  known VO reciprocal dance rather than crowding. It is **not** an efficiency
+  failure -- path penalty stays within 0.25 % of a straight line in every row,
+  so the fleet flies almost straight and hits things. Conclusion in the paper is
+  blunt: do not fly a fleet on this policy.
+- **The dynamic plane comparison, and it deflates the search-set contribution
+  further than the static one did.** Flown on converging traffic at `N = 4, 8,
+  16`, the sphere, twelve planes and **I-3DVO's single plane** are
+  indistinguishable: **0 collisions in 100 runs each, 5th-percentile miss
+  exactly 1.50 m in all nine rows, median turns agreeing to a fifth of a
+  degree**, no infeasible cycle anywhere. A search set that fails outright in
+  50/400 *static* geometries never fails once inside a re-planning encounter,
+  because the geometry moves and the next cycle fixes it.
+  **Re-planning substitutes for search breadth** -- the third and strongest form
+  of the paper's central claim, and simultaneously the most deflationary result
+  in it.
+  **A methodological catch worth recording:** the first run of this used
+  `sample_encounter`, on which all three scored identically -- which is
+  uninformative, not reassuring, because Section 5 measures that construction as
+  flat in `N`. Re-run on the stream. Choosing the easy population would have
+  produced the same headline for the wrong reason.
+
+**Verified (third follow-up)**: 275 tests pass (6 added), pyflakes clean, zero
+try/except by AST scan, paper builds at 29 pp with no undefined references, and
+every numeral in the two new sections traces to `experiments.json`.
+
+**Still not done: SITL.** The multi-intruder law has never been flown, in AAS or
+anywhere. The host prerequisites recorded on 2026-07-30 are unchanged and both
+need the owner's password (`nvidia-container-toolkit` absent, `nouveau` bound to
+the GPU), and `aas/` is a single-intruder decision layer that would need a
+tracks-to-obstacles path written for N. That is the largest remaining gap and it
+is a session of work, not a measurement.
+
 **Next** -- see `## Next` above. Three items this session adds:
 
 1. **Read `tan2020three` and re-check the framing.** It is the one
@@ -1816,6 +1873,11 @@ pre-existing JSON keys are unmoved.
    sphere buys very little"; whether that survives inside encounters, where the
    plane family is re-chosen every cycle, is unmeasured.
 3. **Decide whether the speed ladder should be on by default.** It is inert at
-   long sensing and decisive at short sensing -- which is exactly the regime the
-   kinematic ownship cannot speak for. Answering it properly needs the
-   reachable-set formulation already named as the next piece of work.
+   long sensing and decisive at short sensing. `multi/dynamic.py` now makes this
+   answerable with the rigid-body ownship rather than by argument: run
+   `experiment_dynamic_ownship` at `d_sens = 3 m` with and without the ladder.
+4. **A reciprocal formulation.** Measured as the method's sharpest limitation
+   (9/40 collisions at 16 vehicles). Solved in 2D by RVO/ORCA; adapting one to
+   the speed sphere is well-defined work.
+5. **Fly the multi-intruder law in SITL.** Needs a tracks-to-N-obstacles path in
+   `aas/` and the two host prerequisites from 2026-07-30. Largest remaining gap.
