@@ -15,6 +15,14 @@ Rebuild end to end:
     cd paper && pdflatex multi_intruder && bibtex multi_intruder \
         && pdflatex multi_intruder && pdflatex multi_intruder
 
+**Provenance caveat.** `--only` rewrites the `generated` stamp for the whole
+file even when it merges a single experiment, so that date refers to the newest
+part rather than to all of it. As committed, `missions`, `speed_ladder`,
+`ladder_closed_loop` and `plane_family` are from 2026-08-01; `replanning`,
+`single_intruder`, `density`, `feasible_fraction`, `walkthrough`, `fixed_point`
+and `exemplar_search` are from 2026-07-31 and are byte-identical to their
+original measurement.
+
 To re-measure one experiment without paying for the sweeps, `--only` merges into
 the existing JSON and leaves the rest untouched:
 

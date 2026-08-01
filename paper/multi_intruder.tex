@@ -683,6 +683,15 @@ three fly-bys is a single-intruder encounter with scenery, and would not
 qualify. The exemplar drawn in each figure is the \emph{lowest} qualifying seed,
 with no tie-break and no aesthetic input.
 
+Two of those rules turn out not to bind. Measured over the sweep, rules 1--3
+hold on every seed of every family: the traffic is placed so that the nominal
+path always loses separation against at least two aircraft, and the law always
+clears them. So the fourth rule --- more than one decision --- is the only one
+that filters, and the "qualifying" counts in Table~\ref{tab:missions} should be
+read as such. This is a property of the families as designed rather than a
+finding; it is stated because a criterion whose first rule never fails is not
+testing what it appears to.
+
 \section{Results}\label{sec:results}
 
 All figures below were measured on one machine on 31 July 2026 (Python 3.10.12,
@@ -891,10 +900,14 @@ converging\_swarm & 167 & 0 & $7.2^\circ$  & $20.1^\circ$ & 85/167 & 95 \\
 total             & 468 & \textbf{0} & --- & $25.8^\circ$ & 203/468 & 282/1200 \\
 \bottomrule
 \end{tabular}
-\caption{The six neutral-mission families, seeds $0$--$199$ each. "Qualifying"
-counts scenarios meeting all four criteria of Section~\ref{sec:missions}; the
-law was run on all $200$ of each regardless, and collided in none of the
-$1200$.}
+\caption{The six neutral-mission families, seeds $0$--$199$ each. The law was
+run on all $200$ of each and collided in none of the $1200$. "Qualifying" counts
+scenarios meeting all four criteria of Section~\ref{sec:missions}, but the
+column should be read narrowly: rules 1--3 hold on \emph{every} seed of every
+family --- the nominal path always breaches at least two protected zones and the
+law always clears them --- so the fourth rule is the only discriminator, and the
+column is in effect counting the scenarios in which the law had to decide more
+than once.}
 \label{tab:missions}
 \end{table}
 
@@ -1106,8 +1119,10 @@ twelve-plane search never reports an empty feasible set where the global search
 finds an escape, and the extra turn it demands has a median of a tenth of a
 degree. Only at $N = 16$ and $N = 32$ does a gap open at all, and it is $5$ and
 $4$ cases in $400$ --- against $168$ and $292$ cases in which \emph{both}
-searches fail, which is the regime where the speed ladder rather than a finer
-angular search is what recovers the encounter. Refining the family to $48$
+searches fail, a regime in which no angular refinement of either search can
+help, and which the speed ladder of Section~\ref{sec:ladderresults} is what
+addresses. (That last is an expectation and not a measurement: the plane family
+was not run with the ladder.) Refining the family to $48$
 planes removes almost all of the residual difference.
 
 We report this because it is what the measurement says, and because the

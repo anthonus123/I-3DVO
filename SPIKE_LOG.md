@@ -1630,6 +1630,13 @@ supplying one, and the abstract, related-work section and conclusion now say so.
 - **Neutral mission traffic, six families x 200 seeds: 0 collisions in all 1200
   encounters**, 0 infeasible cycles, median turn 7.2-18.0 deg, largest turn
   anywhere 25.8 deg. Qualifying scenarios under the fixed criterion: 468 of 1200.
+- **Two of the criterion's four rules never bind, and this was caught on review
+  rather than assumed.** Rules 1-3 hold on *every* seed of *every* family --
+  the nominal path always breaches at least two protected zones and the law
+  always clears them -- so rule 4 (more than one decision) is the sole
+  discriminator and the "qualifying" column counts that and not a collision
+  course. The paper's table caption and the scenario section now say so. A
+  criterion whose first rule never fails is not testing what it appears to.
 - **The re-planning claim is conditional on the traffic model.** Commit-once
   breaches **79%** of converging two-intruder encounters and **23.5%**
   (282/1200) of neutral-mission ones. The criterion named this in advance as the
