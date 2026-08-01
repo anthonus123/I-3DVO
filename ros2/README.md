@@ -44,13 +44,55 @@ still owns arming, takeoff, the mode switch and landing.
 The split is the same one `rl/scenario.py` and `rl/env.py` already use, and for
 the same reason: everything that can be tested without a simulator is.
 
-## Running it
+## Running it: the harness
 
 ```bash
 git submodule update --init third_party/aerial-autonomy-stack
+cd third_party/aerial-autonomy-stack/tools_and_docs && ./sim_build.sh   # ~45 min, once
+python3 ros2/sitl_encounter.py baseline        # or gate_3axis, or hyperbola
+```
+
+`ros2/sitl_encounter.py` is the whole run: it refreshes the overlay, brings the
+stack up, proves the flown source is this tree, sequences both missions, fires
+the encounter, records both aircraft, measures, scores against
+`results/aas/SITL_CRITERION.md`, and tears everything down. Artifacts land in
+`results/aas/sitl/<scenario>/`. The scenarios are defined in `aas/criterion.py`
+and the criterion was committed before any of them was flown.
+
+Three things about it that are not obvious:
+
+- **It must not run headless.** `ground.yml.erb:71` skips QGroundControl when
+  `HEADLESS=true`, and PX4 then reports `Preflight Fail: No connection to the
+  GCS` indefinitely: `pre_flight_checks_pass` never goes true,
+  `px4_interface.cpp:takeoff_handle_goal` rejects every takeoff, and the mission
+  node gives up after two rejections. Measured 2026-08-01, and the only symptom
+  at mission level is an immediate `Mission Failed!`. So the harness runs with
+  the GUI. `AAS_HEADLESS=true` overrides it, and the run will not fly.
+- **The overlay in the images is stale, and the harness proves it isn't.**
+  `install_overlay.sh` writes the host tree only; `sitl_encounter.py` copies it
+  into both aircraft, rebuilds it, and compares `ros2/overlay_hash.py` inside
+  each container against the host. A mismatch voids the run (check V1) rather
+  than producing a result about unknown code.
+- **Teardown is a safety requirement.** A mission node killed mid-`offboard`
+  leaves `/offboard_flag` latched, PX4 in OFFBOARD and `land` rejected, with no
+  cancel path. `Sitl.stop` is registered with `atexit` and force-removes the
+  containers if the polite path does not finish.
+
+To score a run again without re-flying it, or to score an old one:
+
+```bash
+python3 ros2/measure_encounter.py results/aas/sitl/baseline/drone{1,2}.csv
+python3 -m pytest tests/test_sitl.py     # re-derives every committed verdict
+```
+
+## Running it by hand
+
+The harness is the supported path; this is what it does, if you need to drive it
+yourself. Note `DEV=true` does *not* start the simulation — see AAS's README.
+
+```bash
 ./ros2/install_overlay.sh
 cd third_party/aerial-autonomy-stack/tools_and_docs
-./sim_build.sh                      # first build takes ~45 min
 NUM_QUADS=2 DEV=true ./sim_run.sh
 ```
 

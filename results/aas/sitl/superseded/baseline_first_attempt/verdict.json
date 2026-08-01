@@ -1,0 +1,28 @@
+{
+  "outcome": "VOID",
+  "checks": [
+    {
+      "id": "V1",
+      "ok": true,
+      "detail": "source manifest inside the containers matches the host"
+    },
+    {
+      "id": "V3",
+      "ok": true,
+      "detail": "approach bearing 35.9 deg, required 11-90 deg for baseline"
+    },
+    {
+      "id": "V2",
+      "ok": false,
+      "detail": "counterfactual minimum separation 1.067 m against rpz 1.00 m"
+    },
+    {
+      "id": "V4",
+      "ok": true,
+      "detail": "ownship flew 2.003 m/s over the 5 s before detection against a commanded 2.00 m/s"
+    }
+  ],
+  "reported": {
+    "scenario": "baseline"
+  }
+}

@@ -97,6 +97,25 @@ TEARDOWN_S = 120.0
 # intercept solver refuses below 0.5 m/s) and short enough to leave the whole
 # 76 m run-in ahead of it.
 ARM_DELAY_S = 5.0
+# The intruder is aimed a second time, from closer in, and this is staging
+# rather than tuning: the intercept is solved from `/tracks` at 1 Hz with dead
+# reckoning, so at ~60 m the ownship's position carries up to a second of
+# staleness -- about 2 m at 2 m/s -- and the aim error is proportional to the
+# time still to run. Measured on the first automated encounter (2026-08-01,
+# `results/aas/sitl/superseded/baseline_first_attempt/`): one aim from 60 m out
+# left a counterfactual miss of 1.067 m, i.e. a *near miss* rather than a
+# protected-zone breach, and the run correctly VOIDed on V2 with nothing to
+# avoid. Re-aiming halves the remaining run and so the aim error with it.
+#
+# Fixed for every scenario and decided before the re-fly. It is not a retry:
+# the sequence is the same whatever the outcome.
+#
+# Six seconds, not more: `intruder_run` refuses a meeting point closer than
+# `MIN_APPROACH_M = 15 m`, and at a 4 m/s closing rate the meeting point
+# retreats toward the intruder at 2 m/s. Six seconds leaves it around 20 m out,
+# so the intruder still has ~7 s of settled flight before the ownship's law
+# sees it at `d_sens`.
+REAIM_DELAY_S = 6.0
 # How long to keep recording after the law first engages, or after the two have
 # passed each other. The encounter itself is over in a few seconds.
 SETTLE_AFTER_S = 25.0
@@ -176,7 +195,17 @@ class Sitl:
 
         environment = dict(os.environ)
         environment.update({
-            "HEADLESS": "true", "NUM_QUADS": "2", "NUM_VTOLS": "0",
+            # NOT headless, and this is not a preference. Measured 2026-08-01:
+            # `ground.yml.erb:71` skips QGroundControl when HEADLESS=true, and
+            # PX4 then reports `Preflight Fail: No connection to the GCS`
+            # forever. `pre_flight_checks_pass` stays false, every takeoff goal
+            # is rejected by `px4_interface.cpp:takeoff_handle_goal`, and the
+            # mission node gives up after two tries. So a headless AAS cannot
+            # arm at all, and the only symptom at this level is a mission that
+            # fails immediately. Overridable for a box with no display, where
+            # the run will not fly -- see `AAS_HEADLESS` in ros2/README.md.
+            "HEADLESS": os.environ.get("AAS_HEADLESS", "false"),
+            "NUM_QUADS": "2", "NUM_VTOLS": "0",
             "NUM_TAILS": "0", "DEV": "false", "GND_CONTAINER": "true",
             "RTF": "1.0", "INSTANCE": str(INSTANCE), "AUTOPILOT": "px4",
             "WORLD": "impalpable_greyness", "PLOT": "false",
@@ -353,7 +382,26 @@ class Sitl:
                        "-C", "/aas/github_apps/PX4-Autopilot", "describe", "--tags"])
         self.provenance["px4_version"] = version.stdout.strip() or "unknown"
 
-        return Step(True, "both autopilots have a global origin, /tracks is up")
+        # And the check that actually decides whether anything can fly.
+        # `takeoff_handle_goal` rejects outright when `pre_flight_checks_pass`
+        # is false, and the mission node gives up after two rejections -- so
+        # starting a mission early does not delay the run, it ends it.
+        def both_armable():
+            return all("pre_flight_checks_pass: true" in docker(
+                aircraft(d),
+                f"timeout 15 ros2 topic echo --once --qos-reliability best_effort "
+                f"/Drone{d}/fmu/out/vehicle_status_v1").stdout
+                for d in (OWNSHIP, INTRUDER))
+
+        armable = poll_until(both_armable, PX4_READY_S, period_s=5.0)
+        if not armable:
+            console = ran(["docker", "exec", SIM_CONTAINER, "bash", "-c",
+                           "tmux capture-pane -p -t sim:px4_sitl_1.0 -S -20"])
+            return Step(False, "PX4 preflight checks never passed on both aircraft. "
+                               f"PX4 console:\n{console.stdout[-1200:]}")
+
+        return Step(True, "both autopilots have a global origin, pass preflight, "
+                          "and /tracks is up")
 
     def start_recorders(self):
         """Record both aircraft at 100 Hz, from before the ownship takes off.
@@ -425,15 +473,12 @@ class Sitl:
 
         return Step(True, what)
 
-    def fire(self):
-        """Solve the intercept from the ownship's live track and send the intruder."""
-        self.say(f"arming the encounter in {ARM_DELAY_S:.0f} s")
-        time.sleep(ARM_DELAY_S)
-
+    def aim(self, append):
+        """One `i3dvo_intruder_run`: solve the intercept and reposition onto it."""
         fired = docker(aircraft(INTRUDER),
                        f"ros2 run i3dvo_avoidance i3dvo_intruder_run --ros-args "
                        f"-r __ns:=/Drone{INTRUDER} -p use_sim_time:=true "
-                       f"2>&1 | tee {INTRUDER_RUN_LOG}")
+                       f"2>&1 | tee {'-a' if append else ''} {INTRUDER_RUN_LOG}")
         output = fired.stdout
 
         bearing = _BEARING.search(output)
@@ -442,10 +487,34 @@ class Sitl:
         if "intruder is running at the ownship" not in output:
             return Step(False, f"the reposition was not accepted:\n{output[-1500:]}")
 
-        degrees = float(bearing.group("bearing"))
-        self.say(f"fired: approach bearing {degrees:.1f} deg")
+        return Step(True, "aimed", value=float(bearing.group("bearing")))
 
-        return Step(True, f"bearing {degrees:.1f} deg", value=degrees)
+    def fire(self):
+        """Aim the intruder, then re-aim once from closer in.
+
+        The second aim is the one the encounter is flown on, so its bearing is
+        the one the criterion scores -- the branch is selected by the bearing,
+        and scoring the discarded aim would score a geometry that was not
+        flown.
+        """
+        self.say(f"arming the encounter in {ARM_DELAY_S:.0f} s")
+        time.sleep(ARM_DELAY_S)
+
+        first = self.aim(append=False)
+        if not first.ok:
+            return first
+        self.say(f"aimed: approach bearing {first.value:.1f} deg; "
+                 f"re-aiming in {REAIM_DELAY_S:.0f} s")
+
+        time.sleep(REAIM_DELAY_S)
+        second = self.aim(append=True)
+        if not second.ok:
+            return second
+
+        self.say(f"re-aimed: approach bearing {second.value:.1f} deg "
+                 f"(first aim was {first.value:.1f})")
+
+        return Step(True, f"bearing {second.value:.1f} deg", value=second.value)
 
     def wait_for_encounter(self):
         """Wait until the law has engaged, or the two have passed each other."""
@@ -617,7 +686,16 @@ def main():
 
     scenario = SCENARIOS[args.scenario]
     directory = os.path.join(args.results, scenario.name)
-    os.makedirs(directory, exist_ok=True)
+
+    # Cleared, not merged. `run.json` is written whether or not the run flew,
+    # but the CSVs, the node log and `verdict.json` are only written when it
+    # did -- so a failed re-run would otherwise leave `flown: false` sitting
+    # beside the *previous* run's data, and `tests/test_sitl.py` would rescore
+    # that data happily. Anything worth keeping goes under `superseded/` by
+    # hand, which is where the first automated baseline lives.
+    if os.path.isdir(directory):
+        shutil.rmtree(directory)
+    os.makedirs(directory)
 
     harness_log = open(os.path.join(directory, "harness.log"), "w", buffering=1)
     harness_log.write(f"# {scenario.name}: {scenario.purpose}\n")

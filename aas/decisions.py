@@ -35,9 +35,13 @@ _ENGAGED = re.compile(r"^(?P<conic>\w+)\s+turn=(?P<turn>\S+)\s+rad\s+"
 _HOLDING = re.compile(r"^holding:\s+(?P<reason>.*?)"
                       r"(?:\s+\(\|v-v_targ\|=(?P<error>\S+)\))?$")
 
-# `I-3DVO referencing as 'i3dvo' (rpz=1.0 m, d_sens=10.0 m)`.
+# `I-3DVO referencing as 'i3dvo' (rpz=1.0 m, d_sens=10.0 m, buffer_rate=...)`.
+# Deliberately not anchored on the closing parenthesis: the node's banner grew
+# to carry the whole configuration, and an anchored pattern silently stopped
+# matching -- the first run through this harness recorded `controller_name:
+# null` and nothing failed, because a banner is not a decision.
 _STARTUP = re.compile(r"referencing as '(?P<controller>[^']+)'\s+"
-                      r"\(rpz=(?P<rpz>\S+) m, d_sens=(?P<d_sens>\S+) m\)")
+                      r"\(rpz=(?P<rpz>[\d.]+) m, d_sens=(?P<d_sens>[\d.]+) m")
 
 # The hold reasons `aas.scenario` can emit, as families. A reason that matches
 # none of these did not come from the bridge, and that is worth knowing: check
@@ -227,6 +231,13 @@ def summarise(log):
         "engaged": log.engaged(),
         "engagement_count": len(log.engagements),
         "first_conic": None if first is None else first.conic,
+        # Every branch the encounter took, in order. An encounter is not "an
+        # ellipse encounter": on a converging collision course the cone widens
+        # as `arcsin(rpz/d_oi)` grows, and the section crosses from ellipse to
+        # hyperbola at ~6.7 m. The criterion scores the FIRST engagement, so
+        # this is the only place a crossover would be visible -- and it is
+        # reported, never scored.
+        "conics": [engagement.conic for engagement in log.engagements],
         "first_turn_angle_rad": None if first is None else round(first.turn_angle_rad, 4),
         "first_turn_angle_deg": (None if first is None
                                  else round(float(np.degrees(abs(first.turn_angle_rad))), 2)),
