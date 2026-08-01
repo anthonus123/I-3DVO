@@ -25,8 +25,14 @@ not a repeat, and three encounters are not a rate.
 | scenario | outcome | bearing | conic | turn | k | flown | unavoided |
 |---|---|---|---|---|---|---|---|
 | `baseline` | **PASS** | 37.4° | ellipse | 53.2° | 1 | **4.531 m** | **0.774 m** |
-| `hyperbola` | **PASS** | 0.4° | **hyperbola** | 54.0° | 1 | **3.334 m** | **0.401 m** |
+| `hyperbola` | **PASS** — *1 flight, repeat VOIDed* | 0.4° | **hyperbola** | 54.0° | 1 | **3.334 m** | **0.401 m** |
 | `gate_3axis` | **VOID** (V2) | 37.9° | ellipse | 47.7° | 1 | 4.732 m | 1.367 m |
+
+Every row is one flight. The `hyperbola` row is marked because it was the one
+deliberately repeated and the repeat VOIDed without observing the branch again
+— see below. `hyperbola/run.json` also predates `fixture_digest()`, so it is the
+one run without a `fixture_hash`, and it is the run whose staging differs most
+(100 m station, re-aim fallback); its `harness.log` carries the detail.
 
 Re-score any of them without a simulator:
 

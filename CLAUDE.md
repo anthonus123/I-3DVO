@@ -365,7 +365,7 @@ outcomes: VOID (the fixture staged nothing testable), FAIL, PASS, and RECORDED
 | scenario | outcome | bearing | conic | turn | k | flown | unavoided |
 |---|---|---|---|---|---|---|---|
 | `baseline` | PASS | 37.4° | ellipse | 53.2° | 1 | 4.531 m | 0.774 m |
-| `hyperbola` | PASS | 0.4° | **hyperbola** | 54.0° | 1 | 3.334 m | 0.401 m |
+| `hyperbola` | PASS — *1 flight, repeat VOIDed* | 0.4° | **hyperbola** | 54.0° | 1 | 3.334 m | 0.401 m |
 | `gate_3axis` | VOID (V2) | 37.9° | ellipse | 47.7° | 1 | 4.732 m | 1.367 m |
 
 Two results in that table matter beyond the runs themselves:
