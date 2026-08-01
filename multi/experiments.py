@@ -21,10 +21,19 @@ from i3dvo import Params, escape_velocity
 
 from .obstacle import blocked_mask, build
 from .policy import _LATTICE, select
-from .simulate import run_stream
+from .scenario import sample_encounter
+from .simulate import run, run_stream
 from .stream import sample_stream
 
 SEED = 20260731
+
+# The encounter the paper walks through and every exemplar figure draws. Chosen
+# by criterion, not by taste: commit-once breaches the protected zone,
+# re-planning clears it, all four intruders are flying before the breach, and
+# at the second decision *two* obstacles bind at once -- so it is a genuine
+# multi-intruder conflict rather than two pairwise ones in sequence.
+WALKTHROUGH_SEED = 331
+WALKTHROUGH_COUNT = 4
 
 
 def experiment_replanning(runs=400, counts=(1, 2, 3, 4, 6, 8), d_sens=10.0):
@@ -191,34 +200,222 @@ def experiment_feasible_fraction(samples=400, counts=(1, 2, 4, 8, 16, 32, 64),
     return rows
 
 
+def experiment_fixed_point(runs=200, counts=(1, 2, 4, 8, 16, 24), d_sens=10.0):
+    """The construction that looks like a multi-intruder benchmark and is not.
+
+    Generalising the thesis's Monte Carlo to N intruders aims every one of them
+    at the same *collision point* -- where the ownship will be if it does not
+    manoeuvre. One turn moves it off that point and they all miss together, so
+    the difficulty does not grow with N. This measures that, because the claim
+    is the reason the stream construction exists and it should not rest on an
+    assertion. `scenario.sample_encounter` staggers arrivals by default; the
+    result below is that even staggered, the required turn is flat in N.
+    """
+    rows = []
+    for count in counts:
+        rng = np.random.default_rng(SEED)
+        outcomes = [run(sample_encounter(rng, count=count), d_sens=d_sens,
+                        replan=True) for _ in range(runs)]
+        turns = [np.degrees(o.max_turn) for o in outcomes if o.engagements]
+        rows.append({
+            "count": count, "runs": runs, "d_sens": d_sens,
+            "collisions": sum(o.collided for o in outcomes),
+            "infeasible_runs": sum(o.infeasible_steps > 0 for o in outcomes),
+            "engagements_median": float(np.median([o.engagements for o in outcomes])),
+            "max_turn_deg": round(float(max(turns)), 1) if turns else 0.0,
+            "median_turn_deg": round(float(np.median(turns)), 1) if turns else 0.0,
+            "min_separation_p5": round(float(np.percentile(
+                [o.min_separation for o in outcomes], 5)), 3),
+        })
+
+    return rows
+
+
+def experiment_exemplar_search(seeds=400, count=WALKTHROUGH_COUNT, d_sens=10.0,
+                               margin=0.5, rpz=1.0):
+    """Which seeds satisfy the exemplar criteria, and why one of them was taken.
+
+    The figure the paper leads with is an argument, so the encounter behind it
+    must not be chosen by eye. The criteria are fixed in advance:
+
+      1. commit-once breaches the protected zone,
+      2. re-planning clears it,
+      3. every intruder is flying before the breach, so the commit-once panel
+         shows the whole encounter rather than a truncated one,
+      4. at least one decision has two obstacles binding at once -- otherwise it
+         is a sequence of pairwise conflicts, not a multi-intruder one.
+
+    Among the survivors the tie-break is the *tightest spawn window*: the
+    encounter whose intruders all appear in the shortest interval is the one
+    that fits a figure and the one in which the conflicts genuinely overlap.
+    """
+    qualifying = []
+    for seed in range(seeds):
+        def fly(replan):
+            return run_stream(sample_stream(np.random.default_rng(seed), count=count),
+                              rpz=rpz, d_sens=d_sens, replan=replan, margin=margin,
+                              trace=True)
+
+        committed = fly(False)
+        if not committed.collided:
+            continue
+
+        replanned = fly(True)
+        spawns = replanned.trace.spawn_times
+        if replanned.collided or len(spawns) < count:
+            continue
+        if committed.trace.collided_at < max(spawns):
+            continue
+        if replanned.max_binding < 2:
+            continue
+
+        qualifying.append({
+            "seed": seed,
+            "spawn_window": round(float(max(spawns) - min(spawns)), 2),
+            "engagements": replanned.engagements,
+            "max_binding": replanned.max_binding,
+            "breach_time": round(float(committed.trace.collided_at), 2),
+            "commit_min_separation": round(float(committed.min_separation), 3),
+        })
+
+    chosen = min(qualifying, key=lambda row: row["spawn_window"]) if qualifying else None
+
+    return {
+        "seeds_scanned": seeds, "count": count,
+        "qualifying": qualifying,
+        "chosen": chosen["seed"] if chosen else None,
+        "tie_break": "shortest interval between the first and last spawn",
+    }
+
+
+def experiment_walkthrough(seed=WALKTHROUGH_SEED, count=WALKTHROUGH_COUNT,
+                           d_sens=10.0, margin=0.5, rpz=1.0):
+    """The decision-by-decision log of the one encounter the paper narrates.
+
+    Written out so every number in the walkthrough -- each turn, which
+    obstacles bound it, how much of the sphere was left -- is measured by the
+    same loop that produces the tables, rather than read off a figure.
+
+    Both policies are flown. Up to the second decision they are the same run:
+    commit-once has already made its single turn and re-planning has not yet
+    made its second, so the states coincide and the only difference afterwards
+    is whether the law is consulted again.
+    """
+    def fly(replan):
+        return run_stream(sample_stream(np.random.default_rng(seed), count=count),
+                          rpz=rpz, d_sens=d_sens, replan=replan, margin=margin,
+                          trace=True)
+
+    committed, replanned = fly(False), fly(True)
+    trace = replanned.trace
+    separations = trace.separations()
+
+    decisions = []
+    for index, turn in enumerate(trace.turn):
+        if not turn > 0.0:
+            continue
+
+        # Rebuild the obstacle set the policy saw, from the recorded state, and
+        # report how much of the sphere it left. The feasible fraction does not
+        # depend on the ownship's own velocity -- only on relative position and
+        # intruder velocity -- so it is well defined without it.
+        obstacles = build(trace.own_position[index], trace.own_velocity[index],
+                          zip(trace.positions[index], trace.velocities[index]),
+                          rpz, d_sens, margin=margin)
+        before = (trace.own_velocity[index - 1] if index else
+                  np.asarray(trace.own_velocity[0], dtype=float))
+        speed = float(np.linalg.norm(trace.own_velocity[index]))
+        clear = 1.0 - float(blocked_mask(obstacles, speed * _LATTICE).mean())
+
+        decisions.append({
+            "t": round(trace.times[index], 2),
+            "turn_deg": round(float(np.degrees(turn)), 1),
+            "binding": int(trace.binding[index]),
+            "live": int(trace.live[index]),
+            "nearest_separation": round(float(min(o.separation for o in obstacles)), 2),
+            "feasible_fraction": round(clear, 3),
+            "velocity_before": [round(float(c), 3) for c in before],
+            "velocity_after": [round(float(c), 3) for c in trace.own_velocity[index]],
+        })
+
+    return {
+        "seed": seed, "count": count, "d_sens": d_sens, "margin": margin,
+        "spawn_times": [round(float(t), 2) for t in trace.spawn_times],
+        "decisions": decisions,
+        "replan": {
+            "collided": bool(replanned.collided),
+            "engagements": replanned.engagements,
+            "min_separation": round(float(replanned.min_separation), 3),
+            "min_separation_per_intruder": [round(float(s), 3)
+                                            for s in np.nanmin(separations, axis=0)],
+            "max_live": replanned.max_live,
+        },
+        "commit_once": {
+            "collided": bool(committed.collided),
+            "engagements": committed.engagements,
+            "min_separation": round(float(committed.min_separation), 3),
+            "breach_time": (round(float(committed.trace.collided_at), 2)
+                            if committed.trace.collided_at is not None else None),
+            # 1-based, matching the intruder labels in the figures and the text.
+            "breach_intruder": int(np.nanargmin(
+                committed.trace.separations()[-1])) + 1 if committed.collided else None,
+        },
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="results/multi")
     parser.add_argument("--quick", action="store_true",
                         help="smaller samples, for checking the plumbing")
+    parser.add_argument("--only", nargs="+", metavar="NAME",
+                        help="re-measure only these experiments and merge them "
+                             "into the existing JSON, leaving the rest untouched")
     args = parser.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
     scale = 0.1 if args.quick else 1.0
 
-    payload = {
+    experiments = {
+        "replanning": lambda: experiment_replanning(runs=int(400 * scale)),
+        "single_intruder": lambda: experiment_single_intruder(samples=int(4000 * scale)),
+        "density": lambda: experiment_density(runs=int(200 * scale)),
+        "feasible_fraction": lambda: experiment_feasible_fraction(samples=int(400 * scale)),
+        "fixed_point": lambda: experiment_fixed_point(runs=int(200 * scale)),
+        "exemplar_search": experiment_exemplar_search,
+        "walkthrough": experiment_walkthrough,
+    }
+
+    path = os.path.join(args.out, "experiments.json")
+    selected = args.only if args.only else list(experiments)
+
+    unknown = [name for name in selected if name not in experiments]
+    if unknown:
+        parser.error(f"unknown experiment(s): {', '.join(unknown)}. "
+                     f"choose from: {', '.join(experiments)}")
+
+    payload = {}
+    if args.only and os.path.exists(path):
+        # Merge, so re-measuring one experiment does not cost the other four.
+        # The provenance stamp is rewritten because part of the file is new.
+        with open(path) as handle:
+            payload = json.load(handle)
+
+    payload.update({
         "generated": datetime.datetime.now().isoformat(timespec="seconds"),
         "machine": platform.node(),
         "python": sys.version.split()[0],
         "numpy": np.__version__,
         "seed": SEED,
-        "replanning": experiment_replanning(runs=int(400 * scale)),
-        "single_intruder": experiment_single_intruder(samples=int(4000 * scale)),
-        "density": experiment_density(runs=int(200 * scale)),
-        "feasible_fraction": experiment_feasible_fraction(samples=int(400 * scale)),
-    }
+    })
+    for name in selected:
+        payload[name] = experiments[name]()
 
-    path = os.path.join(args.out, "experiments.json")
     with open(path, "w") as handle:
         json.dump(payload, handle, indent=2)
-    print(f"wrote {path}")
+    print(f"wrote {path}: {', '.join(selected)}")
 
-    for row in payload["replanning"]:
+    for row in payload.get("replanning", []) if "replanning" in selected else []:
         print(f"  N={row['count']:2d} replan={str(row['replan']):5s} "
               f"collisions {row['collisions']:3d}/{row['runs']}")
 

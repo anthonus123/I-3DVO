@@ -220,3 +220,72 @@ def test_a_launched_intruder_is_actually_on_a_collision_course():
         checked += 1
 
     assert checked >= 4
+
+
+# ---------------------------------------------------------------------------
+# Recording a run. The figures are drawn from these traces, so a trace that
+# disagreed with the run it came from would put a wrong picture in the paper.
+# ---------------------------------------------------------------------------
+
+def test_recording_a_trace_does_not_change_the_run():
+    """`trace=True` must be an observation, not a different simulation."""
+    for replan in (True, False):
+        plain = run_stream(sample_stream(np.random.default_rng(331), count=4),
+                           replan=replan)
+        traced = run_stream(sample_stream(np.random.default_rng(331), count=4),
+                            replan=replan, trace=True)
+
+        assert plain.trace is None
+        assert traced.trace is not None
+        assert plain.collided == traced.collided
+        assert plain.engagements == traced.engagements
+        assert plain.max_binding == traced.max_binding
+        assert plain.min_separation == pytest.approx(traced.min_separation)
+
+
+def test_the_trace_reproduces_the_outcome_it_reports():
+    """Every summary number must be recoverable from the recorded history."""
+    outcome = run_stream(sample_stream(np.random.default_rng(331), count=4),
+                         replan=True, trace=True)
+    trace = outcome.trace
+    separations = trace.separations()
+
+    assert np.nanmin(separations) == pytest.approx(outcome.min_separation)
+    assert sum(1 for turn in trace.turn if turn > 0.0) == outcome.engagements
+    assert max(trace.live) == outcome.max_live
+    assert max(trace.binding) == outcome.max_binding
+    assert len(trace.times) == len(trace.own_position) == len(trace.positions)
+
+
+def test_a_breach_is_recorded_where_it_happens():
+    """The commit-once run collides, and the trace stops at the collision."""
+    outcome = run_stream(sample_stream(np.random.default_rng(331), count=4),
+                         replan=False, trace=True)
+
+    assert outcome.collided
+    assert outcome.trace.collided_at == pytest.approx(outcome.trace.times[-1])
+    assert np.nanmin(outcome.trace.separations()[-1]) <= 1.0
+
+
+def test_the_exemplar_encounter_still_makes_the_papers_point():
+    """Seed 331 is quoted in the paper; pin what is quoted about it.
+
+    Commit-once breaches, re-planning clears, and the second decision has two
+    obstacles binding at once -- which is what makes it multi-intruder rather
+    than two pairwise conflicts in a row.
+    """
+    committed = run_stream(sample_stream(np.random.default_rng(331), count=4),
+                           replan=False, trace=True)
+    replanned = run_stream(sample_stream(np.random.default_rng(331), count=4),
+                           replan=True, trace=True)
+
+    assert committed.collided and committed.min_separation < 1.0
+    assert not replanned.collided and replanned.min_separation >= 1.5
+    assert replanned.engagements == 2
+    assert replanned.max_binding == 2
+
+    # The runs are one run until the second decision, which is the whole point:
+    # the difference is not the geometry, it is whether the law is asked again.
+    first = next(i for i, turn in enumerate(replanned.trace.turn) if turn > 0.0)
+    assert committed.trace.own_velocity[first] == pytest.approx(
+        replanned.trace.own_velocity[first])

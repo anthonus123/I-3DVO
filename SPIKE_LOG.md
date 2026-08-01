@@ -8,9 +8,14 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
 
 ## Status
 
-- **Repo holds `i3dvo/` + `flight/` + `rl/` + `sim/` + `aas/` + `ros2/`**, `pyproject.toml`,
-  222 passing tests, the thesis PDF, `CLAUDE.md` and this log. **All four thesis stages are
-  ported**, plus a fifth bridging them to a simulator.
+- **Repo holds `i3dvo/` + `flight/` + `rl/` + `sim/` + `aas/` + `ros2/` + `multi/`**,
+  `pyproject.toml`, 249 passing tests, the thesis PDF, `CLAUDE.md` and this log. **All four
+  thesis stages are ported**, plus a fifth bridging them to a simulator and a sixth
+  (`multi/` + `paper/`) extending the law beyond one intruder.
+- **`multi/` is an extension, not a port** — it has no thesis counterpart and is the only
+  part of this repo that is not validated against something recorded. Its `N = 1` case is
+  checked against `i3dvo`; everything at `N > 1` is simulation only. `paper/README.md` lists
+  each claim against its evidence, and `paper/multi_intruder.pdf` (12 pp) is the write-up.
 - **Subject:** Anthony Maalouly, *Geometric and Learning-based Collision Avoidance for
   Quadrotors*, MSc, McGill Mechanical Engineering, submitted 2021-12-15 (PDF compiled
   2022-03-30), 104 pages. Supervisors Inna Sharf, Iraj Mantegh. Chapter 2 = ICUAS 2021 [44].
@@ -1450,3 +1455,109 @@ This audits the thesis's reporting against its own logs.
 - Chapter 4 remains entirely unrun.
 
 **Next** — see `## Next` above; item 1 is rewritten by this session.
+
+---
+
+## Session 2026-07-31d (multi-intruder extension: made explicable, and its central claim measured)
+
+**Did**
+
+1. **Reviewed the multi-intruder extension of the previous session** (`7e3c9eb`)
+   on the owner's judgement that it was weak: "does not explain well what you
+   are trying to do, nor the collision course, nor how the agent moves; the
+   visualizations are not good nor do we understand what is going on." That
+   assessment was correct, and the defects were specific rather than stylistic.
+   Note the previous session also **skipped this log entirely**, which is why
+   there is no `2026-07-31` block for `multi/`.
+2. **Fixed the enabling defect first: `figures.py` re-implemented the simulation.**
+   It re-flew the exemplar encounter by hand in the plotting code while its own
+   docstring claimed "a figure cannot drift from the table it illustrates". It
+   could. `simulate.Trace` now records the run — own and intruder states per
+   step, the commanded turn, how many obstacles bind, how many intruders are
+   live, the breach time — and `run`/`run_stream` take `trace=True`. Every
+   exemplar figure is drawn from that record.
+3. **Replaced the exemplar-by-seed with an exemplar-by-criterion.**
+   `experiment_exemplar_search` scans 400 seeds against four conditions fixed in
+   advance (commit-once breaches, re-planning clears, all four intruders flying
+   before the breach, ≥2 obstacles binding at once) and breaks the tie on the
+   shortest spawn window. It selects seed 331 — the seed already in use, but now
+   *derivable* instead of asserted.
+4. **Added the figure the paper most needed and did not have: the speed sphere.**
+   The method is "each intruder removes a region from the sphere of velocities
+   at the current speed; take the surviving point closest to the current
+   heading", and there was no picture of it. `sphere.pdf` is a Lambert
+   azimuthal equal-area map centred on the current heading, drawn at both
+   decisions of the exemplar. Equal-area so the shaded fraction *is* the blocked
+   fraction; azimuthal so the great circles the turn search runs along are
+   straight radial lines and "minimum turn" reads as "closest to the centre".
+5. **Rebuilt the encounter figure and added a time-domain one.** The old one
+   was a north–east projection of a manoeuvre that is substantially vertical,
+   with unshared axes, no breach marker, and two of four intruders missing
+   without explanation. Now: plan *and* elevation, one shared frame across all
+   four panels, altitude plotted as up, breach marked, decisions marked,
+   intruders numbered consistently everywhere. `timeline.pdf` is new and is what
+   answers "how does the agent move" — separation to each intruder under both
+   policies, the commands, and the binding count that is the actual trigger.
+6. **Wrote the walkthrough section.** The paper went abstract → formalism with
+   no concrete instance. §2 now flies one encounter and narrates it second by
+   second, with every number pulled from `experiment_walkthrough`.
+7. **Measured the paper's central methodological claim, which had never been
+   measured.** §"Constructing a scenario" argued that generalising the thesis's
+   Monte Carlo to N intruders does not pose a multi-intruder problem, citing "24
+   intruders, 18.9°" — a number produced by **no experiment in the module**,
+   contradicting `paper/README.md`'s "every number is produced by
+   `multi/experiments.py`". `experiment_fixed_point` now sweeps it properly.
+
+**Verified**
+
+- **249 tests pass** (was 245; 4 added), pyflakes clean, still zero try/except.
+- **`trace=True` is an observation, not a different simulation** — asserted
+  directly (`test_recording_a_trace_does_not_change_the_run`), and the recorded
+  history is checked to reproduce every summary number the run reports.
+- **The published tables did not move.** `replanning` at `N=2` commit-once
+  re-runs to **317/400**, matching the value already in `experiments.json`.
+  Re-measurement was scoped with a new `--only` flag that merges into the
+  existing JSON, so the four untouched experiments are byte-identical.
+- **The exemplar criterion independently selects seed 331**, the seed the
+  figures already used. Six seeds qualify; all six breach between 0.91 and
+  1.00 m under commit-once.
+- **Paper builds**: 12 pp (was 8), no LaTeX errors, no unresolved references.
+  All seven figures render and were inspected at page scale, not just as PDFs.
+
+**Measured this session (this machine, 2026-07-31)**
+
+- **The fixed-collision-point construction is flat in N**, 200 runs per point at
+  `d_sens = 10 m`, arrivals staggered: median turn **19.5° at N = 1** and
+  **21.0° at N = 24**, max 23.6° and 23.7°, **zero collisions and zero
+  infeasible cycles at every N**. Adding twenty-three aircraft costs one and a
+  half degrees. This is a much stronger statement of the claim than the single
+  encounter it replaces, and it supersedes the 18.9° figure quoted in the paper
+  and in `stream.py` — that was one run, not a sweep. Both are updated.
+- **The exemplar encounter, seed 331**, decision by decision: intruder 1 appears
+  at t = 7.85 s; at t = 9.00 s it is 9.96 m out and blocks the current velocity,
+  and the law turns **15.4°** (98% of the sphere still clear); intruders 2, 3, 4
+  appear at 9.35 / 10.20 / 10.35 s, each aimed at the velocity that first turn
+  produced; at t = 11.10 s **two** obstacles bind at once and the law turns
+  **19.4°** more, mostly a climb (93% clear). Re-planning clears everyone at
+  1.50 m; committing once breaches at **t = 15.15 s, 0.911 m**, against
+  intruder 3. The two runs are one run until t = 11.10 s — the geometry is
+  identical and the only difference is whether the law is consulted again.
+
+**Not done / still true**
+
+- **Nothing here has been flown**, in SITL or otherwise. Unchanged.
+- **Short sensing remains out of scope** — it needs the feasible set intersected
+  with a reachable set, and that is the named next step.
+- The `--only` flag rewrites the provenance stamp for the whole file even when
+  merging one experiment, so `generated` now refers to the newest part rather
+  than to all of it. Acceptable but worth knowing when reading the JSON.
+- The paper's four aggregate experiments were **not** re-measured this session,
+  only the two new ones. That is deliberate: this session was about explanation,
+  and re-running sweeps would have made the figures and the tables disagree for
+  no reason.
+
+**Next** — see `## Next` above. This session adds one item: the multi-intruder
+work is now legible, but it is still simulation-only against a reference that is
+itself validated only for N = 1. The obvious next measurement is whether the
+minimum-turn policy's smaller turns survive the *dynamic* ownship of Chapter 2
+at `d_sens < 6 m`, which is exactly where the paper declines to go.

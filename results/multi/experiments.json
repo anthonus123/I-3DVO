@@ -1,5 +1,5 @@
 {
-  "generated": "2026-07-31T14:45:11",
+  "generated": "2026-07-31T21:37:22",
   "machine": "anthony-System-Product-Name",
   "python": "3.10.12",
   "numpy": "2.2.6",
@@ -355,5 +355,198 @@
       "feasible_fraction_p5": 0.0,
       "empty_fraction": 0.855
     }
-  ]
+  ],
+  "walkthrough": {
+    "seed": 331,
+    "count": 4,
+    "d_sens": 10.0,
+    "margin": 0.5,
+    "spawn_times": [
+      7.85,
+      9.35,
+      10.2,
+      10.35
+    ],
+    "decisions": [
+      {
+        "t": 9.0,
+        "turn_deg": 15.4,
+        "binding": 1,
+        "live": 1,
+        "nearest_separation": 9.96,
+        "feasible_fraction": 0.98,
+        "velocity_before": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "velocity_after": [
+          0.964,
+          -0.173,
+          -0.202
+        ]
+      },
+      {
+        "t": 11.1,
+        "turn_deg": 19.4,
+        "binding": 2,
+        "live": 3,
+        "nearest_separation": 6.29,
+        "feasible_fraction": 0.928,
+        "velocity_before": [
+          0.964,
+          -0.173,
+          -0.202
+        ],
+        "velocity_after": [
+          0.857,
+          -0.085,
+          -0.509
+        ]
+      }
+    ],
+    "replan": {
+      "collided": false,
+      "engagements": 2,
+      "min_separation": 1.5,
+      "min_separation_per_intruder": [
+        2.365,
+        2.76,
+        1.5,
+        1.54
+      ],
+      "max_live": 4
+    },
+    "commit_once": {
+      "collided": true,
+      "engagements": 1,
+      "min_separation": 0.911,
+      "breach_time": 15.15,
+      "breach_intruder": 2
+    }
+  },
+  "fixed_point": [
+    {
+      "count": 1,
+      "runs": 200,
+      "d_sens": 10.0,
+      "collisions": 0,
+      "infeasible_runs": 0,
+      "engagements_median": 1.0,
+      "max_turn_deg": 23.6,
+      "median_turn_deg": 19.5,
+      "min_separation_p5": 1.5
+    },
+    {
+      "count": 2,
+      "runs": 200,
+      "d_sens": 10.0,
+      "collisions": 0,
+      "infeasible_runs": 0,
+      "engagements_median": 1.0,
+      "max_turn_deg": 23.7,
+      "median_turn_deg": 20.4,
+      "min_separation_p5": 1.5
+    },
+    {
+      "count": 4,
+      "runs": 200,
+      "d_sens": 10.0,
+      "collisions": 0,
+      "infeasible_runs": 0,
+      "engagements_median": 1.0,
+      "max_turn_deg": 24.2,
+      "median_turn_deg": 21.2,
+      "min_separation_p5": 1.5
+    },
+    {
+      "count": 8,
+      "runs": 200,
+      "d_sens": 10.0,
+      "collisions": 0,
+      "infeasible_runs": 0,
+      "engagements_median": 1.0,
+      "max_turn_deg": 23.9,
+      "median_turn_deg": 21.2,
+      "min_separation_p5": 1.5
+    },
+    {
+      "count": 16,
+      "runs": 200,
+      "d_sens": 10.0,
+      "collisions": 0,
+      "infeasible_runs": 0,
+      "engagements_median": 2.0,
+      "max_turn_deg": 24.7,
+      "median_turn_deg": 21.2,
+      "min_separation_p5": 1.5
+    },
+    {
+      "count": 24,
+      "runs": 200,
+      "d_sens": 10.0,
+      "collisions": 0,
+      "infeasible_runs": 0,
+      "engagements_median": 2.0,
+      "max_turn_deg": 23.7,
+      "median_turn_deg": 21.0,
+      "min_separation_p5": 1.5
+    }
+  ],
+  "exemplar_search": {
+    "seeds_scanned": 400,
+    "count": 4,
+    "qualifying": [
+      {
+        "seed": 37,
+        "spawn_window": 17.15,
+        "engagements": 2,
+        "max_binding": 2,
+        "breach_time": 24.7,
+        "commit_min_separation": 0.995
+      },
+      {
+        "seed": 158,
+        "spawn_window": 10.1,
+        "engagements": 3,
+        "max_binding": 2,
+        "breach_time": 28.85,
+        "commit_min_separation": 0.923
+      },
+      {
+        "seed": 220,
+        "spawn_window": 19.9,
+        "engagements": 3,
+        "max_binding": 2,
+        "breach_time": 30.3,
+        "commit_min_separation": 0.933
+      },
+      {
+        "seed": 292,
+        "spawn_window": 3.65,
+        "engagements": 3,
+        "max_binding": 2,
+        "breach_time": 29.8,
+        "commit_min_separation": 0.936
+      },
+      {
+        "seed": 331,
+        "spawn_window": 2.5,
+        "engagements": 2,
+        "max_binding": 2,
+        "breach_time": 15.15,
+        "commit_min_separation": 0.911
+      },
+      {
+        "seed": 351,
+        "spawn_window": 13.65,
+        "engagements": 3,
+        "max_binding": 2,
+        "breach_time": 25.25,
+        "commit_min_separation": 0.993
+      }
+    ],
+    "chosen": 331,
+    "tie_break": "shortest interval between the first and last spawn"
+  }
 }

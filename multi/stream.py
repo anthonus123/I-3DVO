@@ -8,11 +8,13 @@ result.
 In the thesis's setup the intruder is aimed at a fixed **collision point**: the
 place the ownship will be if it does not manoeuvre. With N intruders aimed at
 that same point, one small turn moves the ownship off the point and every
-intruder misses at once. Measured 2026-07-31: with 24 simultaneous intruders at
-`d_sens = 10 m`, the required turn was 18.9 degrees and there were no
-collisions, no infeasible cycles, and no dependence on N. Staggering the arrival
-times does not fix it either -- later intruders are aimed at a track the ownship
-has already left.
+intruder misses at once. Measured 2026-07-31 by `experiments.experiment_fixed_point`,
+200 runs per point at `d_sens = 10 m` with arrivals staggered: the median turn
+required is 19.5 degrees at N = 1 and 21.0 degrees at N = 24, with no collisions
+and no infeasible cycles at any N. The difficulty is **flat in N** -- adding
+twenty-three aircraft costs one and a half degrees of turn. Staggering the
+arrival times does not fix it, because later intruders are aimed at a track the
+ownship has already left.
 
 A genuine multi-intruder conflict needs each intruder to be on a collision
 course **with the ownship as it is actually flying at the moment it appears**.

@@ -62,13 +62,17 @@ limitation. The choice of plane is made \emph{for one intruder}. With several,
 each intruder prefers a different plane and there is no reason for any of them
 to be simultaneously good; the closed form has nowhere to stand.
 
-This note develops the extension and measures it. Section~\ref{sec:method}
-states the problem in absolute velocity space and gives the selection rule.
-Section~\ref{sec:replanning} explains why continuous re-planning is structural
-here. Section~\ref{sec:scenario} is a methodological warning about how easy it
-is to construct a multi-intruder benchmark that is not one.
-Section~\ref{sec:results} reports the measurements, and Section~\ref{sec:limits}
-is explicit about what has not been established.
+The question this note answers is therefore narrow and concrete: \emph{what
+should a quadrotor flying the thesis's law do when more than one aircraft is
+converging on it at once?} Section~\ref{sec:encounter} answers it by flying one
+such encounter and narrating what the vehicle does, step by step, before any
+formalism is introduced. Section~\ref{sec:method} states the rule that produced
+that behaviour. Section~\ref{sec:replanning} explains why the vehicle must keep
+re-deciding rather than turn once. Section~\ref{sec:scenario} is a
+methodological warning: the obvious way to build a multi-intruder benchmark
+produces one that is not multi-intruder at all, and we measure that rather than
+assert it. Section~\ref{sec:results} reports the aggregate results and
+Section~\ref{sec:limits} is explicit about what has not been established.
 
 \paragraph{Scope.} We consider \emph{large sensing distances} only. This is not
 a convenience. Measurements on the underlying Monte Carlo simulation show that
@@ -80,6 +84,85 @@ ownship used here is not an idealisation that flatters the result; it is what
 the dynamic one does. Below it, the governing question is which velocities are
 \emph{reachable}, which is a different problem and is discussed in
 Section~\ref{sec:limits}.
+
+\section{The problem, in one encounter}\label{sec:encounter}
+
+Before any equations, here is the whole thing happening once.
+Figure~\ref{fig:encounter} shows a single encounter flown twice, and
+Figure~\ref{fig:timeline} shows the same encounter against time. The ownship
+starts at the origin flying due north at $1$~m/s. Four intruders appear over the
+next few seconds, each on a collision course with the ownship as it is flying at
+the moment it appears. The protected zone is $\rpz = 1$~m; the sensing distance
+is $\dsens = 10$~m; the vehicle re-examines its situation every $0.05$~s.
+
+\paragraph{How the ownship moves.} It holds a constant velocity until the
+avoidance law commands a new one, and then holds that. Every command preserves
+speed --- only the direction changes --- so the manoeuvre is a turn, in three
+dimensions, not an acceleration. The law is consulted every cycle but issues a
+command only when the velocity currently being flown would lead to a breach.
+When nothing is violated it returns the current velocity unchanged, so the
+vehicle flies straight.
+
+\paragraph{What happens.}
+
+\begin{itemize}
+  \item $t = 7.85$~s. Intruder~1 appears $12$~m away and closes.
+  \item $t = 9.00$~s. It has come inside sensing range at $9.96$~m, and the
+        velocity the ownship is flying now leads into its protected zone. The
+        law turns $15.4^\circ$, from $(1, 0, 0)$ to $(0.964, -0.173, -0.202)$~m/s
+        --- a turn to the right, and slightly up. That single turn clears
+        intruder~1 and, on the geometry as it stands at this instant, everything
+        else. $98\%$ of the sphere of available velocities is still clear.
+  \item $t = 9.35, 10.20, 10.35$~s. Intruders 2, 3 and 4 appear. Each is aimed
+        at the ownship on \emph{the velocity it is now flying} --- the one the
+        first turn produced. This is the crux: the evasion at $t = 9.00$~s is
+        what put the ownship where these three are aiming.
+  \item $t = 11.10$~s. The velocity chosen $2.1$~s earlier is now inside
+        \emph{two} obstacles at once. This is a genuine multi-intruder conflict,
+        not two pairwise ones in sequence: no velocity that resolves one of them
+        alone will do. The law turns $19.4^\circ$ more, to
+        $(0.857, -0.085, -0.509)$~m/s --- a much steeper climb --- and clears
+        both. $93\%$ of the sphere remains clear.
+  \item Thereafter nothing further is violated and the ownship flies straight
+        out. Closest approach is $1.50$~m to intruder~3 and $1.54$~m to
+        intruder~4, against a planned margin of $\rpz + \mu = 1.5$~m.
+\end{itemize}
+
+Now the same encounter with the law consulted only once, which is what the
+thesis's simulation does in practice (Section~\ref{sec:replanning}). The
+first turn at $t = 9.00$~s is identical --- the two runs are the same run up to
+this point --- but the second decision never happens. The ownship holds the
+velocity that was correct against intruder~1 and flies it into intruder~3,
+breaching the protected zone at $t = 15.2$~s with $0.91$~m of separation. The
+information needed to avoid this was available $4$~s earlier, in the geometry;
+nothing was sensed too late and nothing was infeasible. The failure is entirely
+one of not looking again.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/encounter.pdf}
+\caption{One encounter, flown twice, in plan view (top) and elevation (bottom).
+The two runs are identical until the second decision, so the left and right
+tracks coincide up to $t = 11.1$~s. Open circles mark the instants at which the
+law issued a command; the elevation panels show that most of the second
+manoeuvre is a climb, which a plan view alone would hide. All four panels share
+one frame. Intruder tracks are numbered at their launch points and continue past
+the frame. Encounter chosen by the criterion in Section~\ref{sec:results};
+seed 331.}
+\label{fig:encounter}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/timeline.pdf}
+\caption{The same encounter against time. Top: distance to each intruder under
+both policies; under commit-once the curve for intruder~3 crosses $\rpz$, which
+is the breach. Middle: the two commands the re-planning run issued, with the
+appearance of each intruder marked. Bottom: how many intruders are in sensing
+range, and how many of them make the \emph{current} velocity unsafe --- the
+lower trace is the trigger, and the law acts exactly when it is non-zero.}
+\label{fig:timeline}
+\end{figure}
 
 \section{Method}\label{sec:method}
 
@@ -137,6 +220,40 @@ heading:
   \label{eq:objective}
 \end{equation}
 
+Figure~\ref{fig:sphere} is that sphere, drawn at the two decisions of
+Section~\ref{sec:encounter}. It is worth reading carefully, because the whole
+method is visible in it. Each panel is an equal-area map of every velocity the
+ownship could fly at its current speed, centred on the velocity it \emph{is}
+flying; distance from the centre is how far it would have to turn to fly a given
+direction, and the shaded regions are the directions that lead to a collision.
+Holding course means staying at the centre. The rule
+\eqref{eq:objective} is then simply: \emph{leave the shaded region, moving as
+little as possible from the centre.} At the first decision one region covers the
+centre and the nearest way out is $15.4^\circ$; at the second, three intruders
+are in range, two of their regions overlap on the centre, and the nearest point
+outside \emph{both} is $19.4^\circ$ away.
+
+The projection is chosen so that the picture does not mislead. It is equal-area,
+so the shaded fraction of a panel is the blocked fraction of the sphere, and it
+is azimuthal, so the great circles along which the turn search runs appear as
+straight lines out of the centre.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/sphere.pdf}
+\caption{The set the policy searches, at the two decisions of
+Figure~\ref{fig:timeline}. Centre: the velocity currently flown, marked with a
+cross when it is unsafe. Rings: how far the ownship would have to turn. Shaded:
+velocities that lead into an intruder's protected zone, numbered by intruder.
+Star: the selected escape, at the end of the straight radial line that is the
+turn. Note in the right-hand panel that the star sits exactly on a region
+boundary --- the minimum-turn velocity is always tangent to some cone, which is
+why a planning margin is needed. Only the first $60^\circ$ around the heading
+are drawn; obstacles blocking directions outside the frame are still counted in
+the titles.}
+\label{fig:sphere}
+\end{figure}
+
 Because $\mathcal{F}$ is a complement of a union, \eqref{eq:objective} has no
 closed form. We evaluate it in two stages. A quasi-uniform lattice of $4096$
 points on $\mathcal{S}$ --- generated by the golden-angle spiral, which avoids
@@ -153,11 +270,12 @@ see it.
 \subsection{Planning margin}
 
 The minimiser of \eqref{eq:objective} lies exactly on the boundary of some
-$\mathrm{VO}_j$: the minimum-turn velocity is tangent to a cone. Planning
-against $\rpz$ alone therefore buys a predicted miss of exactly $\rpz$ and an
-actual margin of zero, so any discretisation, sensing error, or subsequent
-change in the geometry puts the ownship inside. We build obstacles against
-$\rpz + \mu$ while judging safety against $\rpz$, with $\mu = 0.5$~m throughout.
+$\mathrm{VO}_j$: the minimum-turn velocity is tangent to a cone, as
+Figure~\ref{fig:sphere} shows directly. Planning against $\rpz$ alone therefore
+buys a predicted miss of exactly $\rpz$ and an actual margin of zero, so any
+discretisation, sensing error, or subsequent change in the geometry puts the
+ownship inside. We build obstacles against $\rpz + \mu$ while judging safety
+against $\rpz$, with $\mu = 0.5$~m throughout.
 
 The thesis achieves the same end differently, by overturning: its dynamics
 heuristic averages the minimum turn with $\pi/2$, which is where its hard
@@ -194,11 +312,12 @@ threshold inside a run. Each dynamic Monte-Carlo run therefore commands exactly
 one escape velocity and never corrects as the geometry evolves --- and, for one
 intruder, that is enough.
 
-It is not enough for several. A velocity that clears all obstacles now can lie
-inside a different obstacle a few seconds later, because the obstacles move
-relative to one another and because new intruders enter the sensing volume
-against the ownship's \emph{new} velocity, not its original one. The feasible
-set \eqref{eq:feasible} must therefore be recomputed every cycle. This is a
+It is not enough for several, and Section~\ref{sec:encounter} is the mechanism
+in miniature. A velocity that clears all obstacles now can lie inside a
+different obstacle a few seconds later, because the obstacles move relative to
+one another and because new intruders enter the sensing volume against the
+ownship's \emph{new} velocity, not its original one. The feasible set
+\eqref{eq:feasible} must therefore be recomputed every cycle. This is a
 requirement of the problem, not a refinement of the solution, and
 Section~\ref{sec:results} measures the cost of ignoring it.
 
@@ -211,22 +330,49 @@ and the reason is worth stating because the mistake flatters the result.
 In the thesis's construction the intruder is aimed at a fixed \emph{collision
 point}: the position the ownship will occupy if it does not manoeuvre. With $N$
 intruders aimed at that same point, one small turn moves the ownship off the
-point and every intruder misses simultaneously. We measured this: with $24$
-intruders converging at $\dsens = 10$~m, the required turn was $18.9^\circ$,
-there were no collisions, no infeasible cycles, and no dependence on $N$
-whatsoever. Staggering the arrival times does not repair it either, because
-later intruders are aimed at a track the ownship has already left.
+point and every intruder misses simultaneously. Staggering the arrival times
+does not repair it either, because later intruders are aimed at a track the
+ownship has already left.
+
+We measured this rather than asserting it, because it is the reason the rest of
+the paper uses a different construction. Over $200$ runs per point at
+$\dsens = 10$~m, with arrivals staggered, the fixed-collision-point scenario
+requires a median turn of $19.5^\circ$ at $N = 1$ and $21.0^\circ$ at $N = 24$,
+with no collisions and no infeasible cycles at any $N$
+(Figure~\ref{fig:scenario}, lower panel). The difficulty is flat in $N$: adding
+twenty-three aircraft to the encounter costs one and a half degrees of turn.
 
 A genuine conflict requires each intruder to be on a collision course
 \emph{with the ownship as it is actually flying at the moment the intruder
 appears}. This is not adversarial; it is what non-cooperative traffic converging
-on a vehicle looks like. In the scenario used below, intruders are launched from
-the sensing boundary on a schedule, each given the constant velocity that
-intercepts the ownship's current state, and thereafter none of them reacts ---
-exactly the non-reactive point-mass intruder against which the thesis's flight
-tests were flown. Evading intruder $j$ changes the ownship's velocity, so
+on a vehicle looks like. In the scenario used below, an intruder launched at
+time $t$ from a bearing on the sensing boundary is given the constant velocity
+$\vv_j$ solving the interception
+\begin{equation}
+  \left\| \mathbf{x}_o(t) + \vo(t)\, \tau - \mathbf{x}_j \right\| \;=\;
+  \|\vv_j\| \, \tau
+\end{equation}
+for the earliest $\tau > 0$ --- that is, it is aimed where the ownship will be
+if the ownship keeps doing what it is doing now. Thereafter it never reacts,
+which is exactly the non-reactive point-mass intruder against which the thesis's
+flight tests were flown. Evading intruder $j$ changes the ownship's velocity, so
 intruder $j+1$, launched against the new velocity, constrains a different part
-of the sphere.
+of the sphere. Figure~\ref{fig:scenario} shows the two constructions side by
+side: twelve intruders and one turn in the first, twelve intruders and twelve
+turns in the second.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/scenario.pdf}
+\caption{Why the obvious benchmark is not one. Left: $N$ intruders all aimed at
+the same collision point; the ownship steps off the point once and they all
+miss. Right: the same $N$, each aimed at the ownship as it is flying when it
+appears; the ownship must keep re-deciding. Both panels are flown by the same
+simulator, not drawn by hand. Lower: the turn the fixed-point construction
+demands, against $N$ --- flat, which is the quantitative statement that it does
+not become a harder problem as intruders are added.}
+\label{fig:scenario}
+\end{figure}
 
 \section{Results}\label{sec:results}
 
@@ -234,6 +380,18 @@ All figures below were measured on one machine on 31 July 2026 (Python 3.10.12,
 NumPy 2.2.6), with $\rpz = 1$~m, $\mu = 0.5$~m, an ownship speed of $1$~m/s and
 a control cycle of $0.05$~s. Every number is produced by a single runnable
 module and written to JSON alongside the figures.
+
+The encounter narrated in Section~\ref{sec:encounter} is not a hand-picked
+illustration. It was selected mechanically from the first $400$ seeds by four
+conditions fixed in advance: commit-once must breach the protected zone,
+re-planning must clear it, all four intruders must be flying before the breach,
+and at least one decision must have two obstacles binding simultaneously. Six
+seeds satisfy all four, and the tie is broken by the shortest interval between
+the first and last arrival --- the encounter in which the conflicts most
+genuinely overlap. That rule selects seed $331$, and it is run by the same
+module that produces the tables, so the choice can be re-derived rather than
+taken on trust. The other five differ in detail and not in kind: all six breach
+between $0.91$ and $1.00$~m under commit-once.
 
 \subsection{One intruder: agreement with the validated law}
 
@@ -270,17 +428,17 @@ which resolved comparable conflicts with turns of about $23^\circ$.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.62\textwidth]{figures/turn_comparison.pdf}
+\includegraphics[width=0.66\textwidth]{figures/turn_comparison.pdf}
 \caption{Turn angle demanded for a single intruder. The thesis's distribution is
 bounded below by the $45^\circ$ floor of its heuristic; the minimum-turn policy
-is not.}
+is not. Drawn at $\mu = 0$, the first row of Table~\ref{tab:single}.}
 \label{fig:turn}
 \end{figure}
 
 \subsection{Several intruders: the cost of committing once}
 
 Table~\ref{tab:replanning} and Figure~\ref{fig:replanning} give the central
-result. Each row is $400$ encounters.
+result: Section~\ref{sec:encounter}'s encounter, $400$ times per row.
 
 \begin{table}[t]
 \centering
@@ -323,27 +481,17 @@ policy is genuinely re-solving rather than turning once and coasting. And the
 fifth-percentile miss under re-planning is exactly $\rpz + \mu$ for every $N$:
 the margin is what the method delivers, not an average it approaches.
 
-Figure~\ref{fig:encounter} shows one encounter flown both ways.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/example_encounter.pdf}
-\caption{One four-intruder encounter. Left, committing to the first escape
-velocity: the track ends at the protected-zone breach. Right, the same encounter
-with re-planning every cycle. Grey lines are intruder tracks, dots their launch
-points.}
-\label{fig:encounter}
-\end{figure}
-
 \subsection{Where the geometry runs out}
 
 The limit on this method is not the search but the feasible set itself.
 Figure~\ref{fig:feasible} reports the fraction of the speed sphere that survives
-$N$ \emph{simultaneous} intruders drawn uniformly within the sensing volume.
+$N$ \emph{simultaneous} intruders drawn uniformly within the sensing volume ---
+the quantity the shading of Figure~\ref{fig:sphere} makes visible for one
+encounter, aggregated.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.62\textwidth]{figures/feasible_fraction.pdf}
+\includegraphics[width=0.66\textwidth]{figures/feasible_fraction.pdf}
 \caption{Feasible fraction of the speed sphere against the number of
 simultaneous intruders. Sensing distance sets the cone half-angle through
 \eqref{eq:alpha}, so obstacles seen from farther away remove less.}
