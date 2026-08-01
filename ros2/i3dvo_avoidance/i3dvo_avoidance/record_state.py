@@ -31,7 +31,11 @@ class StateRecorder(Node):
     def __init__(self, path):
         super().__init__("i3dvo_record_state")
 
-        self.sink = open(path, "w")
+        # Line-buffered: the recorder is stopped by a signal, not by reaching
+        # the end of anything, so whatever has not reached the file when the
+        # signal arrives is lost. At 100 Hz a 500-row buffer is five seconds of
+        # the encounter, and the last five seconds is the part that matters.
+        self.sink = open(path, "w", buffering=1)
         self.reference = None
         self.rows = 0
 
@@ -58,8 +62,6 @@ class StateRecorder(Node):
         self.sink.write(f"{msg.timestamp},{msg.x!r},{msg.y!r},{msg.z!r},"
                         f"{msg.vx!r},{msg.vy!r},{msg.vz!r},{msg.heading!r}\n")
         self.rows += 1
-        if self.rows % 500 == 0:
-            self.sink.flush()
 
 
 def main(args=None):

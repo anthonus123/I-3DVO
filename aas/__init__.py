@@ -6,6 +6,10 @@ without ROS 2, Gazebo or PX4. The ROS 2 node that uses it lives in
 `third_party/aerial-autonomy-stack`.
 """
 
+from .criterion import (FAIL, PASS, RECORDED, SCENARIOS, VOID, Check, Scenario,
+                        Verdict, score)
+from .decisions import (DecisionLog, Engagement, Hold, parse_node_log,
+                        reason_family, summarise)
 from .encounter import approach_bearing, intercept_time
 from .geodesy import geodetic_to_ecef, geodetic_to_ned
 from .scenario import (MIN_ELEVATION_DEG, AvoidanceBridge, Decision,
@@ -19,4 +23,10 @@ __all__ = [
     "Track", "TrackState", "to_ned", "nearest_intruder", "MAX_PROPAGATION_S",
     "geodetic_to_ned", "geodetic_to_ecef",
     "intercept_time", "approach_bearing",
+    # Reading a flown encounter back, and scoring it against
+    # `results/aas/SITL_CRITERION.md`.
+    "parse_node_log", "summarise", "reason_family",
+    "DecisionLog", "Engagement", "Hold",
+    "SCENARIOS", "Scenario", "score", "Verdict", "Check",
+    "PASS", "FAIL", "VOID", "RECORDED",
 ]

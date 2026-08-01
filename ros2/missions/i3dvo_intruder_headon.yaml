@@ -1,0 +1,94 @@
+# The INTRUDER leg of the HEAD-ON encounter, which cuts a HYPERBOLA.
+# Fly this on Drone 2 against the same i3dvo_ownship.yaml on Drone 1.
+#
+# This is `i3dvo_intruder.yaml` with one number changed -- the station's east
+# offset -- and that one number changes the conic. Everything else, including
+# the 0.5 m vertical split and the fact that the run at the ownship is fired by
+# `i3dvo_intruder_run` rather than by a leg in this file, is identical and the
+# reasoning is written out there. Read that file first.
+#
+# WHY A SECOND MISSION FILE RATHER THAN A PARAMETER
+#
+# The station is what selects the branch, and the branch is the whole point of
+# this scenario, so it is committed rather than computed at run time. A harness
+# that edited `east:` in the ellipse mission would leave no record of what
+# flew.
+#
+# THE BRANCH, AND WHY THIS GEOMETRY REACHES IT
+#
+# On a genuine collision course the conic is selected by the APPROACH BEARING:
+#
+#     bearing off the ownship's track   |  conic
+#     ---------------------------------- | ---------
+#     0 - 8 deg                          |  hyperbola
+#     >= ~11 deg                         |  ellipse
+#
+# `i3dvo_intruder.yaml` stations 18 m east to sit at ~27 deg. This one stations
+# 2 m WEST, which is directly on the ownship's track: AAS spawns quad `i` at gz
+# pose `(2i, 2i)`, so Drone 2's home is 2 m north and 2 m east of Drone 1's, and
+# `east: -2.0` in Drone 2's own local frame puts it back on Drone 1's line of
+# flight. The bearing then comes out near zero and stays there -- 2 m of takeoff
+# displacement over a 76 m run-in is 1.5 deg, so the margin to the 8 deg
+# boundary is large, which is the opposite of the ellipse mission's problem
+# (there a 3 m displacement once dropped 15 deg to 7.8 deg and landed on this
+# branch by accident, on the second SITL run of 2026-07-31).
+#
+# WHY THIS IS WORTH FLYING AT ALL
+#
+# The hyperbolic branch is the thesis's actual short-sensing contribution
+# (Eq 2.30, the speed increase) and it has **no golden-log coverage**: all 47
+# runs the port reproduces bit-exactly cut an ellipse, and the 2021 campaign
+# never flew this geometry. It is covered only by constructed unit tests in
+# `tests/test_short_sensing.py`, which assert termination and finiteness -- and
+# that is what found D14, the NaN-command bug. So this mission flies the one
+# branch of the law with no recorded precedent anywhere in this repo.
+#
+# The turn angle, the gain `k`, and any degenerate solve are RECORDED, NOT
+# SCORED; `results/aas/SITL_CRITERION.md` says why, and it says so in advance.
+#
+# The vertical separation stays 0.5 m as in the ellipse mission. A head-on pass
+# with no vertical offset would sit under D12's 2 deg guard the whole way in and
+# the law would refuse to turn -- correctly, and uselessly.
+
+type: Sequence
+name: I3DVO_Intruder_HeadOn
+children:
+  - action: takeoff
+    name: "Takeoff to 20.0m, 0.5m below the ownship"
+    params:
+      takeoff_altitude: 20.0
+
+  - action: speed
+    name: "Transit quickly to take station"
+    params:
+      speed: 6.0
+
+  - action: wait
+    name: "Wait 2s for the speed to be set"
+    params:
+      duration: 2.0
+
+  - action: reposition
+    name: "Take station 76m north, 2m west: on the ownship's track, ~0 deg"
+    params:
+      east: -2.0
+      north: 76.0
+      altitude: 20.0
+
+  - action: speed
+    name: "Close at 2 m/s, matching the ownship"
+    params:
+      speed: 2.0
+
+  - action: wait
+    name: "Hold station until i3dvo_intruder_run fires the encounter"
+    params:
+      duration: 900.0
+
+  - action: land
+    name: "Return and land"
+    params:
+      landing_altitude: 20.0
+
+run_with:
+  ros2 run mission mission --conops i3dvo_intruder_headon.yaml --ros-args -r __ns:=/Drone$DRONE_ID -p use_sim_time:=true

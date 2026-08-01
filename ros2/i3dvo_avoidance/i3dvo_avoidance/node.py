@@ -71,6 +71,14 @@ class I3DVOAvoidanceNode(Node):
         # over and the intruder would pass by unopposed. North, because the
         # regime guard's "intruder ahead" test is `delta_x > 0` under D1.
         self.declare_parameter("cruise_ned", [2.0, 0.0, 0.0])
+        # Whether the cruise leg pins altitude with a position setpoint, which
+        # also takes z out of the re-plan gate (`AvoidanceBridge` keys both off
+        # the one flag). False is the *faithful* form of Chapter 3's tolerance
+        # -- three axes, pure velocity control -- and it is a parameter rather
+        # than a constant because that is the comparison `SITL_CRITERION.md`'s
+        # `gate_3axis` scenario exists to make. See `publish` for what the
+        # altitude hold is protecting against.
+        self.declare_parameter("cruise_holds_altitude", True)
 
         params = Params(
             rpz=self.get_parameter("rpz").value,
@@ -82,6 +90,7 @@ class I3DVOAvoidanceNode(Node):
             params,
             velocity_tolerance=self.get_parameter("velocity_tolerance").value,
             cruise_velocity=cruise,
+            cruise_holds_altitude=self.get_parameter("cruise_holds_altitude").value,
         )
 
         self.own_id = _drone_id_from_namespace(self.get_namespace())
@@ -136,7 +145,11 @@ class I3DVOAvoidanceNode(Node):
 
         self.get_logger().info(
             f"I-3DVO referencing as '{CONTROLLER_NAME}' "
-            f"(rpz={params.rpz} m, d_sens={params.d_sens} m)")
+            f"(rpz={params.rpz} m, d_sens={params.d_sens} m, "
+            f"buffer_rate={params.buffer_rate}, "
+            f"velocity_tolerance={self.bridge.velocity_tolerance} m/s, "
+            f"cruise_ned={list(cruise)}, "
+            f"cruise_holds_altitude={self.bridge.cruise_holds_altitude})")
 
     # -- subscriptions ----------------------------------------------------
 

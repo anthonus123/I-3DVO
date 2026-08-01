@@ -52,7 +52,10 @@ find "${TARGET}" -name '__pycache__' -type d -prune -exec rm -rf {} +
 
 # Mission files are read from aircraft_resources/missions by mission_node.
 MISSIONS="${REPO_ROOT}/third_party/aerial-autonomy-stack/aircraft/aircraft_resources/missions"
-MISSION_NAMES=(i3dvo_ownship.yaml i3dvo_intruder.yaml)
+MISSION_NAMES=()
+for path in "${REPO_ROOT}"/ros2/missions/*.yaml; do
+  MISSION_NAMES+=("$(basename "${path}")")
+done
 for name in "${MISSION_NAMES[@]}"; do
   cp "${REPO_ROOT}/ros2/missions/${name}" "${MISSIONS}/${name}"
 done

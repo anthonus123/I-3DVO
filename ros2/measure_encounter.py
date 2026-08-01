@@ -53,7 +53,11 @@ def load(path):
     return reference, table[:, 0] / 1e6, table[:, 1:4], table[:, 4:7]
 
 
-def measure(own_csv, intruder_csv, window, d_sens=10.0, step=0.02):
+# The run-in window the pre-detection diagnostics average over, seconds.
+PRE_WINDOW_S = 5.0
+
+
+def measure(own_csv, intruder_csv, window, d_sens=10.0, step=0.02, cruise=(2.0, 0.0, 0.0)):
     own = load(own_csv)
     intruder = load(intruder_csv)
     if own is None or intruder is None:
@@ -83,6 +87,27 @@ def measure(own_csv, intruder_csv, window, d_sens=10.0, step=0.02):
     straight = ownship[detect] + velocity[detect] * (grid - grid[detect])[:, None]
     unavoided = np.linalg.norm(tracks - straight, axis=1)[detect:]
 
+    # The run-in, i.e. the cruise leg immediately before the intruder came into
+    # range. Everything here is about whether the ownship was actually flying
+    # our reference and what the re-plan gate was seeing while it did -- the
+    # quantity that decided the 2026-07-31 run 2, where the law never ran at
+    # all because PX4's vz estimate carried a bias the size of the tolerance.
+    first = max(0, detect - int(round(PRE_WINDOW_S / step)))
+    run_in = slice(first, detect + 1)
+    span_s = float(grid[detect] - grid[first])
+
+    cruise = np.asarray(cruise, dtype=float)
+    gate_error = velocity[detect] - cruise
+    # Reported vertical rate against the one the position trace actually shows.
+    # A disagreement is estimator bias, and z is in the re-plan gate whenever
+    # the cruise is flown on pure velocity control.
+    reported_vz = float(np.mean(velocity[run_in, 2]))
+    actual_vz = (float((ownship[detect, 2] - ownship[first, 2]) / span_s)
+                 if span_s > 0.0 else float("nan"))
+
+    delta = tracks[detect] - ownship[detect]
+    elevation_deg = float(np.degrees(np.arctan2(-delta[2], np.hypot(delta[0], delta[1]))))
+
     return {
         "spawn_offset_ned_m": [round(float(x), 3) for x in offset],
         "detect_time_s": round(float(grid[detect]), 2),
@@ -93,6 +118,19 @@ def measure(own_csv, intruder_csv, window, d_sens=10.0, step=0.02):
         "ownship_altitude_at_detect_m": round(float(-ownship[detect, 2]), 3),
         "ownship_altitude_at_closest_m": round(float(-ownship[closest, 2]), 3),
         "intruder_altitude_at_closest_m": round(float(-tracks[closest, 2]), 3),
+        # The run-in diagnostics, all over the `span_s` before detection.
+        "run_in_window_s": round(span_s, 2),
+        "commanded_cruise_ned_m_s": [round(float(x), 3) for x in cruise],
+        "ownship_speed_before_detect_m_s": round(
+            float(np.mean(np.linalg.norm(velocity[run_in], axis=1))), 3),
+        "gate_error_3axis_at_detect_m_s": round(float(np.linalg.norm(gate_error)), 3),
+        "gate_error_2axis_at_detect_m_s": round(float(np.linalg.norm(gate_error[:2])), 3),
+        "reported_vz_before_detect_m_s": round(reported_vz, 3),
+        "actual_vz_before_detect_m_s": round(actual_vz, 3),
+        "vz_estimate_bias_m_s": round(reported_vz - actual_vz, 3),
+        "altitude_drift_before_detect_m": round(
+            float(-(ownship[detect, 2] - ownship[first, 2])), 3),
+        "elevation_at_detect_deg": round(elevation_deg, 2),
     }
 
 
@@ -104,10 +142,14 @@ def main():
                         metavar=("START_S", "END_S"),
                         help="simulated-time window holding the encounter")
     parser.add_argument("--d-sens", type=float, default=10.0)
+    parser.add_argument("--cruise", nargs=3, type=float, default=[2.0, 0.0, 0.0],
+                        metavar=("N", "E", "D"),
+                        help="the commanded cruise velocity, for the gate diagnostics")
     parser.add_argument("--json", help="also write the result here")
     args = parser.parse_args()
 
-    result = measure(args.own_csv, args.intruder_csv, args.window, args.d_sens)
+    result = measure(args.own_csv, args.intruder_csv, args.window, args.d_sens,
+                     cruise=args.cruise)
     if result is None:
         print("no encounter in that window (or an unreadable log)", file=sys.stderr)
         return 1
