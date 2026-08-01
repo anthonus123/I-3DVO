@@ -24,6 +24,8 @@ Four outcomes, and the third and fourth are not the same thing:
 
 from dataclasses import dataclass, field
 
+import numpy as np
+
 VOID, FAIL, PASS, RECORDED = "VOID", "FAIL", "PASS", "RECORDED"
 
 # Chapter 3's re-plan tolerance, tests 19-23 (`CLAUDE.md`, reproduction config).
@@ -209,12 +211,23 @@ def score(scenario, measurement, log, overlay_verified, bearing_deg):
 
     checks = list(voids) + _universals(scenario, measurement, log)
 
+    first = log.first_engagement()
     reported = {
         "scenario": scenario.name,
         "purpose": scenario.purpose,
         "approach_bearing_deg": bearing_deg,
         "engaged": log.engaged(),
-        "conic": None if log.first_engagement() is None else log.first_engagement().conic,
+        "conic": None if first is None else first.conic,
+        # Reported, never scored -- see the criterion. The turn angle is here
+        # against Eq (2.32)'s 45 deg floor and the gain against contribution 2,
+        # and `conics` is the only place a mid-encounter branch crossing would
+        # show, since the checks look at the first engagement.
+        "conics": [engagement.conic for engagement in log.engagements],
+        "turn_angle_deg": (None if first is None
+                           else round(float(np.degrees(abs(first.turn_angle_rad))), 2)),
+        "gain": None if first is None else first.gain,
+        "degenerate_solves": sum(1 for h in log.holds if h.family == "degenerate"),
+        "d12_rejections": len(log.d12_elevations_deg()),
         "min_separation_flown_m": measurement["min_separation_flown_m"],
         "min_separation_unavoided_m": measurement["min_separation_unavoided_m"],
         "altitude_drift_before_detect_m": measurement["altitude_drift_before_detect_m"],

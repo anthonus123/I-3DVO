@@ -211,7 +211,8 @@ class Sitl:
             "WORLD": "impalpable_greyness", "PLOT": "false",
         })
 
-        self.say("launching sim_run.sh (headless, 2 quads)")
+        self.say(f"launching sim_run.sh (2 quads, "
+                 f"HEADLESS={environment['HEADLESS']})")
         # To a file, not a pipe: nothing here reads `sim_run.sh` while it runs,
         # and an unread pipe deadlocks the writer once its buffer fills.
         self.sim_log = open(os.path.join(self.directory, "sim_run.log"), "w")
@@ -517,23 +518,40 @@ class Sitl:
         return Step(True, f"bearing {second.value:.1f} deg", value=second.value)
 
     def wait_for_encounter(self):
-        """Wait until the law has engaged, or the two have passed each other."""
+        """Wait until the law has engaged, or the two have simply passed.
+
+        The pass-by test is the *range* one, not D8, and that distinction was a
+        defect here. `AvoidanceBridge.update` checks the re-plan gate **before**
+        the regime guard, so on a run where the gate never opens -- which is
+        precisely what `gate_3axis` predicts -- D8 is never reached and never
+        logged. The only reason in the whole log is "settling onto previous
+        target". Waiting on D8 would therefore have timed out on the one
+        scenario whose predicted outcome it was supposed to catch.
+
+        "Out of range" is checked before the gate, so it is logged whatever
+        happens: in range, then out of range again, means the encounter is over.
+        """
         def resolved():
-            log = docker(aircraft(OWNSHIP), f"cat {NODE_LOG}").stdout
-            parsed = parse_node_log(log)
+            parsed = parse_node_log(docker(aircraft(OWNSHIP), f"cat {NODE_LOG}").stdout)
             if parsed.engaged():
                 return "engaged"
-            # D8 fires once the intruder is behind the ownship, which means the
-            # encounter is over whether or not anything was done about it. That
-            # is the run-2 outcome and it is a result, not a hang.
-            if "D8" in parsed.hold_families():
-                return "passed without engaging"
+
+            families = [family for family, _, _ in parsed.hold_spans()]
+            closed = [f for f in families if f not in ("out of range", "no track")]
+            if closed and families[-1] == "out of range":
+                return f"passed without engaging (held on: {sorted(set(closed))})"
+
             return None
 
         outcome = poll_until(resolved, ENCOUNTER_S, period_s=2.0)
         if outcome is None:
-            return Step(False, "no engagement and no pass-behind within "
-                               f"{ENCOUNTER_S:.0f} s of firing")
+            # Still worth collecting: a run that neither engaged nor cleanly
+            # passed is data about why, and discarding it would leave the most
+            # interesting outcome the least documented.
+            self.say(f"neither engaged nor passed within {ENCOUNTER_S:.0f} s; "
+                     "collecting anyway")
+            return Step(True, "no engagement and no pass-behind within "
+                              f"{ENCOUNTER_S:.0f} s of firing")
 
         self.say(f"{outcome}; recording {SETTLE_AFTER_S:.0f} s more")
         time.sleep(SETTLE_AFTER_S)

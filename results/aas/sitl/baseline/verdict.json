@@ -1,0 +1,72 @@
+{
+  "outcome": "PASS",
+  "checks": [
+    {
+      "id": "V1",
+      "ok": true,
+      "detail": "source manifest inside the containers matches the host"
+    },
+    {
+      "id": "V3",
+      "ok": true,
+      "detail": "approach bearing 36.1 deg, required 11-90 deg for baseline"
+    },
+    {
+      "id": "V2",
+      "ok": true,
+      "detail": "counterfactual minimum separation 0.451 m against rpz 1.00 m"
+    },
+    {
+      "id": "V4",
+      "ok": true,
+      "detail": "ownship flew 1.995 m/s over the 5 s before detection against a commanded 2.00 m/s"
+    },
+    {
+      "id": "U1",
+      "ok": true,
+      "detail": "no non-finite component in any commanded velocity (D14)"
+    },
+    {
+      "id": "U2",
+      "ok": true,
+      "detail": "|v_target| 2.0011 m/s against k=1 x cruise 2.00 = 2.00 m/s"
+    },
+    {
+      "id": "U3",
+      "ok": true,
+      "detail": "escape down-component -1.529 m/s (climb), D2"
+    },
+    {
+      "id": "U4",
+      "ok": true,
+      "detail": "flown minimum separation 4.265 m against rpz 1.00 m"
+    },
+    {
+      "id": "U5",
+      "ok": true,
+      "detail": "improvement +3.814 m over the counterfactual, required >= 1.0 m"
+    },
+    {
+      "id": "U6",
+      "ok": true,
+      "detail": "every held cycle carries a reason aas.scenario can emit"
+    },
+    {
+      "id": "S1",
+      "ok": true,
+      "detail": "conic at first engagement 'ellipse', required 'ellipse'"
+    }
+  ],
+  "reported": {
+    "scenario": "baseline",
+    "purpose": "the control: the branch the 47 golden logs validate, from committed files",
+    "approach_bearing_deg": 36.1,
+    "engaged": true,
+    "conic": "ellipse",
+    "min_separation_flown_m": 4.265,
+    "min_separation_unavoided_m": 0.451,
+    "altitude_drift_before_detect_m": -0.013,
+    "elevation_at_detect_deg": -2.63,
+    "vz_estimate_bias_m_s": 0.036
+  }
+}

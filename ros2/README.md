@@ -33,13 +33,17 @@ still owns arming, takeoff, the mode switch and landing.
   `scenario.py` (preconditions, regime guard, re-plan gate, held target).
   Unit-tested by `tests/test_aas.py` with no ROS 2 installed.
 - `ros2/i3dvo_avoidance/` — the ROS 2 node, a thin shell over the above.
-- `ros2/missions/` — two behaviour-tree missions, one per aircraft:
-  `i3dvo_ownship.yaml` (requests the `i3dvo` controller) and
-  `i3dvo_intruder.yaml` (an ordinary AAS aircraft that never reacts, standing in
-  for Chapter 3's virtual point-mass intruder). **Their timing is untuned** —
-  the two have to arrive together for the law to see anything, and that has
-  never been run.
+- `ros2/missions/` — three behaviour-tree missions: `i3dvo_ownship.yaml`
+  (requests the `i3dvo` controller), `i3dvo_intruder.yaml` (an ordinary AAS
+  aircraft that never reacts, standing in for Chapter 3's virtual point-mass
+  intruder, stationed to cut an **ellipse**) and `i3dvo_intruder_headon.yaml`
+  (the same, stationed on the ownship's track to cut a **hyperbola**). They
+  carry no timing relationship to each other: `i3dvo_intruder_run` solves the
+  intercept from the ownship's live telemetry, which is what removed the
+  prediction the first design needed.
 - `ros2/install_overlay.sh` — copies the package into the AAS workspace.
+- `ros2/sitl_encounter.py` — the harness; `ros2/overlay_hash.py` identifies the
+  flown source; `ros2/measure_encounter.py` measures a flown encounter.
 
 The split is the same one `rl/scenario.py` and `rl/env.py` already use, and for
 the same reason: everything that can be tested without a simulator is.
@@ -182,6 +186,13 @@ nearest is chosen, which the thesis does not validate.
 
 ## Status
 
-Written and unit-tested; **not yet run against SITL** — the AAS images have not
-been built on this box. Nothing here has produced a flight result, and no
-number in the thesis has been re-measured through it.
+**Flown.** The AAS images are built on this box, the law has resolved
+protected-zone breaches in PX4 SITL by hand (2026-07-31, `results/aas/`) and
+through the harness (2026-08-01, `results/aas/sitl/`), and every run is scored
+against a criterion committed before the first of them.
+
+**No number in the thesis has been re-measured through this path, and none can
+be.** The scope limit above is unchanged: 1 Hz `/tracks` against Chapter 3's
+20 Hz, D8 and D12 live and detected-rather-than-fixed, and designed encounters
+rather than a sampled population. What this path shows is that the ported law
+engages and resolves a conflict inside a loop it was never tuned for.

@@ -1,0 +1,22 @@
+{
+  "scenario": "baseline",
+  "started": "2026-08-01 14:00:43",
+  "flown": true,
+  "detail": "flown",
+  "approach_bearing_deg": 36.1,
+  "git": {
+    "repo_head": "c128b2dcca0f30044a52c16441a5376091fd3ce3",
+    "repo_dirty": true,
+    "aas_submodule": "114d5275d382cfc3d5a9b50a831f54d4119264de"
+  },
+  "provenance": {
+    "overlay_hash": "ab5a49a6f9f4a1e760af327a6710b81e47e7ab2908822fccb12c905fd47007fc",
+    "px4_version": "v1.17.0"
+  },
+  "staging": {
+    "intruder_mission": "i3dvo_intruder.yaml",
+    "node_params": {},
+    "cruise_speed_m_s": 2.0,
+    "rpz_m": 1.0
+  }
+}

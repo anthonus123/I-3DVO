@@ -1,4 +1,14 @@
-# AAS SITL encounters, 2026-07-31
+# AAS SITL encounters
+
+Two sets, and they are different in kind. The first, below, is **three
+hand-driven runs of 2026-07-31**, judged after the fact. The second is the
+**scripted set of 2026-08-01** in `sitl/`, flown by `ros2/sitl_encounter.py`
+against `SITL_CRITERION.md`, which was committed before any of them existed —
+see `sitl/README.md`. The scope limit applies to both in full.
+
+---
+
+# Hand-driven encounters, 2026-07-31
 
 Three runs of the Chapter 3 avoidance law inside the aerial-autonomy-stack on
 this box: PX4 **v1.17.0** SITL + Gazebo, two x500 quads, NVIDIA GTX 1070,
