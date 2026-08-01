@@ -7,6 +7,8 @@ to `results/multi/experiments.json`; nothing is typed into the text by hand.
 Rebuild end to end:
 
     python3 -m multi.experiments --out results/multi     # ~13 min, all six experiments
+                                                        # (the four sweeps dominate; the two
+                                                        #  exemplar experiments are ~20 s)
     python3 -m multi.figures --out paper/figures
     cd paper && pdflatex multi_intruder && pdflatex multi_intruder
 

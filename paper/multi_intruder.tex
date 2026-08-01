@@ -22,14 +22,21 @@ a minimum-turn policy on the speed sphere}
 \maketitle
 
 \begin{abstract}
-The I-3DVO collision-avoidance law of Maalouly's thesis is strictly pairwise:
+This note asks what a quadrotor running the I-3DVO collision-avoidance law
+should do when more than one aircraft is converging on it at once.
+Section~\ref{sec:encounter} answers it concretely, before any formalism, by
+flying one four-intruder encounter and narrating what the vehicle does second by
+second; the rest of the paper states the rule that produced that behaviour and
+measures it.
+
+The I-3DVO law of Maalouly's thesis is strictly pairwise:
 it resolves one intruder by choosing an \emph{avoidance plane}, cutting the
 collision cone with it, and solving a conic intersection in closed form. That
 construction does not extend to several intruders, because there is in general
 no plane simultaneously optimal for all of them. We replace the plane with a
 direct search on the sphere of constant speed, where each intruder removes a
 region and the task is to find the surviving point closest in heading to the
-current velocity. Three results are measured. First, the extension is
+current velocity. Four results are measured. First, the extension is
 \emph{correct} for one intruder: over 1636 engaged encounters it leaves the
 collision cone in every case, exactly as the validated reference implementation
 does, while commanding a median turn of $15.3^\circ$ against the thesis's
@@ -39,7 +46,11 @@ thesis's simulation gate produces in practice, is sufficient for one intruder
 and fails in $79\%$ of two-intruder encounters and $100\%$ of encounters with
 four or more. Third, the tractable regime is bounded by geometry rather than by
 the search: the feasible fraction of the speed sphere falls from $79\%$ at
-$N=1$ to $1\%$ at $N=32$ simultaneous intruders at $\dsens = 10$~m. We restrict
+$N=1$ to $1\%$ at $N=32$ simultaneous intruders at $\dsens = 10$~m. Fourth, the
+obvious way to build a multi-intruder benchmark --- taking the thesis's Monte
+Carlo and drawing $N$ intruders --- does not build one: aimed at a common
+collision point, $24$ intruders demand a median turn of $21.0^\circ$ against
+$19.5^\circ$ for a single intruder, so the difficulty is flat in $N$. We restrict
 attention throughout to large sensing distances, where the ownship's velocity
 transient is negligible; the short-sensing case requires a reachable-set
 formulation and is left as the next piece of work.
