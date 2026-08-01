@@ -408,6 +408,15 @@ Three facts a future session must not re-derive or accidentally reverse:
   measured; neither replaces the other. What survives both: commit-once is safe
   at `N = 1` and unsafe at every `N > 1` measured.
 
+**The planning margin must exceed the position error.** Measured 2026-08-01,
+`experiment_sensing_noise`: at the 1 m drift the thesis reports in flight, the
+default `margin = 0.5` collides in 6/200 encounters; `margin = 1.0` collides in
+0. Do not lower the default without re-running it.
+
+**The extension costs 5–40x the thesis's 0.1 ms** (`experiment_cost`:
+0.55 ms/decision at `N = 1`, 3.95 at `N = 32`, this desktop). A 4096-point sweep
+against a closed form. That is the price of the generality and the paper says so.
+
 Three constructions exist and they are not interchangeable —
 `scenario.py` aims every intruder at a fixed collision point (the benchmark that
 is *not* one, flat in `N`), `stream.py` aims each at the ownship's live velocity

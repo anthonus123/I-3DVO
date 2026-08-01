@@ -315,6 +315,11 @@ next few seconds, each on a collision course with the ownship as it is flying at
 the moment it appears. The protected zone is $\rpz = 1$~m; the sensing distance
 is $\dsens = 10$~m; the vehicle re-examines its situation every $0.05$~s.
 
+Figure~\ref{fig:encounter} is the trajectory and
+Figure~\ref{fig:timeline} is the same encounter against time --- kept alongside
+it because a perspective drawing cannot settle whether a separation went below
+one metre, and a graph of distance can.
+
 \paragraph{How the ownship moves.} It holds a constant velocity until the
 avoidance law commands a new one, and then holds that. Every command preserves
 speed --- only the direction changes --- so the manoeuvre is a turn, in three
@@ -360,15 +365,16 @@ one of not looking again.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/encounter.pdf}
-\caption{One encounter, flown twice, in plan view (top) and elevation (bottom).
-The two runs are identical until the second decision, so the left and right
-tracks coincide up to $t = 11.1$~s. Open circles mark the instants at which the
-law issued a command; the elevation panels show that most of the second
-manoeuvre is a climb, which a plan view alone would hide. All four panels share
-one frame. Intruder tracks are numbered at their launch points and continue past
-the frame. Encounter chosen by the criterion in Section~\ref{sec:results};
-seed 331.}
+\includegraphics[width=\textwidth]{figures/walkthrough3d.pdf}
+\caption{One encounter, flown twice. \emph{Left}: the law is consulted once, so
+the ownship holds the velocity that was correct against intruder~1 and flies it
+into intruder~3 --- the cross is the protected-zone breach. \emph{Right}: the
+law is consulted every cycle, and two turns clear all four. The two runs are the
+same run until the second decision at $t = 11.1$~s. Open circles mark the
+instants at which a command was issued; altitude is plotted as \emph{up}, and
+the second manoeuvre is largely a climb. Both panels share one frame and one
+viewing angle, and the intruder tracks in them are the same arrays. Encounter
+chosen by the criterion in Section~\ref{sec:results}; seed 331.}
 \label{fig:encounter}
 \end{figure}
 
@@ -1237,6 +1243,69 @@ about 16a, which failed for a specific reason --- wind drift moving the
 encounter off its designed collision point --- that no measurement here
 reproduces.
 
+\subsection{Two questions the method should be made to answer about itself}\label{sec:robustness}
+
+\paragraph{What does it cost to compute?} Section~\ref{sec:planes} argues that
+the thesis traded generality for a single closed-form evaluation, and that the
+trade is defensible on a Raspberry Pi companion computer. A paper making that
+argument owes the reader its own number, or the criticism is free. On this
+machine one decision of the lattice search costs $0.55$~ms at $N = 1$, $0.97$~ms
+at $N = 4$ and $3.95$~ms at $N = 32$. The thesis reports roughly $0.1$~ms for
+I-3DVO on an i7-9700K.
+
+Those figures are not directly comparable --- different hardware, and the
+thesis's is a closed form where ours is a $4096$-point sweep --- but the
+order-of-magnitude gap is real and it is structural rather than a matter of
+tuning. \textbf{The method presented here is between five and forty times more
+expensive than the law it extends, and that gap is the price of the generality.}
+On a $20$~Hz control loop it is affordable on a desktop and marginal on the
+hardware the 2021 campaign flew. (The plane-family timings are omitted as
+uninformative: our twelve-plane and single-plane baselines are also implemented
+as searches, so they measure our sampling and not the thesis's closed form.)
+
+\paragraph{Does the margin survive the position error the thesis measured?}
+Everything above assumes exact intruder states. The thesis does not have that
+luxury: it reports PX4 position estimates drifting by up to $1$~m in flight,
+against a $3$~m sensing distance in test 23c. The margin $\mu$ is the only thing
+between a tangent escape and the protected zone, and its default is $0.5$~m ---
+half the observed error. Table~\ref{tab:noise} plans against a noisy estimate,
+refreshed every cycle, and judges safety against the truth.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{rrrrr}
+\toprule
+$\sigma$ (m) & $\mu = 0.5$~m & $\mu = 1.0$~m & $\mu = 1.5$~m & median miss at $\mu = 0.5$~m \\
+\midrule
+$0.00$ & 0 & 0 & 0 & $1.50$~m \\
+$0.25$ & 0 & 0 & 0 & $3.02$~m \\
+$0.50$ & 0 & 0 & 1 & $3.28$~m \\
+$1.00$ & \textbf{6} & \textbf{0} & \textbf{0} & $2.80$~m \\
+\bottomrule
+\end{tabular}
+\caption{Collisions in $200$ encounters at $N = 4$, planning against intruder
+states corrupted by zero-mean Gaussian noise of standard deviation $\sigma$ in
+both position and velocity, with safety judged against the truth.}
+\label{tab:noise}
+\end{table}
+
+Two things follow. \textbf{At the error the thesis actually measured, the
+default margin is not enough}: $\sigma = 1$~m gives six collisions in $200$
+encounters, and raising $\mu$ to $1$~m removes all of them. The design rule that
+falls out is simple and worth stating plainly --- \emph{the planning margin must
+exceed the position error}, which is what one would hope but had not been
+checked. And noise is not uniformly harmful: at moderate $\sigma$ the median
+miss \emph{grows}, from $1.50$~m to over $3$~m, because a noisy obstacle
+engages the law earlier and more often and the ownship ends up further away. The
+damage is in the tail, not the average, which is exactly the shape that a
+median-based safety argument would miss.
+
+This is an optimistic model in one specific way that matters: the noise is
+independent each cycle, so it partly averages out over the twenty cycles a
+decision persists. A real estimator's error is correlated in time --- a $1$~m
+bias is not a $1$~m jitter --- and would do more damage. Read
+Table~\ref{tab:noise} as a lower bound.
+
 \subsection{Static density against encounter dynamics}\label{sec:density}
 
 Figure~\ref{fig:feasible} is a \emph{static} characterisation: $N$ intruders
@@ -1323,12 +1392,13 @@ is noted in Section~\ref{sec:limits}.
         not a reimplementation of \citet{jenie2016three}, which additionally
         orders its planes by a danger criterion and carries a buffer velocity
         set.
-  \item \textbf{Perfect state information.} Intruder positions and velocities
-        are exact, and no sensing model is included
-        \citep{gopalakrishnan2017prvo,choi2017velocity}. The thesis reports
-        position-estimate drift of up to $1$~m in
-        flight, which at these obstacle geometries is not negligible, and no
-        sensing model is included here.
+  \item \textbf{State error is bounded, not modelled.}
+        Section~\ref{sec:robustness} corrupts the intruder states with
+        independent Gaussian noise and finds the default margin inadequate at
+        the $1$~m error the thesis measured in flight. That is not a sensing
+        model: there is no estimator, no correlated bias, no dropout and no
+        track association \citep{gopalakrishnan2017prvo,choi2017velocity}, and
+        independent noise is the optimistic case.
   \item \textbf{Non-reactive intruders.} Every intruder flies a constant
         velocity. The reciprocal case, in which other vehicles run the same
         law, is untouched; it is well known that na\"ive velocity obstacles

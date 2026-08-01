@@ -46,6 +46,7 @@ earlier version re-flew the encounter by hand inside `figures.py`; that is what
 | `sphere.pdf` | the set the policy actually searches, at both decisions — equal-area, centred on the current heading |
 | `scenario.pdf` | the fixed-collision-point construction against the stream one, both flown |
 | `replanning.pdf`, `feasible_fraction.pdf`, `turn_comparison.pdf` | the aggregate results |
+| `walkthrough3d.pdf` | Figure 1: the Section 2 encounter flown both ways, in 3D (replaced a plan-and-elevation pair reported as unclear) |
 | `mission3d.pdf` | **the headline picture**: one encounter in 3D, flown straight into neutral mission traffic and then under the law |
 | `mission_separations.pdf` | the same encounter as distance against time, where "inside the protected zone" is a line on the page |
 | `gallery3d.pdf` | all six scenario families at their lowest qualifying seed |
@@ -72,6 +73,8 @@ shortest spawn window; it selects seed 331, which is what the figures draw.
 | The thesis's speed increase generalises to `N` | empty feasible set 73.25% -> 0.50% at `N = 32`; flown, it never fires at `d_sens = 10 m` and removes 22 collisions in 80 runs at 3.5 m |
 | Searching the whole sphere buys little over Jenie's twelve planes | 0 cases in 400 at `N <= 8` where twelve planes fail and the sphere succeeds; median extra turn 0.03-0.12 deg |
 | ...but a great deal over I-3DVO's single plane | 21/400 at `N = 4` and 50/400 at `N = 8` where the thesis's own rule finds no escape and the sphere does; median extra turn 4 / 9 / 20 deg at `N = 4 / 8 / 16` |
+| It costs 5-40x the thesis's 0.1 ms | 0.55 ms/decision at `N = 1`, 3.95 at `N = 32` on this desktop; a 4096-point sweep against a closed form |
+| The default margin does not survive the thesis's measured position error | at sigma = 1 m, 6 collisions in 200 at `mu = 0.5`; 0 at `mu = 1.0` |
 | The upward-only escape (D2) is a modest cost, and the speed ladder recovers it | 0.26% of feasible encounters lost at `N = 1`, 9.5% at `N = 16`; with the ladder, feasible 400/400 up to `N = 8` |
 
 ## What the literature review changed

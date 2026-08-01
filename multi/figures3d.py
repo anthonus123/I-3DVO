@@ -45,7 +45,7 @@ import matplotlib.pyplot as plt      # noqa: E402
 import numpy as np                   # noqa: E402
 
 from . import mission                                     # noqa: E402
-from .figures import OWN_COLOUR, intruder_colour          # noqa: E402
+from .figures import COMMIT_COLOUR, OWN_COLOUR, exemplar, intruder_colour   # noqa: E402
 from .simulate import run                                 # noqa: E402
 
 RPZ = mission.RPZ
@@ -595,6 +595,159 @@ def figure_separations(out, family=HEADLINE_FAMILY, seed=None):
     plt.close(figure)
 
 
+
+
+# --------------------------------------------------------------------------
+# 4. The walkthrough encounter, in three dimensions.
+# --------------------------------------------------------------------------
+
+def _live_track(trace, index):
+    """Intruder `index`'s positions while it exists, and the steps they fall on."""
+    steps, points = [], []
+    for step, positions in enumerate(trace.positions):
+        if index < len(positions):
+            steps.append(step)
+            points.append(positions[index])
+
+    return np.array(steps), np.array(points)
+
+
+def figure_walkthrough3d(out):
+    """The encounter Section 2 narrates, flown both ways, in 3D.
+
+    Replaces a two-projection plan-and-elevation figure.  The manoeuvre is
+    substantially vertical and its two decisions turn in different planes, so
+    the reader was being asked to fuse two flat pictures into one mental
+    trajectory -- which is precisely the thing a reader cannot do and the reason
+    the earlier version was reported as unclear.  One perspective view per
+    policy, sharing a frame and a viewing angle, asks nothing of them.
+
+    Both panels come from `figures.exemplar`, which is the same measured loop
+    that produces the walkthrough table; nothing is re-flown here.
+    """
+    committed, replanned = exemplar()
+    runs = [("commit once: one decision, then a breach", committed, COMMIT_COLOUR),
+            ("re-plan every cycle: clears every intruder", replanned, OWN_COLOUR)]
+
+    # The frame follows the ownship tracks and the intruders while they are in
+    # range; the legs continue past it, which is what traffic does.
+    # Frame on the conflict, not on the traffic. `trace.positions` runs from
+    # each intruder's launch to the end of the run, so framing on all of it
+    # lets one long leg stretch the box and squash the encounter into a corner
+    # -- which is what the two-projection version of this figure did wrong in
+    # a different way. Only positions inside sensing range are allowed to set
+    # the limits; the legs themselves are then clipped to the result.
+    # The run continues for 40 s; the conflict is over in twenty. Drawing the
+    # whole thing puts 20 m of straight cruise and 8 m of unopposed climb into
+    # the box, and since `_frame` keeps a metre a metre in all three axes, that
+    # squashes the part a reader is being asked to look at. So both panels stop
+    # two seconds after the last closest approach, which is stated in the
+    # caption rather than left for someone to notice.
+    horizon = 0.0
+    for _, outcome, _ in runs:
+        separations = outcome.trace.separations()
+        times = np.array(outcome.trace.times)
+        for index in range(separations.shape[1]):
+            column = separations[:, index]
+            if not np.all(np.isnan(column)):
+                horizon = max(horizon, float(times[int(np.nanargmin(column))]))
+    horizon += 2.0
+
+    points = []
+    for _, outcome, _ in runs:
+        trace = outcome.trace
+        shown = np.array(trace.times) <= horizon
+        points.append(np.array(trace.own_position)[shown])
+        separations = trace.separations()
+        for step, positions in enumerate(trace.positions):
+            if not shown[step]:
+                continue
+            for index, position in enumerate(positions):
+                if separations[step, index] <= D_SENS:
+                    points.append(np.asarray(position).reshape(1, 3))
+    low, high = _limits(points, pad=1.5)
+
+    figure = plt.figure(figsize=(10.6, 5.5))
+    axes = [figure.add_subplot(1, 2, i + 1, projection="3d") for i in range(2)]
+
+    for axis, (title, outcome, colour) in zip(axes, runs):
+        trace = outcome.trace
+        shown = np.array(trace.times) <= horizon
+        own = np.array(trace.own_position)[shown]
+        separations = trace.separations()
+
+        for index in range(separations.shape[1]):
+            steps, track = _live_track(trace, index)
+            keep = [i for i, step in enumerate(steps) if shown[step]]
+            if not keep:
+                continue
+            steps, track = steps[keep], track[keep]
+            _draw_leg(axis, track, intruder_colour(index), index, low, high,
+                      label="intruder track" if index == 0 else None)
+
+            # Mark each intruder's closest approach and say what it was, in the
+            # corner block rather than in the scene.
+            nearest = int(np.nanargmin(separations[:, index]))
+            if nearest in steps:
+                where = track[list(steps).index(nearest)]
+                axis.plot([where[0]], [where[1]], [_up(where)], ".",
+                          color=intruder_colour(index), ms=6, zorder=7)
+
+        inside = _inside(own, low, high)
+        axis.plot(own[inside, 0], own[inside, 1], _up(own)[inside], "-",
+                  color=colour, lw=2.8, zorder=6, label="ownship")
+        _draw_ownship_start(axis, own, colour)
+
+        for number, step in enumerate(_decisions(trace)):
+            here = own[step]
+            axis.plot([here[0]], [here[1]], [_up(here)], "o", ms=9, mfc="white",
+                      mec=colour, mew=2.0, zorder=9,
+                      label="the law commands a turn" if number == 0 else None)
+
+        rows = []
+        for index in range(separations.shape[1]):
+            column = separations[:, index]
+            if np.all(np.isnan(column)):
+                continue
+            nearest = int(np.nanargmin(column))
+            rows.append((index, float(column[nearest]), float(trace.times[nearest])))
+
+        breached = [r for r in rows if r[1] <= RPZ]
+        if breached:
+            step = int(round(trace.collided_at / mission.T_STEP))
+            here = own[min(step, len(own) - 1)]  # the breach ends the run anyway
+            axis.plot([here[0]], [here[1]], [_up(here)], "X", color=BREACH_COLOUR,
+                      ms=11, mec="white", mew=0.8, zorder=10,
+                      label="protected zone entered")
+
+        _miss_block(axis, "closest approach", rows,
+                    extra=[(colour,
+                            f"turn {np.degrees(trace.turn[step]):.1f}$^\\circ$ "
+                            f"at $t$ = {trace.times[step]:.1f} s")
+                           for step in _decisions(trace)])
+        axis.set_title(title, fontsize=10.5, color=colour)
+        _frame(axis, low, high)
+
+    handles, labels = axes[0].get_legend_handles_labels()
+    extra_handles, extra_labels = axes[1].get_legend_handles_labels()
+    for handle, label in zip(extra_handles, extra_labels):
+        if label not in labels:
+            handles.append(handle)
+            labels.append(label)
+    figure.legend(handles, labels, fontsize=8.4, ncol=4, loc="lower center",
+                  bbox_to_anchor=(0.5, 0.005), framealpha=0.95)
+
+    figure.suptitle(
+        "The same encounter, flown twice. The four intruders are identical in "
+        "both panels;\nthe only difference is whether the law is consulted "
+        "again after its first turn.\n"
+        f"Both panels stop at $t$ = {horizon:.0f} s, two seconds after the last "
+        "closest approach.", fontsize=11.0)
+    figure.subplots_adjust(left=0.0, right=0.97, bottom=0.16, top=0.86, wspace=0.02)
+    figure.savefig(os.path.join(out, "walkthrough3d.pdf"), bbox_inches="tight")
+    plt.close(figure)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="paper/figures")
@@ -605,11 +758,13 @@ def main():
 
     os.makedirs(args.out, exist_ok=True)
 
+    figure_walkthrough3d(args.out)
     figure_mission3d(args.out, family=args.family)
     figure_gallery3d(args.out)
     figure_separations(args.out, family=args.family)
 
-    print(f"wrote mission3d.pdf, gallery3d.pdf, mission_separations.pdf to {args.out}")
+    print("wrote walkthrough3d.pdf, mission3d.pdf, gallery3d.pdf, "
+          f"mission_separations.pdf to {args.out}")
 
 
 if __name__ == "__main__":

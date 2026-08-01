@@ -713,6 +713,111 @@ def experiment_upward_only(samples=400, counts=(1, 2, 4, 8, 16),
     return rows
 
 
+def experiment_cost(samples=200, counts=(1, 2, 4, 8, 16, 32), d_sens=10.0,
+                    rpz=1.0, margin=0.5):
+    """What one decision costs, against the thesis's reported 0.1 ms.
+
+    This matters because of the argument in the paper's plane-comparison
+    section. We say the thesis's first contribution traded generality for a
+    single closed-form evaluation instead of twelve, and that the trade is
+    defensible on the Raspberry Pi 2 companion computer the campaign flew. A
+    paper making that argument should say what its own selection costs, or the
+    criticism is free.
+
+    Wall clock on one machine, and not comparable with the thesis's figure
+    except in order of magnitude: different hardware, and the 0.1 ms was
+    measured on an i7-9700K.
+    """
+    from timeit import default_timer
+
+    from . import planes
+
+    rng = np.random.default_rng(SEED)
+    rows = []
+
+    for count in counts:
+        populations = [_static_population(rng, count, d_sens, rpz, margin)
+                       for _ in range(samples)]
+
+        timings = {}
+        for label, call in (("sphere lattice", lambda v, o: select(v, o)),
+                            ("12 planes", lambda v, o: planes.select(v, o)),
+                            ("i3dvo 1 plane", lambda v, o: planes.select_i3dvo(v, o))):
+            start = default_timer()
+            for v_own, obstacles in populations:
+                call(v_own, obstacles)
+            timings[label] = round(1e3 * (default_timer() - start) / samples, 4)
+
+        rows.append({"count": count, "milliseconds_per_decision": timings})
+
+    return rows
+
+
+def experiment_sensing_noise(runs=200, count=4, d_sens=10.0, rpz=1.0,
+                             sigmas=(0.0, 0.25, 0.5, 1.0), margins=(0.5, 1.0, 1.5)):
+    """Does the planning margin survive the position error the thesis measured?
+
+    Everything else in this paper assumes exact intruder states. The thesis does
+    not have that luxury: it reports PX4 position estimates drifting by up to
+    1 m in flight, against a 3 m sensing distance in test 23c. The margin `mu`
+    is the only thing standing between a tangent escape and the protected zone,
+    and it is 0.5 m by default -- so the obvious question is whether an error of
+    the size actually observed eats it.
+
+    The law plans against a *noisy* estimate of each intruder, refreshed every
+    cycle, and safety is judged against the truth. Noise is independent per
+    cycle, which is the optimistic case: a real estimator's error is correlated
+    in time and would not partly average out the way this one does. Read the
+    numbers as a lower bound on the damage.
+    """
+    rows = []
+
+    for sigma in sigmas:
+        for margin in margins:
+            rng = np.random.default_rng(SEED)
+            collisions, minima = 0, []
+            for _ in range(runs):
+                encounter = sample_encounter(rng, count=count)
+                x_own = np.array(encounter.x_own, dtype=float)
+                v_own = np.array(encounter.v_own, dtype=float)
+                x_int = np.array(encounter.x_int, dtype=float)
+                v_int = np.array(encounter.v_int, dtype=float)
+
+                step = encounter.t_step
+                closest = np.inf
+                collided = False
+                for _index in range(int(round(encounter.t_final / step))):
+                    separations = np.linalg.norm(x_int - x_own, axis=1)
+                    closest = min(closest, float(separations.min()))
+                    if separations.min() <= rpz:
+                        collided = True
+                        break
+
+                    # What the ownship believes it sees this cycle.
+                    seen_x = x_int + sigma * rng.normal(size=x_int.shape)
+                    seen_v = v_int + sigma * rng.normal(size=v_int.shape)
+                    obstacles = build(x_own, v_own, zip(seen_x, seen_v),
+                                      rpz, d_sens, margin=margin)
+                    choice = select(v_own, obstacles)
+                    if choice.engaged and choice.feasible:
+                        v_own = choice.velocity
+
+                    x_own = x_own + v_own * step
+                    x_int = x_int + v_int * step
+
+                collisions += collided
+                minima.append(closest)
+
+            rows.append({
+                "sigma": sigma, "margin": margin, "runs": runs,
+                "collisions": collisions,
+                "min_separation_p5": round(float(np.percentile(minima, 5)), 3),
+                "min_separation_median": round(float(np.median(minima)), 3),
+            })
+
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="results/multi")
@@ -737,6 +842,8 @@ def main():
         "ladder_closed_loop": lambda: experiment_ladder_closed_loop(runs=int(80 * scale) or 15),
         "plane_family": lambda: experiment_plane_family(samples=int(400 * scale) or 40),
         "upward_only": lambda: experiment_upward_only(samples=int(400 * scale) or 40),
+        "cost": lambda: experiment_cost(samples=int(200 * scale) or 20),
+        "sensing_noise": lambda: experiment_sensing_noise(runs=int(200 * scale) or 20),
         "exemplar_search": experiment_exemplar_search,
         "walkthrough": experiment_walkthrough,
     }

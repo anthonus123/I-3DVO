@@ -53,9 +53,9 @@
 \newlabel{sec:encounter}{{4}{5}{The problem, in one encounter}{section.4}{}}
 \@writefile{toc}{\contentsline {paragraph}{How the ownship moves.}{5}{section*.8}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{What happens.}{5}{section*.9}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces One encounter, flown twice, in plan view (top) and elevation (bottom). The two runs are identical until the second decision, so the left and right tracks coincide up to $t = 11.1$~s. Open circles mark the instants at which the law issued a command; the elevation panels show that most of the second manoeuvre is a climb, which a plan view alone would hide. All four panels share one frame. Intruder tracks are numbered at their launch points and continue past the frame. Encounter chosen by the criterion in Section~\ref {sec:results}; seed 331.}}{6}{figure.caption.10}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces One encounter, flown twice. \emph  {Left}: the law is consulted once, so the ownship holds the velocity that was correct against intruder~1 and flies it into intruder~3 --- the cross is the protected-zone breach. \emph  {Right}: the law is consulted every cycle, and two turns clear all four. The two runs are the same run until the second decision at $t = 11.1$~s. Open circles mark the instants at which a command was issued; altitude is plotted as \emph  {up}, and the second manoeuvre is largely a climb. Both panels share one frame and one viewing angle, and the intruder tracks in them are the same arrays. Encounter chosen by the criterion in Section~\ref {sec:results}; seed 331.}}{6}{figure.caption.10}\protected@file@percent }
 \providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
-\newlabel{fig:encounter}{{1}{6}{One encounter, flown twice, in plan view (top) and elevation (bottom). The two runs are identical until the second decision, so the left and right tracks coincide up to $t = 11.1$~s. Open circles mark the instants at which the law issued a command; the elevation panels show that most of the second manoeuvre is a climb, which a plan view alone would hide. All four panels share one frame. Intruder tracks are numbered at their launch points and continue past the frame. Encounter chosen by the criterion in Section~\ref {sec:results}; seed 331}{figure.caption.10}{}}
+\newlabel{fig:encounter}{{1}{6}{One encounter, flown twice. \emph {Left}: the law is consulted once, so the ownship holds the velocity that was correct against intruder~1 and flies it into intruder~3 --- the cross is the protected-zone breach. \emph {Right}: the law is consulted every cycle, and two turns clear all four. The two runs are the same run until the second decision at $t = 11.1$~s. Open circles mark the instants at which a command was issued; altitude is plotted as \emph {up}, and the second manoeuvre is largely a climb. Both panels share one frame and one viewing angle, and the intruder tracks in them are the same arrays. Encounter chosen by the criterion in Section~\ref {sec:results}; seed 331}{figure.caption.10}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {5}Method}{6}{section.5}\protected@file@percent }
 \newlabel{sec:method}{{5}{6}{Method}{section.5}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Obstacles in absolute velocity space}{6}{subsection.5.1}\protected@file@percent }
@@ -130,22 +130,28 @@
 \newlabel{tab:planes}{{7}{21}{Three search sets against the global one, $400$ samples per row at $\dsens = 10$~m. "I-3DVO, 1 plane" is the thesis's closed-form optimal plane \eqref {eq:alpha} chosen for the nearest binding intruder, with escapes admitted only if they clear \emph {every} obstacle --- which is what its construction does when several aircraft are present. Rows for $N = 1, 2$ and for $24$ planes are omitted for space and show the same ordering}{table.caption.30}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces The cost of insisting every escape is a climb, $400$ engaged samples per row at $d_{\mathrm  {sens}}= 10$~m. The last column applies the upward restriction \emph  {and} the speed ladder together.}}{21}{table.caption.31}\protected@file@percent }
 \newlabel{tab:upward}{{8}{21}{The cost of insisting every escape is a climb, $400$ engaged samples per row at $\dsens = 10$~m. The last column applies the upward restriction \emph {and} the speed ladder together}{table.caption.31}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {9.9}Static density against encounter dynamics}{21}{subsection.9.9}\protected@file@percent }
-\newlabel{sec:density}{{9.9}{21}{Static density against encounter dynamics}{subsection.9.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.9}Two questions the method should be made to answer about itself}{21}{subsection.9.9}\protected@file@percent }
+\newlabel{sec:robustness}{{9.9}{21}{Two questions the method should be made to answer about itself}{subsection.9.9}{}}
+\@writefile{toc}{\contentsline {paragraph}{What does it cost to compute?}{21}{section*.32}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {9}{\ignorespaces Collisions in $200$ encounters at $N = 4$, planning against intruder states corrupted by zero-mean Gaussian noise of standard deviation $\sigma $ in both position and velocity, with safety judged against the truth.}}{22}{table.caption.34}\protected@file@percent }
+\newlabel{tab:noise}{{9}{22}{Collisions in $200$ encounters at $N = 4$, planning against intruder states corrupted by zero-mean Gaussian noise of standard deviation $\sigma $ in both position and velocity, with safety judged against the truth}{table.caption.34}{}}
+\@writefile{toc}{\contentsline {paragraph}{Does the margin survive the position error the thesis measured?}{22}{section*.33}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.10}Static density against encounter dynamics}{22}{subsection.9.10}\protected@file@percent }
+\newlabel{sec:density}{{9.10}{22}{Static density against encounter dynamics}{subsection.9.10}{}}
 \citation{vandenberg2011acceleration,zhou2015reachable,kamel2017robust}
 \citation{jenie2016three}
 \citation{gopalakrishnan2017prvo,choi2017velocity}
-\@writefile{lot}{\contentsline {table}{\numberline {9}{\ignorespaces Converging traffic, $150$ encounters per row, re-planning every cycle. ``Live'' counts intruders simultaneously inside $d_{\mathrm  {sens}}$. The scheduled count is not the density and is reported separately for that reason.}}{22}{table.caption.32}\protected@file@percent }
-\newlabel{tab:density}{{9}{22}{Converging traffic, $150$ encounters per row, re-planning every cycle. ``Live'' counts intruders simultaneously inside $\dsens $. The scheduled count is not the density and is reported separately for that reason}{table.caption.32}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {10}What has not been established}{22}{section.10}\protected@file@percent }
-\newlabel{sec:limits}{{10}{22}{What has not been established}{section.10}{}}
 \citation{vandenberg2008reciprocal,snape2011hybrid}
+\@writefile{lot}{\contentsline {table}{\numberline {10}{\ignorespaces Converging traffic, $150$ encounters per row, re-planning every cycle. ``Live'' counts intruders simultaneously inside $d_{\mathrm  {sens}}$. The scheduled count is not the density and is reported separately for that reason.}}{23}{table.caption.35}\protected@file@percent }
+\newlabel{tab:density}{{10}{23}{Converging traffic, $150$ encounters per row, re-planning every cycle. ``Live'' counts intruders simultaneously inside $\dsens $. The scheduled count is not the density and is reported separately for that reason}{table.caption.35}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {10}What has not been established}{23}{section.10}\protected@file@percent }
+\newlabel{sec:limits}{{10}{23}{What has not been established}{section.10}{}}
 \bibstyle{plainnat}
 \bibdata{references}
 \bibcite{alonsomora2015collision}{{1}{2015}{{Alonso-Mora et~al.}}{{Alonso-Mora, Naegeli, Siegwart, and Beardsley}}}
 \bibcite{chakravarthy1998obstacle}{{2}{1998}{{Chakravarthy and Ghose}}{{}}}
-\@writefile{toc}{\contentsline {section}{\numberline {11}Conclusion}{23}{section.11}\protected@file@percent }
 \bibcite{chakravarthy2012generalization}{{3}{2012}{{Chakravarthy and Ghose}}{{}}}
+\@writefile{toc}{\contentsline {section}{\numberline {11}Conclusion}{24}{section.11}\protected@file@percent }
 \bibcite{choi2017velocity}{{4}{2017}{{Choi et~al.}}{{Choi, Rubenecia, Shon, and Choi}}}
 \bibcite{douthwaite2019velocity}{{5}{2019}{{Douthwaite et~al.}}{{Douthwaite, Zhao, and Mihaylova}}}
 \bibcite{fiorini1998velocity}{{6}{1998}{{Fiorini and Shiller}}{{}}}

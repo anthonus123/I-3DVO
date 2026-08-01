@@ -1770,6 +1770,40 @@ were measurable rather than speculative.
   measurable difference**, not a small positive one. Stated in the paper, and
   the test asserts the property with that tolerance rather than silencing it.
 
+### Second follow-up: Figure 1 in 3D, and two questions turned back on the method
+
+Owner: "do not show the 2d plots in figure 1. It is unclear. stick to 3d plots
+because we do not understand what is going on."
+
+- **Figure 1 is now `walkthrough3d.pdf`**, one perspective panel per policy
+  sharing a frame and a viewing angle, replacing the plan-and-elevation pair.
+  The old figure asked the reader to fuse two flat projections into one mental
+  trajectory, which is what "we do not understand what is going on" means. Two
+  framing defects were found and fixed **by looking at the render**: framing on
+  all of `trace.positions` let one long intruder leg stretch the box and squash
+  the encounter, and drawing the full 40 s put 20 m of unopposed cruise and 8 m
+  of climb into the frame. Both panels now stop 2 s after the last closest
+  approach, stated in the caption. `timeline.pdf` stays alongside it, because a
+  perspective drawing cannot settle whether a separation went below a metre.
+- **What the method costs to compute, measured** (`experiment_cost`): 0.55 ms
+  per decision at `N = 1`, 0.97 at `N = 4`, 3.95 at `N = 32` on this machine,
+  against the thesis's reported **0.1 ms** on an i7-9700K. Not directly
+  comparable, but the gap is structural -- a 4096-point sweep against a closed
+  form -- and it is **5 to 40x**. The paper says so, because it criticises
+  contribution 1 for buying computation and would otherwise be doing it for
+  free. Our own twelve-plane and single-plane baselines are searches too, so
+  their timings measure our sampling and are not reported.
+- **The default planning margin does not survive the position error the thesis
+  measured** (`experiment_sensing_noise`, 200 runs at `N = 4`). Planning against
+  states corrupted by Gaussian noise and judging safety against the truth:
+  sigma = 1 m -- the drift the thesis reports in flight -- gives **6 collisions
+  in 200** at the default `mu = 0.5 m`, and **0** at `mu = 1.0 m`. Design rule:
+  **the planning margin must exceed the position error.** Also worth knowing:
+  moderate noise *raises* the median miss (1.50 m -> 3.28 m) because a noisy
+  obstacle engages the law earlier; the damage is in the tail, which a
+  median-based safety argument would miss. Independent per-cycle noise is the
+  optimistic case, so this is a lower bound.
+
 **Verified (follow-up)**: 269 tests pass (5 added), pyflakes clean, zero
 try/except, paper builds at 26 pp with no undefined references, and the
 pre-existing JSON keys are unmoved.

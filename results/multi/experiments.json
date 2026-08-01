@@ -1,5 +1,5 @@
 {
-  "generated": "2026-08-01T10:10:04",
+  "generated": "2026-08-01T11:00:05",
   "machine": "anthony-System-Product-Name",
   "python": "3.10.12",
   "numpy": "2.2.6",
@@ -1522,6 +1522,154 @@
       "lost_to_the_restriction": 22,
       "extra_turn_median_deg": 0.0,
       "extra_turn_p90_deg": 32.55
+    }
+  ],
+  "cost": [
+    {
+      "count": 1,
+      "milliseconds_per_decision": {
+        "sphere lattice": 0.551,
+        "12 planes": 1.0636,
+        "i3dvo 1 plane": 0.6981
+      }
+    },
+    {
+      "count": 2,
+      "milliseconds_per_decision": {
+        "sphere lattice": 0.6961,
+        "12 planes": 1.497,
+        "i3dvo 1 plane": 1.0407
+      }
+    },
+    {
+      "count": 4,
+      "milliseconds_per_decision": {
+        "sphere lattice": 0.9679,
+        "12 planes": 2.2859,
+        "i3dvo 1 plane": 1.6274
+      }
+    },
+    {
+      "count": 8,
+      "milliseconds_per_decision": {
+        "sphere lattice": 1.4851,
+        "12 planes": 3.809,
+        "i3dvo 1 plane": 2.3485
+      }
+    },
+    {
+      "count": 16,
+      "milliseconds_per_decision": {
+        "sphere lattice": 2.4275,
+        "12 planes": 6.0659,
+        "i3dvo 1 plane": 3.1381
+      }
+    },
+    {
+      "count": 32,
+      "milliseconds_per_decision": {
+        "sphere lattice": 3.9522,
+        "12 planes": 6.7824,
+        "i3dvo 1 plane": 2.3721
+      }
+    }
+  ],
+  "sensing_noise": [
+    {
+      "sigma": 0.0,
+      "margin": 0.5,
+      "runs": 200,
+      "collisions": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5
+    },
+    {
+      "sigma": 0.0,
+      "margin": 1.0,
+      "runs": 200,
+      "collisions": 0,
+      "min_separation_p5": 2.0,
+      "min_separation_median": 2.0
+    },
+    {
+      "sigma": 0.0,
+      "margin": 1.5,
+      "runs": 200,
+      "collisions": 0,
+      "min_separation_p5": 2.5,
+      "min_separation_median": 2.5
+    },
+    {
+      "sigma": 0.25,
+      "margin": 0.5,
+      "runs": 200,
+      "collisions": 0,
+      "min_separation_p5": 2.474,
+      "min_separation_median": 3.016
+    },
+    {
+      "sigma": 0.25,
+      "margin": 1.0,
+      "runs": 200,
+      "collisions": 0,
+      "min_separation_p5": 3.135,
+      "min_separation_median": 3.698
+    },
+    {
+      "sigma": 0.25,
+      "margin": 1.5,
+      "runs": 200,
+      "collisions": 0,
+      "min_separation_p5": 3.691,
+      "min_separation_median": 4.239
+    },
+    {
+      "sigma": 0.5,
+      "margin": 0.5,
+      "runs": 200,
+      "collisions": 0,
+      "min_separation_p5": 2.541,
+      "min_separation_median": 3.283
+    },
+    {
+      "sigma": 0.5,
+      "margin": 1.0,
+      "runs": 200,
+      "collisions": 0,
+      "min_separation_p5": 3.365,
+      "min_separation_median": 4.206
+    },
+    {
+      "sigma": 0.5,
+      "margin": 1.5,
+      "runs": 200,
+      "collisions": 1,
+      "min_separation_p5": 3.33,
+      "min_separation_median": 4.917
+    },
+    {
+      "sigma": 1.0,
+      "margin": 0.5,
+      "runs": 200,
+      "collisions": 6,
+      "min_separation_p5": 1.382,
+      "min_separation_median": 2.802
+    },
+    {
+      "sigma": 1.0,
+      "margin": 1.0,
+      "runs": 200,
+      "collisions": 0,
+      "min_separation_p5": 2.37,
+      "min_separation_median": 3.849
+    },
+    {
+      "sigma": 1.0,
+      "margin": 1.5,
+      "runs": 200,
+      "collisions": 0,
+      "min_separation_p5": 2.892,
+      "min_separation_median": 4.454
     }
   ]
 }
