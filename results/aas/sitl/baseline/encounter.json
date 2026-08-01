@@ -1,0 +1,33 @@
+{
+  "spawn_offset_ned_m": [
+    1.994,
+    2.002,
+    0.043
+  ],
+  "detect_time_s": 120.34,
+  "detect_velocity_ned_m_s": [
+    2.008,
+    0.008,
+    0.014
+  ],
+  "min_separation_flown_m": 4.531,
+  "min_separation_time_s": 122.72,
+  "min_separation_unavoided_m": 0.774,
+  "ownship_altitude_at_detect_m": 20.489,
+  "ownship_altitude_at_closest_m": 23.864,
+  "intruder_altitude_at_closest_m": 19.881,
+  "run_in_window_s": 5.0,
+  "commanded_cruise_ned_m_s": [
+    2.0,
+    0.0,
+    0.0
+  ],
+  "ownship_speed_before_detect_m_s": 2.003,
+  "gate_error_3axis_at_detect_m_s": 0.018,
+  "gate_error_2axis_at_detect_m_s": 0.011,
+  "reported_vz_before_detect_m_s": -0.002,
+  "actual_vz_before_detect_m_s": -0.005,
+  "vz_estimate_bias_m_s": 0.003,
+  "altitude_drift_before_detect_m": 0.025,
+  "elevation_at_detect_deg": -3.56
+}

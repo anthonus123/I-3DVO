@@ -28,7 +28,54 @@ with the time still to run. `ros2/sitl_encounter.py` now re-aims once after
 before the re-fly rather than after seeing whether it helped. The criterion was
 not touched.
 
-So the passing `baseline` alongside this directory is the *second* staging, and
-it is not a clean repeat of the 2026-07-31 hand-driven run 3: the harness
-changed between the two attempts. That is the honest reading and it is the one
-`results/aas/README.md` gives.
+## `gate_3axis_first_attempt` — 2026-08-01, VOID on V2
+
+The three-axis-gate scenario, flown with the re-aimed staging. It also VOIDs on
+V2 — counterfactual **1.284 m** — but for an entirely different reason, and one
+worth more than the run.
+
+**The intruder settled 0.99 m above its commanded 20.0 m, which inverted the
+0.5 m vertical split**: the intruder ended up *above* the ownship (elevation at
+detection **+2.28°**, against −2.63° in the run that passed). That breaks the
+encounter twice over. The escape is upward-only (D2), so the ownship climbs
+toward the intruder rather than away; and the vertical miss alone then exceeds
+`rpz`, so there is nothing to avoid.
+
+The usable band is about **0.35–1.0 m** of vertical separation — D12's guard
+needs the elevation above ~2°, which at 10 m is 0.35 m, and a conflict needs the
+miss under 1 m — against roughly **a metre** of per-vehicle altitude error. The
+geometry the whole encounter rests on was inside PX4's altitude-hold
+repeatability. `i3dvo_intruder_run` now sets its reposition altitude from the
+**ownship's tracked altitude** less a `vertical_split` parameter, which removes
+both vehicles' errors at once.
+
+Two things this run did establish, and they survive the void:
+
+- **The faithful three-axis gate did not block the law.** With z back in the
+  re-plan gate, the gate error at detection was **0.005 m/s** and the law
+  engaged normally (ellipse, 53.2°, `k = 1`, climbing). The 0.15 / 0.257 m/s vz
+  estimate biases of 2026-07-31 did not reappear.
+- **Altitude drift under pure velocity control was 0.029 m** over the 5 s
+  run-in, not the ~0.09 m/s the earlier session measured. Whatever produced
+  that drift was not present here.
+
+Neither is a scored result — the run VOIDed — and both need the re-flown
+`gate_3axis` to stand on.
+
+## `baseline_second_attempt` — 2026-08-01, PASS
+
+A passing run, archived only because the staging changed underneath it. It was
+flown before `i3dvo_intruder_run` took its altitude from the ownship's track,
+so the source that flew is no longer the source in the repo — which is exactly
+the condition check V1 exists to catch. Its numbers (ellipse, 51.3°, `k = 1`,
+flown 4.265 m against 0.451 m unavoided, every check green) are consistent with
+the re-flown `baseline`, and the re-flown one is the result.
+
+## The reading
+
+The runs in `..` were flown by the harness as it now stands. The history is
+here: two VOIDs, both on V2, both fixture problems rather than results about
+the law, and each followed by a staging change that was decided and written
+down before the re-fly. **The criterion was never touched.** Nothing here is a
+clean repeat of the 2026-07-31 hand-driven runs, and `results/aas/README.md`
+says so.

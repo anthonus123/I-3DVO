@@ -1,0 +1,58 @@
+{
+  "outcome": "VOID",
+  "checks": [
+    {
+      "id": "V1",
+      "ok": true,
+      "detail": "source manifest inside the containers matches the host"
+    },
+    {
+      "id": "V3",
+      "ok": true,
+      "detail": "approach bearing 37.9 deg, required 11-90 deg for gate_3axis"
+    },
+    {
+      "id": "V2",
+      "ok": false,
+      "detail": "counterfactual minimum separation 1.367 m against rpz 1.00 m"
+    },
+    {
+      "id": "V4",
+      "ok": true,
+      "detail": "ownship flew 1.999 m/s over the 5 s before detection against a commanded 2.00 m/s"
+    }
+  ],
+  "reported": {
+    "scenario": "gate_3axis",
+    "purpose": "Next item 2: the faithful three-axis re-plan gate, a falsifiable prediction",
+    "approach_bearing_deg": 37.9,
+    "engaged": true,
+    "conic": "ellipse",
+    "conics": [
+      "ellipse"
+    ],
+    "turn_angle_deg": 47.73,
+    "gain": 1.0,
+    "degenerate_solves": 0,
+    "d12_rejections": 0,
+    "min_separation_flown_m": 4.732,
+    "min_separation_unavoided_m": 1.367,
+    "altitude_drift_before_detect_m": 0.555,
+    "elevation_at_detect_deg": -8.31,
+    "vz_estimate_bias_m_s": 0.11,
+    "gate_prediction": {
+      "gate_error_3axis_at_detect_m_s": 0.015,
+      "gate_error_2axis_at_detect_m_s": 0.015,
+      "velocity_tolerance_m_s": 0.25,
+      "predicted_engagement": true,
+      "observed_engagement": true,
+      "prediction_falsified": false,
+      "hold_families": [
+        "D8",
+        "gate",
+        "not imminent",
+        "out of range"
+      ]
+    }
+  }
+}

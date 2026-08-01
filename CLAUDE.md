@@ -349,6 +349,40 @@ bias, so on one run the law never executed. That last is the **third**
 convergence gate in this thesis to dominate the result, after `ode4.m`'s 1e-5
 and Eq (4.4)/D13 — see "The re-plan gate is the largest single lever" above.
 
+### The SITL runs are scripted, and scored against a criterion fixed first
+
+`ros2/sitl_encounter.py` flies one scenario end to end with nothing done by
+hand; `results/aas/SITL_CRITERION.md` was committed **before the harness
+existed**, and `aas/criterion.py` applies it mechanically to
+`ros2/measure_encounter.py`'s measurement plus `aas/decisions.py`'s parse of the
+node's own log. Same precedent as `results/chapter2/CRITERION.md`. Four
+outcomes: VOID (the fixture staged nothing testable), FAIL, PASS, and RECORDED
+(a scenario whose prediction has no good side). Runs live in
+`results/aas/sitl/`; VOIDs are kept in `sitl/superseded/`, never deleted.
+
+Four things about running AAS unattended, all measured 2026-08-01 and all of
+which produce a *silent non-event* rather than an error:
+
+- **AAS cannot arm headless.** `ground.yml.erb:71` skips QGroundControl when
+  `HEADLESS=true`; PX4 then reports `Preflight Fail: No connection to the GCS`
+  indefinitely, `pre_flight_checks_pass` never goes true, every takeoff goal is
+  rejected by `px4_interface.cpp:takeoff_handle_goal`, and the mission node gives
+  up after two rejections. This is the **fourth** gate-shaped silent non-event
+  on this thesis's paths.
+- **The encounter's vertical geometry is inside PX4's altitude-hold
+  repeatability.** The usable band is ~0.35–1.0 m of vertical separation (above
+  D12's 2° guard at 10 m, below `rpz`), and the two vehicles settle within about
+  a metre of their commanded altitudes *independently* — one run put the
+  intruder 0.99 m high and inverted the 0.5 m split, so the ownship's
+  upward-only escape climbed *toward* it. `i3dvo_intruder_run` now takes its
+  altitude from the ownship's tracked altitude, not from a commanded one.
+- **One aim from 60 m out is not enough on 1 Hz tracks**: the first automated
+  encounter staged a 1.067 m counterfactual miss — a near miss, not a breach —
+  and voided. The intruder is re-aimed once from half the range.
+- **The overlay baked into the AAS images is stale.** `install_overlay.sh`
+  writes the host tree only. `ros2/overlay_hash.py` is run inside each aircraft
+  container and compared against the host; a mismatch voids the run.
+
 Two further things the thesis results do **not** cover on this path:
 
 - **D8 and D12 are live here.** AAS's normal case is level cruise (D12's

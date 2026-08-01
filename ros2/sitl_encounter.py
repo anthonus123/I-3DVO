@@ -209,6 +209,21 @@ class Sitl:
             "NUM_TAILS": "0", "DEV": "false", "GND_CONTAINER": "true",
             "RTF": "1.0", "INSTANCE": str(INSTANCE), "AUTOPILOT": "px4",
             "WORLD": "impalpable_greyness", "PLOT": "false",
+            # No camera, no LiDAR, no visual odometry. The avoidance law takes
+            # its intruder state from `/tracks`, which is GPS state-sharing, so
+            # none of the three is used -- and rendering two cameras and two
+            # LiDARs plus YOLO on both aircraft put this box at load ~7 with a
+            # GTX 1070 also drawing Gazebo and QGroundControl.
+            #
+            # That is not a comfort measure. `px4_interface.cpp`'s
+            # `takeoff_handle_accepted` calls `do_takeoff` **once** and then
+            # waits for the altitude to rise; there is no retry. If that single
+            # `vehicle_command` is dropped -- and PX4's console prints
+            # `ERROR [mavlink] vehicle_command_ack lost` under this load -- the
+            # FSM sits in MC_TAKEOFF forever, the mission log repeats "Active
+            # step: Takeoff" and nothing ever says anything is wrong. Measured
+            # 2026-08-01: it cost roughly one run in two.
+            "CAMERA": "false", "LIDAR": "false", "ODOM": "none",
         })
 
         self.say(f"launching sim_run.sh (2 quads, "
@@ -509,8 +524,23 @@ class Sitl:
 
         time.sleep(REAIM_DELAY_S)
         second = self.aim(append=True)
+
+        # A refused re-aim is not a failed run. The first aim already put the
+        # intruder on a collision course; the second only sharpens it. And the
+        # refusal is geometric rather than accidental: `intruder_run` will not
+        # accept a meeting point closer than `MIN_APPROACH_M`, and a HEAD-ON
+        # encounter closes at twice the rate of an oblique one -- with equal
+        # speeds the meeting point sits halfway between the two, so it retreats
+        # toward the intruder at the full closing rate. Measured 2026-08-01: at
+        # bearing 0.1 deg the re-aim lands at 14.7 m against a 15 m guard,
+        # every time, while the same delay on the 27 deg station leaves ~20 m.
+        # Shortening the delay for one scenario would make the staging differ
+        # between them for no reason; falling back does not.
         if not second.ok:
-            return second
+            self.say(f"re-aim refused ({second.detail.splitlines()[-1].strip()}); "
+                     f"flying the first aim at {first.value:.1f} deg")
+            return Step(True, f"bearing {first.value:.1f} deg (first aim)",
+                        value=first.value)
 
         self.say(f"re-aimed: approach bearing {second.value:.1f} deg "
                  f"(first aim was {first.value:.1f})")

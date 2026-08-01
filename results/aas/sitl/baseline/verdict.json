@@ -1,0 +1,79 @@
+{
+  "outcome": "PASS",
+  "checks": [
+    {
+      "id": "V1",
+      "ok": true,
+      "detail": "source manifest inside the containers matches the host"
+    },
+    {
+      "id": "V3",
+      "ok": true,
+      "detail": "approach bearing 37.4 deg, required 11-90 deg for baseline"
+    },
+    {
+      "id": "V2",
+      "ok": true,
+      "detail": "counterfactual minimum separation 0.774 m against rpz 1.00 m"
+    },
+    {
+      "id": "V4",
+      "ok": true,
+      "detail": "ownship flew 2.003 m/s over the 5 s before detection against a commanded 2.00 m/s"
+    },
+    {
+      "id": "U1",
+      "ok": true,
+      "detail": "no non-finite component in any commanded velocity (D14)"
+    },
+    {
+      "id": "U2",
+      "ok": true,
+      "detail": "|v_target| 2.0083 m/s against k=1 x cruise 2.00 = 2.00 m/s"
+    },
+    {
+      "id": "U3",
+      "ok": true,
+      "detail": "escape down-component -1.583 m/s (climb), D2"
+    },
+    {
+      "id": "U4",
+      "ok": true,
+      "detail": "flown minimum separation 4.531 m against rpz 1.00 m"
+    },
+    {
+      "id": "U5",
+      "ok": true,
+      "detail": "improvement +3.757 m over the counterfactual, required >= 1.0 m"
+    },
+    {
+      "id": "U6",
+      "ok": true,
+      "detail": "every held cycle carries a reason aas.scenario can emit"
+    },
+    {
+      "id": "S1",
+      "ok": true,
+      "detail": "conic at first engagement 'ellipse', required 'ellipse'"
+    }
+  ],
+  "reported": {
+    "scenario": "baseline",
+    "purpose": "the control: the branch the 47 golden logs validate, from committed files",
+    "approach_bearing_deg": 37.4,
+    "engaged": true,
+    "conic": "ellipse",
+    "conics": [
+      "ellipse"
+    ],
+    "turn_angle_deg": 53.17,
+    "gain": 1.0,
+    "degenerate_solves": 0,
+    "d12_rejections": 0,
+    "min_separation_flown_m": 4.531,
+    "min_separation_unavoided_m": 0.774,
+    "altitude_drift_before_detect_m": 0.025,
+    "elevation_at_detect_deg": -3.56,
+    "vz_estimate_bias_m_s": 0.003
+  }
+}
