@@ -1727,6 +1727,53 @@ supplying one, and the abstract, related-work section and conclusion now say so.
 - The speed ladder's gains `(1, 2, 3)` are the thesis's integer steps; no better
   or continuous ladder was searched for.
 
+### Follow-up the same day: three gaps closed on review
+
+The owner asked what development had missed. Three things had, and all three
+were measurable rather than speculative.
+
+- **I-3DVO's own rule at `N > 1` had never been measured.** The paper compared
+  the sphere against Jenie's *twelve* planes and against nothing else, so it
+  could say the capability was lost but not what it cost.
+  `planes.select_i3dvo` now carries the thesis's closed-form plane to several
+  intruders the only way its construction allows -- one plane for the intruder
+  being resolved, escapes admitted only if they clear every obstacle -- and
+  **the loss is between one plane and twelve, not between twelve and the
+  sphere.** Measured 2026-08-01, 400 samples per N at `d_sens = 10 m`: the
+  single plane reports no escape where one exists in **21/400 at `N = 4`** and
+  **50/400 at `N = 8`**, against **0/400** for twelve planes; and when it does
+  find one it turns a median **4 / 9 / 20 deg** further at `N = 4 / 8 / 16`
+  against hundredths of a degree for twelve. This is the quantitative form of
+  the framing correction and it is now the answer to "is the thesis good
+  relative to Jenie": contribution 1 traded generality for one closed-form
+  evaluation instead of twelve, which is defensible on a Pi 2 and was not
+  described as a trade.
+- **An assertion in the paper was overstated, and measuring it corrected it.**
+  The method section claimed that with several obstacles "the upper hemisphere
+  is frequently covered in its entirety", justifying turning off the flown
+  upward-only escape (D2). Measured: the restriction costs **0.26 % of
+  otherwise-feasible encounters at `N = 1` and 9.5 % at `N = 16`** -- real but
+  modest, and the median extra turn it imposes is **0.0 deg**, because the
+  minimum-turn escape is usually already a climb. The sentence is weakened to
+  match and `experiment_upward_only` now backs it.
+  **And the two thesis contributions compose:** upward-only *plus* the speed
+  ladder is feasible in **400/400** up to `N = 8` and **398/400** at `N = 16`,
+  better than lifting the restriction without raising speed. On this evidence
+  the restriction Section 3.3.4 blames for failure 16a did not need relaxing;
+  it needed contribution 2 applied alongside it, and Section 2.4 applies
+  contribution 2 only in the short-sensing branch.
+- **The global search is a discretisation and can be beaten by a finer one.**
+  Found by a test written to assert the opposite: a single great circle sampled
+  at 1 deg occasionally returns a *smaller* turn than the 4096-point lattice,
+  by a fraction of a degree. So every twelve-plane median in the plane table is
+  at or below the reference's own ~1.8 deg resolution and must be read as **no
+  measurable difference**, not a small positive one. Stated in the paper, and
+  the test asserts the property with that tolerance rather than silencing it.
+
+**Verified (follow-up)**: 269 tests pass (5 added), pyflakes clean, zero
+try/except, paper builds at 26 pp with no undefined references, and the
+pre-existing JSON keys are unmoved.
+
 **Next** -- see `## Next` above. Three items this session adds:
 
 1. **Read `tan2020three` and re-check the framing.** It is the one

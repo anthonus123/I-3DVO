@@ -65,11 +65,13 @@ intruders as a ladder of spheres, and removes the empty-feasible-set failure
 almost entirely: at $32$ simultaneous intruders it falls from $73.25\%$ of
 geometries to $0.50\%$, at no cost in turn. Flown, it never fires at all at the
 sensing distances considered here, and eliminates $22$ collisions in $80$ runs
-when traffic is compressed to $3.5$~m. Against the twelve-plane search of the
-parent method the whole-sphere search buys \emph{very little} --- no case in
-$400$ at $N \leq 8$ where twelve planes fail and the sphere succeeds, and a
-median extra turn of a tenth of a degree --- which we report because it is what
-the measurement says. And on traffic that flies its own missions rather than
+when traffic is compressed to $3.5$~m. The whole-sphere search buys \emph{very
+little} over the parent method's twelve planes --- no case in $400$ at
+$N \leq 8$ where twelve planes fail and the sphere succeeds --- but a great deal
+over the thesis's single closed-form plane, which reports no escape where one
+exists in $50$ of $400$ cases at $N = 8$ and turns a median $9^\circ$ further
+when it does. The capability was lost between one plane and twelve, not between
+twelve and the continuum. And on traffic that flies its own missions rather than
 converging on the ownship, the law clears all $1200$ encounters across six
 scenario families with a largest turn of $25.8^\circ$, while the cost of
 committing once falls from $79\%$ to $23.5\%$: the re-planning claim is
@@ -549,10 +551,10 @@ and both are recorded in the thesis itself as suspect.
   \item The restriction of every escape to an upward velocity, so that a
         quadrotor never thrusts toward the ground. The thesis attributes one of
         its two flight-test failures to this restriction and suggests it may
-        explain the other. With several obstacles the upper hemisphere is
-        frequently covered in its entirety, so the restriction would empty many
-        feasible sets that are not empty. It is available as an option and is
-        off by default.
+        explain the other. It is available as an option and is off by default;
+        Section~\ref{sec:upward} measures what it costs, which turns out to be
+        less than one might assume and to be almost entirely recoverable by the
+        speed ladder.
 \end{itemize}
 
 \section{Why continuous re-planning is structural}\label{sec:replanning}
@@ -1094,35 +1096,74 @@ the set of directions considered.
 
 \begin{table}[t]
 \centering
-\begin{tabular}{rrrrr}
+\begin{tabular}{lrrrr}
 \toprule
-$N$ & planes & empty for the planes but not the sphere
+search set & $N$ & empty for it but not for the sphere
     & median extra turn & 90th pct.\ extra turn \\
 \midrule
- 4 & 12 & 0 / 400 & $0.03^\circ$ & $0.63^\circ$ \\
- 8 & 12 & 0 / 400 & $0.12^\circ$ & $2.62^\circ$ \\
-16 & 12 & 5 / 400 & $0.63^\circ$ & $5.74^\circ$ \\
-16 & 48 & 1 / 400 & $0.03^\circ$ & $0.93^\circ$ \\
-32 & 12 & 4 / 400 & $1.18^\circ$ & $7.99^\circ$ \\
-32 & 48 & 1 / 400 & $0.05^\circ$ & $1.23^\circ$ \\
+I-3DVO, 1 plane & 4  & 21 / 400 & $3.96^\circ$  & $33.26^\circ$ \\
+Jenie, 12 planes & 4  & \textbf{0 / 400}  & $0.03^\circ$  & $0.63^\circ$ \\
+\midrule
+I-3DVO, 1 plane & 8  & 50 / 400 & $9.04^\circ$  & $57.27^\circ$ \\
+Jenie, 12 planes & 8  & \textbf{0 / 400}  & $0.12^\circ$  & $2.62^\circ$ \\
+\midrule
+I-3DVO, 1 plane & 16 & 57 / 400 & $20.17^\circ$ & $67.96^\circ$ \\
+Jenie, 12 planes & 16 & 5 / 400  & $0.63^\circ$  & $5.74^\circ$ \\
+48 planes        & 16 & 1 / 400  & $0.03^\circ$  & $0.93^\circ$ \\
+\midrule
+I-3DVO, 1 plane & 32 & 59 / 400 & $18.04^\circ$ & $53.90^\circ$ \\
+Jenie, 12 planes & 32 & 4 / 400  & $1.18^\circ$  & $7.99^\circ$ \\
+48 planes        & 32 & 1 / 400  & $0.05^\circ$  & $1.23^\circ$ \\
 \bottomrule
 \end{tabular}
-\caption{The discrete plane family against the global search, $400$ samples per
-row at $\dsens = 10$~m. Rows for $N = 1, 2$ and for $24$ planes are omitted for
-space and show nothing different: no case at $N \leq 8$ has the twelve-plane
-search fail where the sphere succeeds.}
+\caption{Three search sets against the global one, $400$ samples per row at
+$\dsens = 10$~m. "I-3DVO, 1 plane" is the thesis's closed-form optimal plane
+\eqref{eq:alpha} chosen for the nearest binding intruder, with escapes admitted
+only if they clear \emph{every} obstacle --- which is what its construction does
+when several aircraft are present. Rows for $N = 1, 2$ and for $24$ planes are
+omitted for space and show the same ordering.}
 \label{tab:planes}
 \end{table}
 
-\textbf{The answer is: very little.} Up to eight simultaneous intruders the
-twelve-plane search never reports an empty feasible set where the global search
-finds an escape, and the extra turn it demands has a median of a tenth of a
-degree. Only at $N = 16$ and $N = 32$ does a gap open at all, and it is $5$ and
-$4$ cases in $400$ --- against $168$ and $292$ cases in which \emph{both}
-searches fail, a regime in which no angular refinement of either search can
-help, and which the speed ladder of Section~\ref{sec:ladderresults} is what
-addresses. (That last is an expectation and not a measurement: the plane family
-was not run with the ladder.) Refining the family to $48$
+\textbf{The answer is: very little --- and that is the interesting part.} Up to
+eight simultaneous intruders the twelve-plane search never reports an empty
+feasible set where the global search finds an escape, and the extra turn it
+demands has a median of about a tenth of a degree. Only at $N = 16$ and $N = 32$
+does a gap open at all, and it is $5$ and $4$ cases in $400$ --- against $168$
+and $292$ cases in which \emph{both} searches fail, a regime in which no angular
+refinement of either can help, and which the speed ladder of
+Section~\ref{sec:ladderresults} is what addresses. (That last is an expectation
+and not a measurement: the plane family was not run with the ladder.)
+
+\textbf{The loss is between one plane and twelve, not between twelve and the
+sphere.} Table~\ref{tab:planes} includes the rule the thesis actually has, and
+it separates cleanly from both. Carried to several intruders the way its
+construction allows --- the closed-form plane for the intruder being resolved,
+escapes admitted only if they clear every obstacle --- I-3DVO's single plane
+reports no escape where one exists in $21$ of $400$ cases at $N = 4$, rising to
+$50$ at $N = 8$; and when it does find one it turns a median of $4^\circ$,
+$9^\circ$ and $20^\circ$ further at $N = 4, 8, 16$, with a ninetieth percentile
+above $30^\circ$. Twelve planes cost $0/400$ and hundredths of a degree over the
+same encounters.
+
+That is the quantitative form of the framing in Section~\ref{sec:related}, and
+it is more specific than "the capability was lost". The thesis's first
+contribution replaced a twelve-member search that was \emph{already essentially
+optimal} with a closed form that is exact for one intruder and materially worse
+for several. What it bought is real --- a single evaluation instead of twelve,
+which is what a $0.1$~ms budget on a Raspberry Pi companion computer is spent on
+--- but the trade was between computation and generality, and it was not
+described as a trade.
+
+One caveat on how finely Table~\ref{tab:planes} may be read. The global search
+is itself a discretisation: a $4096$-point lattice, mean spacing about
+$1.8^\circ$, refined by bisection only along the great circle to the best
+lattice point. It can therefore be beaten by a fraction of a degree by a search
+that samples one circle more finely, and in a handful of the encounters above
+it is. Differences at or below that spacing --- which includes every
+twelve-plane median in the table --- should be read as \emph{no measurable
+difference}, not as a small positive one. The single-plane numbers are one to
+two orders of magnitude above it and are unaffected. Refining the family to $48$
 planes removes almost all of the residual difference.
 
 We report this because it is what the measurement says, and because the
@@ -1142,6 +1183,59 @@ One caveat bounds the claim in the other direction. This is a comparison of
 algorithm, which additionally orders its planes by a danger criterion and
 carries a buffer velocity set. Any difference measured here is attributable to
 the discretisation of the search alone.
+
+\subsection{What the upward-only escape actually costs}\label{sec:upward}
+
+The flown law climbs to escape, always: divergence D2, and the restriction
+\S3.3.4 of the thesis blames for flight-test failure 16a while suggesting it may
+also explain 23c. The policy here turns it off, and it would be easy to justify
+that by asserting that several obstacles routinely cover the upper hemisphere
+outright. We measured it instead, and the assertion is too strong.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{rrrrr}
+\toprule
+$N$ & feasible, unrestricted & feasible, upward only
+    & lost to the restriction & with the speed ladder \\
+\midrule
+ 1 & 387 / 400 & 386 & 1  & \textbf{400} \\
+ 2 & 387 / 400 & 382 & 5  & \textbf{400} \\
+ 4 & 355 / 400 & 339 & 16 & \textbf{400} \\
+ 8 & 343 / 400 & 322 & 21 & \textbf{400} \\
+16 & 231 / 400 & 209 & 22 & \textbf{398} \\
+\bottomrule
+\end{tabular}
+\caption{The cost of insisting every escape is a climb, $400$ engaged samples
+per row at $\dsens = 10$~m. The last column applies the upward restriction
+\emph{and} the speed ladder together.}
+\label{tab:upward}
+\end{table}
+
+The restriction costs between $0.3\%$ and $9.5\%$ of otherwise-feasible
+encounters --- $22$ of $231$ at $N = 16$, and just $1$ of $387$ at $N = 1$ ---
+so it is a real but modest cost, not a wholesale loss of the hemisphere, and the
+sentence in Section~\ref{sec:method} has been weakened to match. The median
+extra turn it imposes is $0.0^\circ$: most of the time the minimum-turn escape
+is already a climb, which is presumably why the restriction survived a flight
+campaign at all. What grows with $N$ is the tail, from a ninetieth percentile of
+$0.6^\circ$ at $N = 1$ to $32.6^\circ$ at $N = 16$.
+
+The last column is the result worth having. Applying the thesis's \emph{own}
+speed increase on top of its \emph{own} upward-only restriction makes the pair
+feasible in $400$ of $400$ encounters up to $N = 8$ and $398$ of $400$ at
+$N = 16$ --- better than lifting the restriction and not raising speed. The two
+contributions of the thesis that this note has kept turn out to compose: when a
+quadrotor may not thrust downward and the climb it wants is blocked, it can
+outrun the encounter instead. On this evidence, the restriction that
+\S3.3.4 blames for failure 16a need not have been relaxed at all; it needed
+contribution~2 applied alongside it, and \S2.4 applies contribution~2 only in
+the short-sensing branch.
+
+That is a claim about geometry from a static population, and it is not a claim
+about 16a, which failed for a specific reason --- wind drift moving the
+encounter off its designed collision point --- that no measurement here
+reproduces.
 
 \subsection{Static density against encounter dynamics}\label{sec:density}
 
@@ -1273,7 +1367,12 @@ being measured. The parent 3DVO method already resolved several intruders, so
 this work restores a capability that I-3DVO's own plane-selection contribution
 had given up rather than supplying a new one --- and searching the entire speed
 sphere, which is the obvious way to describe what is new, turns out to buy
-almost nothing over the twelve discrete planes that method used. What does carry
+almost nothing over the twelve discrete planes that method used. Measured
+against the thesis's \emph{own} single plane the gap is large, which locates
+the loss precisely: between one plane and twelve, not between twelve and the
+continuum. Contribution~1 traded generality for a single closed-form evaluation,
+which is a defensible trade on a Raspberry Pi companion computer and was not
+described as one. What does carry
 weight is smaller and more specific: re-planning isolated as a requirement and
 measured in two traffic models, an explicit distance margin in place of an
 overturning heuristic, the thesis's own speed increase generalised to $N$

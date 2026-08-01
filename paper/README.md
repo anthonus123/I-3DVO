@@ -71,6 +71,8 @@ shortest spawn window; it selects seed 331, which is what the figures draw.
 | ...but the re-planning claim is conditional on the traffic model | commit-once breaches 79% of converging `N = 2` encounters and 23.5% of neutral-mission ones |
 | The thesis's speed increase generalises to `N` | empty feasible set 73.25% -> 0.50% at `N = 32`; flown, it never fires at `d_sens = 10 m` and removes 22 collisions in 80 runs at 3.5 m |
 | Searching the whole sphere buys little over Jenie's twelve planes | 0 cases in 400 at `N <= 8` where twelve planes fail and the sphere succeeds; median extra turn 0.03-0.12 deg |
+| ...but a great deal over I-3DVO's single plane | 21/400 at `N = 4` and 50/400 at `N = 8` where the thesis's own rule finds no escape and the sphere does; median extra turn 4 / 9 / 20 deg at `N = 4 / 8 / 16` |
+| The upward-only escape (D2) is a modest cost, and the speed ladder recovers it | 0.26% of feasible encounters lost at `N = 1`, 9.5% at `N = 16`; with the ladder, feasible 400/400 up to `N = 8` |
 
 ## What the literature review changed
 

@@ -598,6 +598,34 @@ def experiment_plane_family(samples=400, counts=(1, 2, 4, 8, 16, 32),
                        for _ in range(samples)]
         globals_ = [select(v, o) for v, o in populations]
 
+        # I-3DVO's own rule first: one plane, in closed form, for the intruder
+        # being resolved. This is the measurement that says what contribution 1
+        # costs once there is more than one aircraft.
+        missed, both_failed, gap = 0, 0, []
+        for (v_own, obstacles), best in zip(populations, globals_):
+            single = planes.select_i3dvo(v_own, obstacles)
+            if not single.engaged:
+                continue
+            if not single.feasible:
+                if best.feasible:
+                    missed += 1
+                else:
+                    both_failed += 1
+            elif best.feasible:
+                gap.append(np.degrees(single.turn - best.turn))
+
+        rows.append({
+            "count": count, "planes": 1, "rule": "i3dvo optimal plane",
+            "engaged": sum(1 for c in globals_ if c.engaged),
+            "empty_only_for_planes": missed,
+            "empty_for_both": both_failed,
+            "extra_turn_median_deg": (round(float(np.median(gap)), 2)
+                                      if gap else None),
+            "extra_turn_p90_deg": (round(float(np.percentile(gap, 90)), 2)
+                                   if gap else None),
+            "extra_turn_max_deg": (round(float(np.max(gap)), 2) if gap else None),
+        })
+
         for n_planes in plane_counts:
             missed, both_failed, gap = 0, 0, []
             for (v_own, obstacles), best in zip(populations, globals_):
@@ -614,7 +642,8 @@ def experiment_plane_family(samples=400, counts=(1, 2, 4, 8, 16, 32),
 
             engaged = sum(1 for c in globals_ if c.engaged)
             rows.append({
-                "count": count, "planes": n_planes, "engaged": engaged,
+                "count": count, "planes": n_planes, "rule": "plane family",
+                "engaged": engaged,
                 "empty_only_for_planes": missed,
                 "empty_for_both": both_failed,
                 "extra_turn_median_deg": (round(float(np.median(gap)), 2)
@@ -624,6 +653,62 @@ def experiment_plane_family(samples=400, counts=(1, 2, 4, 8, 16, 32),
                 "extra_turn_max_deg": (round(float(np.max(gap)), 2)
                                        if gap else None),
             })
+
+    return rows
+
+
+def experiment_upward_only(samples=400, counts=(1, 2, 4, 8, 16),
+                           d_sens=10.0, rpz=1.0, margin=0.5,
+                           ladder=(1.0, 2.0, 3.0)):
+    """What the flown law's upward-only escape costs when there are several.
+
+    Divergence D2: every escape the 2021 campaign flew was a climb, so the
+    quadrotor never thrusts toward the ground. Section 3.3.4 of the thesis
+    blames that restriction for flight-test failure 16a and suggests it may
+    explain 23c. The multi-intruder policy turns it off by default, on the
+    argument that with several obstacles the upper half of the sphere is often
+    covered outright -- and that argument was asserted rather than measured,
+    which is what this repairs.
+
+    Reported with the speed ladder as well, because raising the speed is the
+    other way out of a covered hemisphere and the two interact.
+    """
+    rng = np.random.default_rng(SEED)
+    rows = []
+
+    for count in counts:
+        free, up_only, up_only_geared = 0, 0, 0
+        engaged = 0
+        extra = []
+        for _ in range(samples):
+            own_velocity, obstacles = _static_population(rng, count, d_sens, rpz, margin)
+
+            unrestricted = select(own_velocity, obstacles)
+            if not unrestricted.engaged:
+                continue
+            engaged += 1
+
+            restricted = select(own_velocity, obstacles, restrict_upward=True)
+            geared = select(own_velocity, obstacles, restrict_upward=True,
+                            speed_gains=ladder)
+
+            free += bool(unrestricted.feasible)
+            up_only += bool(restricted.feasible)
+            up_only_geared += bool(geared.feasible)
+            if unrestricted.feasible and restricted.feasible:
+                extra.append(np.degrees(restricted.turn - unrestricted.turn))
+
+        rows.append({
+            "count": count, "engaged": engaged,
+            "feasible_unrestricted": free,
+            "feasible_upward_only": up_only,
+            "feasible_upward_only_with_ladder": up_only_geared,
+            "lost_to_the_restriction": free - up_only,
+            "extra_turn_median_deg": (round(float(np.median(extra)), 2)
+                                      if extra else None),
+            "extra_turn_p90_deg": (round(float(np.percentile(extra, 90)), 2)
+                                   if extra else None),
+        })
 
     return rows
 
@@ -651,6 +736,7 @@ def main():
         "speed_ladder": lambda: experiment_speed_ladder(samples=int(400 * scale) or 40),
         "ladder_closed_loop": lambda: experiment_ladder_closed_loop(runs=int(80 * scale) or 15),
         "plane_family": lambda: experiment_plane_family(samples=int(400 * scale) or 40),
+        "upward_only": lambda: experiment_upward_only(samples=int(400 * scale) or 40),
         "exemplar_search": experiment_exemplar_search,
         "walkthrough": experiment_walkthrough,
     }

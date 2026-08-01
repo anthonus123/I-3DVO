@@ -1,5 +1,5 @@
 {
-  "generated": "2026-08-01T08:21:08",
+  "generated": "2026-08-01T10:10:04",
   "machine": "anthony-System-Product-Name",
   "python": "3.10.12",
   "numpy": "2.2.6",
@@ -632,7 +632,19 @@
   "plane_family": [
     {
       "count": 1,
+      "planes": 1,
+      "rule": "i3dvo optimal plane",
+      "engaged": 400,
+      "empty_only_for_planes": 1,
+      "empty_for_both": 13,
+      "extra_turn_median_deg": 0.23,
+      "extra_turn_p90_deg": 5.65,
+      "extra_turn_max_deg": 37.03
+    },
+    {
+      "count": 1,
       "planes": 12,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 0,
       "empty_for_both": 13,
@@ -643,6 +655,7 @@
     {
       "count": 1,
       "planes": 24,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 0,
       "empty_for_both": 13,
@@ -653,6 +666,7 @@
     {
       "count": 1,
       "planes": 48,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 0,
       "empty_for_both": 13,
@@ -662,7 +676,19 @@
     },
     {
       "count": 2,
+      "planes": 1,
+      "rule": "i3dvo optimal plane",
+      "engaged": 400,
+      "empty_only_for_planes": 9,
+      "empty_for_both": 13,
+      "extra_turn_median_deg": 1.49,
+      "extra_turn_p90_deg": 13.8,
+      "extra_turn_max_deg": 109.17
+    },
+    {
+      "count": 2,
       "planes": 12,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 0,
       "empty_for_both": 13,
@@ -673,6 +699,7 @@
     {
       "count": 2,
       "planes": 24,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 0,
       "empty_for_both": 13,
@@ -683,6 +710,7 @@
     {
       "count": 2,
       "planes": 48,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 0,
       "empty_for_both": 13,
@@ -692,7 +720,19 @@
     },
     {
       "count": 4,
+      "planes": 1,
+      "rule": "i3dvo optimal plane",
+      "engaged": 400,
+      "empty_only_for_planes": 21,
+      "empty_for_both": 45,
+      "extra_turn_median_deg": 3.96,
+      "extra_turn_p90_deg": 33.26,
+      "extra_turn_max_deg": 119.11
+    },
+    {
+      "count": 4,
       "planes": 12,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 0,
       "empty_for_both": 45,
@@ -703,6 +743,7 @@
     {
       "count": 4,
       "planes": 24,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 0,
       "empty_for_both": 45,
@@ -713,6 +754,7 @@
     {
       "count": 4,
       "planes": 48,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 0,
       "empty_for_both": 45,
@@ -722,7 +764,19 @@
     },
     {
       "count": 8,
+      "planes": 1,
+      "rule": "i3dvo optimal plane",
+      "engaged": 400,
+      "empty_only_for_planes": 50,
+      "empty_for_both": 57,
+      "extra_turn_median_deg": 9.04,
+      "extra_turn_p90_deg": 57.27,
+      "extra_turn_max_deg": 100.1
+    },
+    {
+      "count": 8,
       "planes": 12,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 0,
       "empty_for_both": 57,
@@ -733,6 +787,7 @@
     {
       "count": 8,
       "planes": 24,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 0,
       "empty_for_both": 57,
@@ -743,6 +798,7 @@
     {
       "count": 8,
       "planes": 48,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 0,
       "empty_for_both": 57,
@@ -752,7 +808,19 @@
     },
     {
       "count": 16,
+      "planes": 1,
+      "rule": "i3dvo optimal plane",
+      "engaged": 400,
+      "empty_only_for_planes": 57,
+      "empty_for_both": 169,
+      "extra_turn_median_deg": 20.17,
+      "extra_turn_p90_deg": 67.96,
+      "extra_turn_max_deg": 114.27
+    },
+    {
+      "count": 16,
       "planes": 12,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 5,
       "empty_for_both": 168,
@@ -763,6 +831,7 @@
     {
       "count": 16,
       "planes": 24,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 2,
       "empty_for_both": 168,
@@ -773,6 +842,7 @@
     {
       "count": 16,
       "planes": 48,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 1,
       "empty_for_both": 168,
@@ -782,7 +852,19 @@
     },
     {
       "count": 32,
+      "planes": 1,
+      "rule": "i3dvo optimal plane",
+      "engaged": 400,
+      "empty_only_for_planes": 59,
+      "empty_for_both": 293,
+      "extra_turn_median_deg": 18.04,
+      "extra_turn_p90_deg": 53.9,
+      "extra_turn_max_deg": 90.69
+    },
+    {
+      "count": 32,
       "planes": 12,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 4,
       "empty_for_both": 292,
@@ -793,6 +875,7 @@
     {
       "count": 32,
       "planes": 24,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 1,
       "empty_for_both": 292,
@@ -803,6 +886,7 @@
     {
       "count": 32,
       "planes": 48,
+      "rule": "plane family",
       "engaged": 400,
       "empty_only_for_planes": 1,
       "empty_for_both": 292,
@@ -1386,6 +1470,58 @@
       "max_turn_median_deg": 66.0,
       "max_speed_median": 1.0,
       "runs_that_sped_up": 32
+    }
+  ],
+  "upward_only": [
+    {
+      "count": 1,
+      "engaged": 400,
+      "feasible_unrestricted": 387,
+      "feasible_upward_only": 386,
+      "feasible_upward_only_with_ladder": 400,
+      "lost_to_the_restriction": 1,
+      "extra_turn_median_deg": 0.0,
+      "extra_turn_p90_deg": 0.57
+    },
+    {
+      "count": 2,
+      "engaged": 400,
+      "feasible_unrestricted": 387,
+      "feasible_upward_only": 382,
+      "feasible_upward_only_with_ladder": 400,
+      "lost_to_the_restriction": 5,
+      "extra_turn_median_deg": 0.0,
+      "extra_turn_p90_deg": 2.63
+    },
+    {
+      "count": 4,
+      "engaged": 400,
+      "feasible_unrestricted": 355,
+      "feasible_upward_only": 339,
+      "feasible_upward_only_with_ladder": 400,
+      "lost_to_the_restriction": 16,
+      "extra_turn_median_deg": 0.0,
+      "extra_turn_p90_deg": 6.9
+    },
+    {
+      "count": 8,
+      "engaged": 400,
+      "feasible_unrestricted": 343,
+      "feasible_upward_only": 322,
+      "feasible_upward_only_with_ladder": 400,
+      "lost_to_the_restriction": 21,
+      "extra_turn_median_deg": 0.0,
+      "extra_turn_p90_deg": 16.17
+    },
+    {
+      "count": 16,
+      "engaged": 400,
+      "feasible_unrestricted": 231,
+      "feasible_upward_only": 209,
+      "feasible_upward_only_with_ladder": 398,
+      "lost_to_the_restriction": 22,
+      "extra_turn_median_deg": 0.0,
+      "extra_turn_p90_deg": 32.55
     }
   ]
 }

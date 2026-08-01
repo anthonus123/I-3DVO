@@ -382,12 +382,26 @@ Three facts a future session must not re-derive or accidentally reverse:
   first contribution (the closed-form optimal plane is defined for one
   intruder). `multi/` **restores** it. Verified 2026-08-01 against the full text
   of Jenie 2016, not a paraphrase. **Never write a first-of-its-kind claim here.**
-- **Searching the whole speed sphere buys very little over twelve planes.**
-  Measured 2026-08-01, `multi.experiments.experiment_plane_family`: no case in
-  400 at `N <= 8` where twelve planes report an empty feasible set and the
-  sphere finds an escape; median extra turn 0.03–1.18°. The load-bearing
-  contributions are elsewhere — re-planning, the margin, the speed ladder, and
-  the two scenario-construction results.
+- **The loss is between ONE plane and twelve, not between twelve and the
+  sphere.** Measured 2026-08-01, `experiment_plane_family`, 400 samples per N:
+  twelve planes cost **0/400** empty-where-the-sphere-succeeds at `N <= 8` and
+  hundredths of a degree of extra turn — so the whole-sphere search buys very
+  little. **I-3DVO's own single closed-form plane** (`planes.select_i3dvo`)
+  costs **21/400 at `N = 4`, 50/400 at `N = 8`**, and a median **4 / 9 / 20°**
+  extra turn at `N = 4 / 8 / 16`. Contribution 1 traded generality for one
+  evaluation instead of twelve — defensible on the Pi 2 that flew it, and never
+  described as a trade. The load-bearing contributions of `multi/` are
+  elsewhere: re-planning, the margin, the speed ladder, the scenario results.
+- **Read the plane table with its resolution in mind.** `policy.select` is a
+  4096-point lattice (~1.8° spacing) refined along one great circle, so it can
+  be beaten by a fraction of a degree by a finer single-circle search. Any
+  difference at or below that is **not measurable**.
+- **The upward-only escape (D2) costs less than the paper first asserted, and
+  the speed ladder recovers it.** Measured 2026-08-01, `experiment_upward_only`:
+  the restriction loses 0.26 % of otherwise-feasible encounters at `N = 1` and
+  9.5 % at `N = 16`, median extra turn 0.0°. Combined with the ladder it is
+  feasible 400/400 up to `N = 8`. The thesis's contributions 2 and 3 compose;
+  §2.4 applies contribution 2 only in the short-sensing branch.
 - **The re-planning claim is conditional on the traffic model.** Commit-once
   breaches **79 %** of converging two-intruder encounters and **23.5 %** of
   neutral-mission ones (six families, 1200 encounters, 2026-08-01). Both are

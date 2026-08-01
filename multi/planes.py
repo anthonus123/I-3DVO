@@ -75,7 +75,8 @@ discrete method rather than a different thing.
 
 import numpy as np
 
-from i3dvo import plane_normal
+from i3dvo import optimal_plane, plane_normal
+from i3dvo.geometry import elevation_azimuth
 
 from .obstacle import blocked_mask
 from .policy import BISECTION_STEPS, Choice
@@ -222,3 +223,84 @@ def select(v_own, obstacles, restrict_upward=False, speed_gains=(1.0,),
     # obstacle. This is the outcome the whole comparison is about: the global
     # search may well find an escape here, and the difference is the measurement.
     return Choice(v_own, True, False, 0.0, binding)
+
+
+def i3dvo_plane_angle(heading, obstacle_):
+    """The plane I-3DVO itself would choose, for one intruder. Eqs (2.24)/(2.25).
+
+    Contribution 1 of the thesis: rather than search a family, take the plane
+    whose conic section with the collision cone is closest to a circle, in
+    closed form, from the elevation and azimuth of the line of sight. The angles
+    are computed in the frame `plane_frame` builds, which is the thesis's frame
+    (heading along `+x`), so `optimal_plane` receives exactly what it receives
+    in `i3dvo.escape_velocity`.
+
+    D8 and D12 ride along deliberately and are not repaired here: plain
+    `arctan` loses the quadrant behind the ownship, and the division by
+    `sin(theta)` makes a perfectly level encounter singular. Repairing them
+    would measure a rule the thesis does not have. It does mean a share of the
+    encounters below are decided by a degenerate plane, which is a property of
+    the rule being measured.
+    """
+    frame = plane_frame(heading)
+    local = frame.T @ obstacle_.relative_position
+    theta, psi = elevation_azimuth(np.zeros(3), local)
+
+    return float(optimal_plane(theta, psi))
+
+
+def select_i3dvo(v_own, obstacles, restrict_upward=False, speed_gains=(1.0,)):
+    """I-3DVO's own rule, carried to N intruders the only way it can be.
+
+    One plane, chosen in closed form for the intruder actually being resolved --
+    the nearest one violating the current velocity -- and then the same
+    admissibility test Jenie applies with twelve: keep only escape directions
+    that lie outside **every** obstacle. This is not a straw man. It is what the
+    thesis's construction does when more than one aircraft is present, and it is
+    the measurement that says what contribution 1 costs at `N > 1`.
+
+    The candidate set is a single great circle, where `select` searches a sphere
+    and `planes.select` searches twelve circles.
+    """
+    v_own = np.asarray(v_own, dtype=float)
+    speed = float(np.linalg.norm(v_own))
+
+    if speed == 0.0 or not obstacles:
+        return Choice(v_own, False, True, 0.0, 0)
+
+    binding_obstacles = [o for o in obstacles if o.contains(v_own)]
+    if not binding_obstacles:
+        return Choice(v_own, False, True, 0.0, 0)
+
+    heading = v_own / speed
+    # `build` sorts nearest first, so the first binding obstacle is the nearest
+    # one the ownship is actually flying into -- the intruder I-3DVO resolves.
+    phi = i3dvo_plane_angle(heading, binding_obstacles[0])
+    perpendicular = np.cross(plane_frame(heading) @ plane_normal(phi), heading)
+    norm = float(np.linalg.norm(perpendicular))
+    if norm == 0.0:
+        # The plane contains no direction orthogonal to the heading: degenerate,
+        # and reported as such rather than silently resolved.
+        return Choice(v_own, True, False, 0.0, len(binding_obstacles))
+    perpendicular = perpendicular / norm
+
+    directions = (np.cos(_TURNS)[:, None] * heading
+                  + np.sin(_TURNS)[:, None] * perpendicular)
+
+    for gain in speed_gains:
+        shell = gain * speed
+        clear = ~blocked_mask(obstacles, shell * directions)
+        if restrict_upward:
+            clear &= directions[:, 2] <= 0.0
+        if not clear.any():
+            continue
+
+        index = int(np.flatnonzero(clear)[np.argmin(np.abs(_TURNS)[clear])])
+        refined = _refine(_TURNS[index], heading, perpendicular, shell,
+                          obstacles, restrict_upward)
+        direction = np.cos(refined) * heading + np.sin(refined) * perpendicular
+
+        return Choice(shell * direction, True, True, abs(refined),
+                      len(binding_obstacles), gain)
+
+    return Choice(v_own, True, False, 0.0, len(binding_obstacles))
