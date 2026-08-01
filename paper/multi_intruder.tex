@@ -1067,13 +1067,22 @@ close traffic & 96 & 5.0  & ---       & 1/80 & 5  & 0  & $43.9^\circ$ \\
 close traffic & 96 & 5.0  & $(1,2,3)$ & \textbf{0/80} & \textbf{0} & 5 & $43.9^\circ$ \\
 close traffic & 96 & 3.5  & ---       & \textbf{22/80} & 32 & 0 & $66.5^\circ$ \\
 close traffic & 96 & 3.5  & $(1,2,3)$ & \textbf{0/80} & \textbf{0} & 32 & $66.0^\circ$ \\
+\midrule
+\multicolumn{8}{l}{\emph{density control --- same $\dsens = 3.5$~m and the same
+construction, only $N$ varies}} \\
+density control & 4  & 3.5 & --- & 0/80 & 0 & 0 & --- \\
+density control & 16 & 3.5 & --- & 0/80 & 0 & 0 & --- \\
+density control & 48 & 3.5 & --- & 2/80 & 7 & 0 & --- \\
 \bottomrule
 \end{tabular}
 \caption{The speed ladder flown, $80$ encounters per row, re-planning every
 cycle. At long sensing the ladder never fires and changes nothing. In dense
 close traffic it removes every infeasible cycle and every collision. Rows for
-$N = 32$ at long sensing and $N = 64$ at $\dsens = 5$~m are omitted for space
-and show the same pattern.}
+The last
+three rows are the density control: same sensing distance and construction as
+the row above them, varying only the number of aircraft. Rows for $N = 32$ at
+long sensing and $N = 64$ at $\dsens = 5$~m are omitted for space and show the
+same pattern.}
 \label{tab:closedloop}
 \end{table}
 
@@ -1096,13 +1105,23 @@ precisely what it was introduced to do for one --- and it is a satisfying
 result, because the thesis introduced the speed increase for short sensing and
 this is short sensing.
 
-\textbf{Which is exactly why it must be labelled.} The rows at $\dsens = 3.5$~m
-sit inside the regime Section~\ref{sec:limits} excludes, where a kinematic
-ownship is known \emph{not} to be what a rigid-body one does. They are evidence
-that the ladder resolves the geometry, and they are not evidence that a
-quadrotor could fly the resulting command. Reading them as a short-sensing
-result for a real vehicle would be exactly the error this paper's scope
-paragraph exists to prevent.
+\textbf{It is the density, not the range --- and saying so keeps this table
+consistent with Table~\ref{tab:rigid}.} The rows above cut sensing to $3.5$~m
+\emph{and} raise the traffic to $96$ aircraft, and it would be natural to read
+the collisions as a short-sensing effect. They are not. Holding the sensing
+distance at $3.5$~m and the construction fixed, and varying only the number of
+aircraft, the speed-preserving policy collides $0/80$ at $N = 4$, $0/80$ at
+$N = 16$, $2/80$ at $N = 48$ and $22/80$ at $N = 96$. Section~\ref{sec:rigid}
+reaches the same conclusion from the other side: at $N = 4$ a \emph{rigid-body}
+ownship clears every encounter down to $\dsens = 3$~m. Short range alone does
+not break this policy; short range with dense traffic does, and that is the
+regime the ladder rescues.
+
+\textbf{One label is still required.} These are kinematic runs, so they say the
+ladder resolves the \emph{geometry}; they do not show that a quadrotor could fly
+a command at two or three times cruise speed in dense traffic, which is a
+question about thrust and attitude limits that Table~\ref{tab:rigid}'s $N = 4$
+encounters do not answer either.
 
 \subsection{How much does the whole sphere buy over twelve planes?}\label{sec:planes}
 
@@ -1372,7 +1391,9 @@ $\dsens$ (m) & policy & collisions, kinematic & collisions, rigid body
 \bottomrule
 \end{tabular}
 \caption{The thesis's rigid-body ownship against the kinematic one, $60$
-encounters per row at $N = 4$. The last column is the median largest velocity
+encounters per row at $N = 4$. The two collision columns are the \emph{same}
+$60$ encounters flown by the two ownship models, not two draws. The last column
+is the median largest velocity
 tracking error over a run, i.e.\ the size of the transient the kinematic model
 omits.}
 \label{tab:rigid}
@@ -1537,10 +1558,11 @@ is noted in Section~\ref{sec:limits}.
         understood as a one-parameter approximation to it.
   \item \textbf{The speed ladder is measured, not flown, and not tuned.} The
         gains $(1, 2, 3)$ are the thesis's own integer steps, and no attempt was
-        made to find a better ladder or a continuous one. More importantly, the
-        regime in which it changes anything (Section~\ref{sec:closedloop}) is
-        the short-sensing regime this paper's ownship model does not cover, so
-        that row is a statement about geometry and not about a quadrotor.
+        made to find a better ladder or a continuous one. The regime in which it
+        changes anything (Section~\ref{sec:closedloop}) is dense close traffic,
+        and those are kinematic runs: they show the ladder resolves the
+        geometry, not that a quadrotor could fly a command at two or three
+        times cruise speed while surrounded.
   \item \textbf{The scenario families are designed, not sampled.} Six
         envelopes, chosen to be recognisable encounter types and parameterised
         randomly within themselves, are not a traffic distribution. Nothing here

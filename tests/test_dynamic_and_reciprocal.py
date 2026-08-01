@@ -72,22 +72,36 @@ def test_the_reciprocal_control_ignores_collisions_it_is_not_responsible_for():
     control look catastrophic and the reciprocal run look good by comparison --
     reversing the finding. This asserts the guard directly: a fleet aimed at one
     point with a single avoider must not be scored on the pile-up behind it.
+
+    Asserted against the run itself rather than against a hand-propagated
+    projection of where the others would be: the guard is only meaningful if the
+    pile-up happens inside the run window, at a step the guard was asked about.
+    So the same fleet is flown twice -- once through `run_fleet`, and once
+    through a bare propagation that scores every pair -- and the two must
+    disagree.
     """
     rng = np.random.default_rng(9)
     fleet = converging_fleet(rng, count=8, jitter=0.0)
 
     control = run_fleet(fleet, reciprocal=False)
 
-    # Vehicle 0 avoids and is clear; the other seven converge on the origin and
-    # are certainly not, which is exactly what must not be counted.
-    others = np.array(fleet.positions)[1:]
-    aimed = np.array(fleet.velocities)[1:]
-    closest = np.linalg.norm((others + aimed * 12.0)[:, None, :]
-                             - (others + aimed * 12.0)[None, :, :], axis=2)
-    np.fill_diagonal(closest, np.inf)
+    # The same run, scored the naive way: every pair counts. Vehicle 0 is
+    # avoiding and clear, so any breach found here is one of the blind seven
+    # hitting another, which is what the guard exists to exclude.
+    x = np.array(fleet.positions, dtype=float)
+    v = np.array(fleet.velocities, dtype=float)
+    naive_breach = False
+    for _ in range(int(round(fleet.t_final / fleet.t_step))):
+        gaps = np.linalg.norm(x[:, None, :] - x[None, :, :], axis=2)
+        np.fill_diagonal(gaps, np.inf)
+        # Vehicle 0 manoeuvres, so exclude its pairs and look only at the rest.
+        if gaps[1:, 1:].min() <= 1.0:
+            naive_breach = True
+            break
+        x = x + v * fleet.t_step
 
-    assert closest.min() < 1.0, "the control geometry no longer produces a pile-up"
-    assert not control["collided"]
+    assert naive_breach, "the control geometry no longer produces a pile-up in-run"
+    assert not control["collided"], "the guard let the pile-up be scored"
 
 
 def test_reciprocity_produces_reversals_that_a_single_avoider_cannot():

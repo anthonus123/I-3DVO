@@ -427,6 +427,12 @@ which of static and dynamic is meant. (First run used `sample_encounter` and all
 three tied — uninformative, since §5 shows that construction is flat in `N`.
 Use `stream`.)
 
+**Short range alone does not break the policy; short range with DENSE traffic
+does.** Measured 2026-08-01, the density control in `experiment_ladder_closed_loop`:
+at `d_sens = 3.5 m` with the construction fixed, collisions are 0/80 at `N = 4`,
+0/80 at 16, 2/80 at 48 and 22/80 at 96. Do not read the ladder's close-traffic
+rows as a short-sensing result — that reading contradicts the rigid-body table.
+
 **The rigid-body ownship does not defeat the policy, if it re-plans.** Measured
 2026-08-01, `multi/dynamic.py` + `experiment_dynamic_ownship`: 0 collisions in
 480 encounters at `d_sens` 10/6/4/3 m with the Chapter 2 rigid body and the

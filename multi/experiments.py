@@ -516,6 +516,14 @@ LADDER_REGIMES = (
     ("close traffic", 64, 5.0, 6.0),
     ("close traffic", 96, 5.0, 6.0),
     ("close traffic", 96, 3.5, 4.0),
+    # Density control, at the same sensing distance and construction as the row
+    # above. Without these the table invites the reading that 3.5 m is what
+    # breaks the speed-preserving policy, which would contradict
+    # `experiment_dynamic_ownship` -- where a rigid-body ownship clears every
+    # encounter at 3 m. It is the density, not the range.
+    ("density control", 4, 3.5, 4.0),
+    ("density control", 16, 3.5, 4.0),
+    ("density control", 48, 3.5, 4.0),
 )
 
 

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-08-01T11:18:18",
+  "generated": "2026-08-01T11:25:28",
   "machine": "anthony-System-Product-Name",
   "python": "3.10.12",
   "numpy": "2.2.6",
@@ -1470,6 +1470,120 @@
       "max_turn_median_deg": 66.0,
       "max_speed_median": 1.0,
       "runs_that_sped_up": 32
+    },
+    {
+      "regime": "density control",
+      "count": 4,
+      "d_sens": 3.5,
+      "spawn_range": 4.0,
+      "ladder": [
+        1.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 4,
+      "max_turn_median_deg": 52.3,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "density control",
+      "count": 4,
+      "d_sens": 3.5,
+      "spawn_range": 4.0,
+      "ladder": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 4,
+      "max_turn_median_deg": 52.3,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "density control",
+      "count": 16,
+      "d_sens": 3.5,
+      "spawn_range": 4.0,
+      "ladder": [
+        1.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 15,
+      "max_turn_median_deg": 60.2,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "density control",
+      "count": 16,
+      "d_sens": 3.5,
+      "spawn_range": 4.0,
+      "ladder": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 15,
+      "max_turn_median_deg": 60.2,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "density control",
+      "count": 48,
+      "d_sens": 3.5,
+      "spawn_range": 4.0,
+      "ladder": [
+        1.0
+      ],
+      "runs": 80,
+      "collisions": 2,
+      "runs_with_infeasible_cycle": 7,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 39,
+      "max_turn_median_deg": 64.6,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 0
+    },
+    {
+      "regime": "density control",
+      "count": 48,
+      "d_sens": 3.5,
+      "spawn_range": 4.0,
+      "ladder": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "runs": 80,
+      "collisions": 0,
+      "runs_with_infeasible_cycle": 0,
+      "min_separation_p5": 1.5,
+      "min_separation_median": 1.5,
+      "engagements_median": 38,
+      "max_turn_median_deg": 64.6,
+      "max_speed_median": 1.0,
+      "runs_that_sped_up": 7
     }
   ],
   "upward_only": [

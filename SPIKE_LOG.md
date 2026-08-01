@@ -1854,6 +1854,26 @@ The first three are done and are the strongest results of the session.
   flat in `N`. Re-run on the stream. Choosing the easy population would have
   produced the same headline for the wrong reason.
 
+- **An internal inconsistency between two new tables, caught on review and
+  resolved by measurement.** The speed-ladder table showed 22/80 collisions at
+  `d_sens = 3.5 m` and labelled that regime one "the kinematic ownship cannot
+  speak for"; the rigid-body table showed **0/480 down to 3 m**. Both are
+  reachable from the abstract and they point opposite ways about short sensing.
+  The confound is **density, not range**: holding `d_sens = 3.5 m` and the
+  construction fixed and varying only `N`, the speed-preserving policy collides
+  **0/80 at N=4, 0/80 at N=16, 2/80 at N=48 and 22/80 at N=96**. Added to
+  `LADDER_REGIMES` as a labelled density control so the table carries its own
+  refutation, and the paragraph now points at the rigid-body section instead of
+  contradicting it. **Short range alone does not break this policy; short range
+  with dense traffic does.**
+- **A test that did not test what its name said.** The reciprocal-control guard
+  test asserted a pile-up on a *hand-propagated projection* of the other
+  vehicles at a fixed time, then separately asserted the control did not
+  collide -- so if the geometry ever drifted such that the pile-up fell outside
+  the run window, the test would still pass with the guard unexercised. It now
+  propagates the same fleet inside the run window and scores every pair, and
+  requires the two scorings to disagree.
+
 **Verified (third follow-up)**: 275 tests pass (6 added), pyflakes clean, zero
 try/except by AST scan, paper builds at 29 pp with no undefined references, and
 every numeral in the two new sections traces to `experiments.json`.
