@@ -1,0 +1,26 @@
+{
+  "controller_name": "i3dvo",
+  "rpz_m": 1.0,
+  "d_sens_m": 10.0,
+  "engaged": false,
+  "engagement_count": 0,
+  "first_conic": null,
+  "conics": [],
+  "first_turn_angle_rad": null,
+  "first_turn_angle_deg": null,
+  "first_gain": null,
+  "first_v_target_ned_m_s": null,
+  "first_target_speed_m_s": null,
+  "first_escape_climbs": null,
+  "commanded_nan": false,
+  "degenerate_solves": 0,
+  "hold_families": [
+    "D8",
+    "not imminent",
+    "out of range"
+  ],
+  "unattributed_holds": [],
+  "seconds_held_on_gate": 0,
+  "d12_rejections": 0,
+  "d12_elevations_deg": []
+}

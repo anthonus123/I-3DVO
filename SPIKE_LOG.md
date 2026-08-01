@@ -153,6 +153,39 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   **This is not Table 3.4 and must never be written up as one** — see the scope
   limit below, which is unchanged.
 
+- **STAGE 5 — THE SITL RUNS ARE SCRIPTED NOW, AND SCORED AGAINST A CRITERION
+  FIXED FIRST (2026-08-01).** `ros2/sitl_encounter.py` flies one scenario end to
+  end with nothing done by hand and tears the stack down on every exit path;
+  `results/aas/SITL_CRITERION.md` was committed **before the harness existed**;
+  `aas/criterion.py` applies it mechanically and `tests/test_sitl.py` re-derives
+  every committed verdict offline, from the CSVs and the node log rather than
+  from `verdict.json`. Three scenarios (`results/aas/sitl/README.md`):
+
+  | scenario | outcome | bearing | conic | turn | k | flown | unavoided |
+  |---|---|---|---|---|---|---|---|
+  | `baseline` | **PASS** | 37.4° | ellipse | 53.2° | 1 | 4.531 m | 0.774 m |
+  | `hyperbola` | **PASS** | 0.4° | **hyperbola** | 54.0° | 1 | 3.334 m | 0.401 m |
+  | `gate_3axis` | **VOID** (V2) | 37.9° | ellipse | 47.7° | 1 | 4.732 m | 1.367 m |
+
+  **The hyperbolic branch has now been flown — it had no coverage anywhere.**
+  All 47 golden logs cut an ellipse and the 2021 campaign never flew the
+  geometry. Two things about it are new: the escape is a **lateral turn, not a
+  climb** (down-component −0.007 m/s against the ellipse's −1.58), and `k = 1`,
+  because this encounter reaches the branch through its *approach bearing*
+  rather than through short sensing — so Eq (2.30)'s speed increase is **still
+  unflown**.
+
+  **`## Next` item 2 is answered, and not as predicted.** The faithful
+  three-axis re-plan gate did *not* block the law: the gate error at detection
+  was 0.015 m/s and it engaged normally. What it cost was the geometry — pure
+  velocity control on z drifted the ownship **+0.555 m in 5 s** against
+  `baseline`'s +0.025 m, opening the elevation from −3.56° to −8.31° and the
+  counterfactual past `rpz`, so there was nothing left to avoid. The altitude
+  hold is worth keeping, for a different reason than 2026-07-31 gave.
+
+  Three VOID/superseded runs are kept in `results/aas/sitl/superseded/` with
+  their mechanisms written out. **The criterion was never touched.**
+
 - **STAGE 5 — ALL THREE AAS IMAGES ARE BUILT ON THIS BOX (2026-07-30).**
   `aircraft-image` 15.9 GB, `simulation-image` 22.8 GB, `ground-image` 9.33 GB;
   **30.6 GB total** with shared layers, build cache pruned, 24 GB free after.
@@ -190,23 +223,34 @@ a large result — and it is a single designed encounter.
    model, not its algorithm. If it is ever worth pursuing, the measurement to
    make is the velocity time constant the thesis's Figure 2.9 implies against
    the ~1 s measured here.
-2. **Decide what the re-plan gate should be on the AAS path, and measure it.**
-   This is now the most interesting open question in the repo, because it is the
-   *third* independent instance of the same pathology: `ode4.m`'s 1e-5 gate
-   (Chapter 2), Eq (4.4)/D13 (Chapter 4), and now Chapter 3's 0.25 m/s velocity
-   tolerance against a PX4 vz estimate bias of the same size (run 2, where the
-   law never executed at all). The z axis is excluded during the altitude-held
-   cruise and `cruise_holds_altitude=False` keeps the faithful three-axis form
-   reachable — so the comparison is one run each, and worth doing.
-3. **Fly the hyperbola branch deliberately.** Run 2 stumbled onto it at a 7.8°
-   approach bearing and never engaged; the branch has **no golden-log coverage
-   at all** and is the thesis's actual short-sensing contribution. It is now
-   reachable on purpose: put the intruder's station near the ownship's track
-   (small east offset) and the trigger will announce `HYPERBOLA` before firing.
-   Also worth measuring: a converging encounter crosses from ellipse to
-   hyperbola at ~6.7 m as `arcsin(rpz/d_oi)` widens the cone, so a run with
-   `d_sens` set low enough would sit in the hyperbolic regime throughout.
-4. **(SUPERSEDED by item 1 — kept for the sub-tasks still open.)** Six of the eighteen Table 2.2 cells miss, all in the same
+2. **(DONE 2026-08-01 — the re-plan gate on the AAS path.)** Measured with
+   `gate_3axis` against `baseline`, one flag apart. The faithful three-axis form
+   does **not** block the law — the predicted vz estimate bias did not reappear
+   — it drifts the ownship 0.555 m in 5 s and destroys the encounter geometry.
+   See `## Status` and `results/aas/sitl/README.md`. What is *not* settled:
+   whether the 2026-07-31 blocking bias (0.257 m/s) recurs at all, since it has
+   not been seen since; two runs is not a rate.
+3. **(PARTLY DONE 2026-08-01 — the hyperbola branch has been flown.)** A 0.4°
+   head-on selects it and resolves a 0.401 m breach to 3.334 m, with a **lateral**
+   escape rather than a climb. What is left, and it is the more interesting half:
+   **the branch was reached through the approach bearing, not through short
+   sensing, so `k = 1` and Eq (2.30)'s speed increase has still never fired in
+   flight.** Reaching it the thesis's own way needs `d_sens` low enough that
+   `arcsin(rpz/d_oi)` keeps the encounter hyperbolic throughout — a converging
+   pair crosses over at ~6.7 m — which means an encounter designed at 5–6 m
+   sensing rather than 10. That is a new scenario, not a re-run of this one.
+4. **Two harness facts worth acting on before the next SITL session.** Neither
+   is a result; both cost runs. (a) AAS's takeoff sends its `vehicle_command`
+   **once, with no retry**, so under load PX4 drops it and the mission sits in
+   MC_TAKEOFF forever saying nothing — about one run in two before the camera,
+   LiDAR and odometry were turned off. A readiness check on `nav_state` after
+   the goal is accepted would turn that silent hang into a failure. (b) The
+   scenario staging has now been changed three times, each after a VOID; the
+   encounter is sensitive to `/tracks` staleness, to PX4's altitude-hold
+   repeatability and to the closing rate, and each of those was found by a run
+   rather than by design. A staging that is robust to all three would be worth
+   deriving once rather than patching again.
+5. **(SUPERSEDED by item 1 — kept for the sub-tasks still open.)** Six of the eighteen Table 2.2 cells miss, all in the same
    direction (more collisions than printed, only at short sensing), so the likely cause is
    single: **this ownship's transient is slower than the one that produced the thesis.**
    The gap is already bounded from both sides — the **law is right** (a *kinematic*
@@ -222,17 +266,17 @@ a large result — and it is a single designed encounter.
      right before it is written down anywhere but here.
    - Sensitivity-sweep the two knobs already known to matter more than the algorithm:
      `velocity_saturation` (D15) and `replan_gate`.
-5. **Install the RL stack and smoke-test `rl/env.py`** (one short episode, then a brief
+6. **Install the RL stack and smoke-test `rl/env.py`** (one short episode, then a brief
    training run). It is written but has never been executed. Note the upstream
    `gym-pybullet-drones` in `../gym-pybullet-drones2/` is a 2021 checkout using the old
    `gym` API, not `gymnasium`; SB3 v2 will not accept it without a shim. Decide whether to
    pin old versions or port to `gymnasium`.
-6. **Decide what to do about the buffer constant.** Largely explained now: the Gazebo runs
+7. **Decide what to do about the buffer constant.** Largely explained now: the Gazebo runs
    (all `w=2`) postdate the flights, and the script was edited the day after the campaign,
    so `w` was very probably 1 during the Aug 17 flights and 2 ever after. That means the
    thesis's flight results were produced with a constant that survives in no file. Worth an
    explicit decision — and a sentence in any revision.
-7. **Not yet inventoried:** `../gym-pybullet-drones2/` has `mvp.m` / `mvp2.m` / `circle.m`,
+8. **Not yet inventoried:** `../gym-pybullet-drones2/` has `mvp.m` / `mvp2.m` / `circle.m`,
    `assignments/`, `experiments/`, `ros2/`. Also `../TonySimulinkCode/` has
    `jad source code/`, `Quad_Control_from_Corey/`, `quad_sim/`, `old/` — likely third-party
    or superseded, not opened.
@@ -1901,3 +1945,149 @@ is a session of work, not a measurement.
    the speed sphere is well-defined work.
 5. **Fly the multi-intruder law in SITL.** Needs a tracks-to-N-obstacles path in
    `aas/` and the two host prerequisites from 2026-07-30. Largest remaining gap.
+
+## Session 2026-08-01b (the SITL tests: a harness, a criterion fixed first, and the hyperbola branch flown)
+
+**Did**
+
+1. **Wrote `results/aas/SITL_CRITERION.md` and committed it before the harness
+   existed** — four outcomes (VOID / FAIL / PASS / RECORDED), four void
+   conditions, six universal checks, three scenarios. Same precedent as
+   `results/chapter2/CRITERION.md` and `results/multi/SCENARIO_CRITERION.md`.
+2. **Built `ros2/sitl_encounter.py`** — one scenario, end to end, unattended:
+   overlay refresh, stack up, source-hash verification inside both aircraft,
+   both missions in order, the intercept fired from live telemetry, 100 Hz
+   recording of both vehicles, measurement, scoring, and teardown on every exit
+   path. Plus `ros2/overlay_hash.py`, `aas/decisions.py` (the node's log read
+   back as decisions) and `aas/criterion.py` (the criterion applied
+   mechanically).
+3. **Flew the three scenarios**, plus three runs that did not count and are kept.
+4. **Added `tests/test_sitl.py`** — 27 tests that never start a simulator, and
+   that re-derive every committed verdict from the CSVs and the node log rather
+   than reading `verdict.json`.
+
+**The result**
+
+| scenario | outcome | bearing | conic | turn | k | flown | unavoided |
+|---|---|---|---|---|---|---|---|
+| `baseline` | **PASS** | 37.4° | ellipse | 53.2° | 1 | 4.531 m | 0.774 m |
+| `hyperbola` | **PASS** | 0.4° | **hyperbola** | 54.0° | 1 | 3.334 m | 0.401 m |
+| `gate_3axis` | **VOID** (V2) | 37.9° | ellipse | 47.7° | 1 | 4.732 m | 1.367 m |
+
+**Two findings, both about the thesis rather than the harness**
+
+- **The hyperbolic branch has been flown, and it does not behave like the
+  ellipse one.** It had no coverage anywhere: all 47 golden logs cut an ellipse,
+  the 2021 campaign never flew the geometry, and `tests/test_short_sensing.py`
+  only asserts termination and finiteness. On a 0.4° head-on the law selects it
+  and resolves a 0.401 m breach to 3.334 m — but **its escape is a lateral turn,
+  not a climb**: `v_target = [1.166, 1.622, −0.007]` m/s against the ellipse
+  branch's −1.58 m/s of climb. Check U3 passes by 7 mm/s and the honest
+  description is *a level turn*. D2 forces `turn_lower`, and on this branch that
+  root is nearly horizontal. Also **`k = 1`**: the encounter reaches the branch
+  through its *approach bearing*, not through short sensing, so **Eq (2.30)'s
+  speed increase has still never fired in flight**.
+- **The faithful three-axis re-plan gate does not block the law — it destroys
+  the geometry.** `## Next` item 2, answered, and not as predicted. The written
+  prediction was that PX4's vz estimate bias would decide whether the law ran,
+  as on 2026-07-31's run 2 (0.257 against a 0.25 m/s tolerance). It did not: the
+  gate error at detection was **0.015 m/s** and the law engaged normally. What
+  the faithful form cost was the altitude — pure velocity control on z drifted
+  the ownship **+0.555 m in 5 s** against `baseline`'s **+0.025 m**, opening the
+  elevation from −3.56° to −8.31° and the counterfactual past `rpz`, so nothing
+  was left to avoid. 0.555 m in 5 s is 0.11 m/s, matching the ~0.09 m/s measured
+  on 2026-07-31. **The altitude hold is worth keeping, for a different reason
+  than that session gave.**
+
+**Five defects, every one of which produced a silent non-event**
+
+This is now the recurring shape of everything on this path, and two of the five
+were in code this repo shipped as "written and unit-tested".
+
+- **AAS cannot arm headless.** `ground.yml.erb:71` skips QGroundControl when
+  `HEADLESS=true`; PX4 then reports `Preflight Fail: No connection to the GCS`
+  indefinitely, `pre_flight_checks_pass` never goes true,
+  `px4_interface.cpp:takeoff_handle_goal` rejects every takeoff, and the mission
+  node gives up after two rejections. The **fourth** gate-shaped silent
+  non-event in this thesis, after `ode4.m`'s 1e-5, Eq (4.4)/D13 and the 0.25 m/s
+  vz gate.
+- **AAS's takeoff has no retry.** `takeoff_handle_accepted` calls `do_takeoff`
+  once and then waits for the altitude to rise. Under the load of rendering two
+  cameras, two LiDARs and YOLO alongside Gazebo and QGC, PX4 drops the
+  `vehicle_command` (its console prints `vehicle_command_ack lost`) and the FSM
+  sits in MC_TAKEOFF forever while the mission log repeats "Active step:
+  Takeoff". It cost about one run in two until the unused sensors were turned
+  off.
+- **The harness waited on the wrong signal.** `wait_for_encounter` watched for
+  D8, but `AvoidanceBridge` checks the re-plan gate *before* the regime guard,
+  so on a run where the gate never opens — exactly what `gate_3axis` predicts —
+  D8 is never reached. The wait would have timed out on the one scenario it
+  existed to catch, and thrown that run's data away. It now watches the range
+  transition and collects the artifacts either way.
+- **The node's startup banner grew and the parser's anchored regex stopped
+  matching it.** `controller_name: null` appeared in a recorded run and nothing
+  failed, because a banner is not a decision.
+- **A VOID verdict discarded its own diagnostics.** The first `gate_3axis` run
+  voided and recorded only the scenario name — losing the gate error, the drift
+  and the elevation, which are the three numbers that say *which* mechanism
+  voided it. A run that tested nothing still measured something.
+
+**Three VOIDs, kept, and three staging changes made because of them**
+
+`results/aas/sitl/superseded/` holds all three with their mechanisms written
+out. **The criterion was never touched**; every change was to the fixture.
+
+- One aim from 60 m out on 1 Hz tracks staged a **1.067 m** counterfactual — a
+  near miss, not a breach. The intruder is now re-aimed once from half the range.
+- The intruder settled **0.99 m** above its commanded altitude, inverting the
+  0.5 m split so the upward-only escape climbed *toward* it. The usable band is
+  ~0.35–1.0 m of vertical separation against ~1 m of per-vehicle altitude error,
+  so `i3dvo_intruder_run` now takes its altitude from the **ownship's tracked**
+  altitude, differencing both errors away at once.
+- The head-on's re-aim was refused three times running at 13.5 m against a 15 m
+  guard: with equal speeds the meeting point sits halfway between the two and
+  retreats at the full closing rate, and **a head-on closes at twice the oblique
+  rate**. Fixed with more run-in (station 76 → 100 m) and a fall-back to the
+  first aim, not with a weaker guard.
+
+**Verified**
+
+- **302 tests pass** (27 added), pyflakes clean, still zero try/except by AST
+  scan — including the subprocess/docker driver, where the reflex is strongest.
+- **Every committed verdict re-derives from its raw artifacts.**
+  `tests/test_sitl.py` recomputes the measurement from the two CSVs and the
+  verdict from the node log, and compares against the stored outcome and failing
+  checks — so a change to the criterion, the parser or the measurement parts
+  company with the stored result instead of silently agreeing with it.
+- **The flown source is identified, not assumed.** `ros2/overlay_hash.py` runs
+  inside each aircraft container after the colcon build and is compared against
+  the host; all three runs recorded a matching 64-character hash in `run.json`,
+  alongside the git head, the AAS submodule sha and PX4 **v1.17.0**.
+- **The reason vocabulary is generated, not copied.** `test_every_reason_the_bridge_can_emit_is_attributable`
+  drives each branch of `aas.scenario` and checks the parser recognises the
+  string it produces, so a reword cannot quietly turn real holds into
+  unattributable ones.
+- **The gate comparison is controlled.** `baseline` and `gate_3axis` differ in
+  one node parameter and nothing else — same mission file, same speed, same
+  `rpz`, pinned by a test.
+
+**NOT verified / limits**
+
+- **No thesis number has been reproduced, and none can be on this path.** The
+  scope limit is unchanged and applies in full.
+- **One run per scenario.** Three encounters are not a rate and none of these is
+  a repeat. The two PASSes each rest on a single flight.
+- **`gate_3axis` VOIDed, so its numbers are not a scored result** — the gate
+  error and the drift are `reported`, not checked. And the criterion **names the
+  wrong check for its own predicted mechanism**: it says drift outside the band
+  makes a run V3, but `_voids()` has no elevation test, so it voided on V2 ("no
+  conflict to avoid"), which alone reads as *nothing was staged*. Text and code
+  disagree about the label, not the finding; the criterion is left as written.
+- **The 2026-07-31 blocking vz bias has not been seen again.** Whether it
+  recurs is unknown; two runs is not a rate.
+- **The hyperbola run reached its branch by bearing, not by short sensing**, so
+  the thesis's actual short-sensing contribution — the speed increase, Eq (2.30)
+  — remains unflown.
+
+**Next** — see `## Next` above; items 2 and 3 are now marked done and partly
+done, and item 4 is new.

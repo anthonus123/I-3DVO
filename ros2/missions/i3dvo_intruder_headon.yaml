@@ -68,11 +68,29 @@ children:
     params:
       duration: 2.0
 
+  # 100 m, not the 76 m the ellipse mission uses, and the extra 24 m is doing
+  # two jobs that both come from the same fact: A HEAD-ON ENCOUNTER CLOSES AT
+  # TWICE THE RATE OF AN OBLIQUE ONE, so everything downstream gets half the
+  # time. Measured 2026-08-01, at 76 m:
+  #
+  #   * `i3dvo_intruder_run`'s re-aim was refused every time -- with equal
+  #     speeds the meeting point sits halfway between the two and retreats at
+  #     the full closing rate, so six seconds after the first aim it was 13.5 m
+  #     away against a 15 m minimum approach. The run then flew the coarse
+  #     first aim, off a `/tracks` sample up to a second stale, and staged a
+  #     1.170 m miss -- a near miss, not a conflict, so the law correctly said
+  #     "not imminent" and the run VOIDed with nothing to avoid.
+  #   * The intruder had not settled onto its commanded altitude. `fire` sets it
+  #     from the ownship's tracked altitude, but PX4 still has to fly there, and
+  #     ten seconds was not enough: the intruder was 1.3 m ABOVE the ownship at
+  #     detection instead of 0.5 m below.
+  #
+  # Both are time, not geometry. The bearing is unchanged.
   - action: reposition
-    name: "Take station 76m north, 2m west: on the ownship's track, ~0 deg"
+    name: "Take station 100m north, 2m west: on the ownship's track, ~0 deg"
     params:
       east: -2.0
-      north: 76.0
+      north: 100.0
       altitude: 20.0
 
   - action: speed

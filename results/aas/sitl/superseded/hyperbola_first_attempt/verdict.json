@@ -1,0 +1,42 @@
+{
+  "outcome": "VOID",
+  "checks": [
+    {
+      "id": "V1",
+      "ok": true,
+      "detail": "source manifest inside the containers matches the host"
+    },
+    {
+      "id": "V3",
+      "ok": true,
+      "detail": "approach bearing 0.3 deg, required 0-8 deg for hyperbola"
+    },
+    {
+      "id": "V2",
+      "ok": false,
+      "detail": "counterfactual minimum separation 1.170 m against rpz 1.00 m"
+    },
+    {
+      "id": "V4",
+      "ok": true,
+      "detail": "ownship flew 2.002 m/s over the 5 s before detection against a commanded 2.00 m/s"
+    }
+  ],
+  "reported": {
+    "scenario": "hyperbola",
+    "purpose": "Next item 3: the short-sensing branch, which has no golden-log coverage",
+    "approach_bearing_deg": 0.3,
+    "engaged": false,
+    "conic": null,
+    "conics": [],
+    "turn_angle_deg": null,
+    "gain": null,
+    "degenerate_solves": 0,
+    "d12_rejections": 0,
+    "min_separation_flown_m": 1.318,
+    "min_separation_unavoided_m": 1.17,
+    "altitude_drift_before_detect_m": -0.021,
+    "elevation_at_detect_deg": 7.44,
+    "vz_estimate_bias_m_s": -0.048
+  }
+}

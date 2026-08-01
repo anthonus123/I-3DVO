@@ -360,6 +360,32 @@ outcomes: VOID (the fixture staged nothing testable), FAIL, PASS, and RECORDED
 (a scenario whose prediction has no good side). Runs live in
 `results/aas/sitl/`; VOIDs are kept in `sitl/superseded/`, never deleted.
 
+**Flown 2026-08-01** (`results/aas/sitl/README.md`), three scenarios:
+
+| scenario | outcome | bearing | conic | turn | k | flown | unavoided |
+|---|---|---|---|---|---|---|---|
+| `baseline` | PASS | 37.4° | ellipse | 53.2° | 1 | 4.531 m | 0.774 m |
+| `hyperbola` | PASS | 0.4° | **hyperbola** | 54.0° | 1 | 3.334 m | 0.401 m |
+| `gate_3axis` | VOID (V2) | 37.9° | ellipse | 47.7° | 1 | 4.732 m | 1.367 m |
+
+Two results in that table matter beyond the runs themselves:
+
+- **The hyperbolic branch has now been flown.** It had *no* coverage anywhere —
+  all 47 golden logs cut an ellipse, the 2021 campaign never flew the geometry,
+  and `tests/test_short_sensing.py` only asserts termination and finiteness. On
+  a 0.4° head-on the law selects it, turns 54.0° and resolves a 0.401 m breach
+  to 3.334 m. **Its escape is a lateral turn, not a climb**: `v_target` down-
+  component **−0.007 m/s** against the ellipse branch's −1.58. And **`k = 1`** —
+  the encounter reaches the branch through its *approach bearing*, not through
+  short sensing, so Eq (2.30)'s speed increase still has no flown coverage.
+- **The faithful three-axis re-plan gate does not block the law; it destroys
+  the geometry.** `## Next` item 2, answered. The predicted vz estimate bias did
+  not reappear (gate error 0.015 m/s, the law engaged), but pure velocity
+  control on z drifted the ownship **+0.555 m in 5 s** against `baseline`'s
+  +0.025, opening the elevation from −3.56° to −8.31° and the counterfactual
+  past `rpz`. The altitude hold is worth keeping — for a different reason than
+  the earlier session gave.
+
 Four things about running AAS unattended, all measured 2026-08-01 and all of
 which produce a *silent non-event* rather than an error:
 

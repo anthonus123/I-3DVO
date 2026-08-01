@@ -1,0 +1,79 @@
+{
+  "outcome": "PASS",
+  "checks": [
+    {
+      "id": "V1",
+      "ok": true,
+      "detail": "source manifest inside the containers matches the host"
+    },
+    {
+      "id": "V3",
+      "ok": true,
+      "detail": "approach bearing 0.4 deg, required 0-8 deg for hyperbola"
+    },
+    {
+      "id": "V2",
+      "ok": true,
+      "detail": "counterfactual minimum separation 0.401 m against rpz 1.00 m"
+    },
+    {
+      "id": "V4",
+      "ok": true,
+      "detail": "ownship flew 1.995 m/s over the 5 s before detection against a commanded 2.00 m/s"
+    },
+    {
+      "id": "U1",
+      "ok": true,
+      "detail": "no non-finite component in any commanded velocity (D14)"
+    },
+    {
+      "id": "U2",
+      "ok": true,
+      "detail": "|v_target| 1.9976 m/s against k=1 x cruise 2.00 = 2.00 m/s"
+    },
+    {
+      "id": "U3",
+      "ok": true,
+      "detail": "escape down-component -0.007 m/s (climb), D2"
+    },
+    {
+      "id": "U4",
+      "ok": true,
+      "detail": "flown minimum separation 3.334 m against rpz 1.00 m"
+    },
+    {
+      "id": "U5",
+      "ok": true,
+      "detail": "improvement +2.933 m over the counterfactual, required >= 1.0 m"
+    },
+    {
+      "id": "U6",
+      "ok": true,
+      "detail": "every held cycle carries a reason aas.scenario can emit"
+    },
+    {
+      "id": "S1",
+      "ok": true,
+      "detail": "conic at first engagement 'hyperbola', required 'hyperbola'"
+    }
+  ],
+  "reported": {
+    "scenario": "hyperbola",
+    "purpose": "Next item 3: the short-sensing branch, which has no golden-log coverage",
+    "approach_bearing_deg": 0.4,
+    "engaged": true,
+    "conic": "hyperbola",
+    "conics": [
+      "hyperbola"
+    ],
+    "turn_angle_deg": 53.97,
+    "gain": 1.0,
+    "degenerate_solves": 0,
+    "d12_rejections": 0,
+    "min_separation_flown_m": 3.334,
+    "min_separation_unavoided_m": 0.401,
+    "altitude_drift_before_detect_m": 0.033,
+    "elevation_at_detect_deg": -2.7,
+    "vz_estimate_bias_m_s": 0.025
+  }
+}

@@ -71,6 +71,32 @@ the condition check V1 exists to catch. Its numbers (ellipse, 51.3°, `k = 1`,
 flown 4.265 m against 0.451 m unavoided, every check green) are consistent with
 the re-flown `baseline`, and the re-flown one is the result.
 
+## `hyperbola_first_attempt` — 2026-08-01, VOID on V2
+
+The head-on scenario staged from a 76 m station. The bearing came out at
+**0.3°**, exactly as designed, but the run VOIDs on a counterfactual of
+**1.170 m** — a near miss, not a breach — and the law correctly held on "not
+imminent" the whole way in. Two causes, both of them *time* rather than
+geometry, and both from the same fact: **a head-on encounter closes at twice
+the rate of an oblique one.**
+
+- **The re-aim was refused, every attempt.** With equal speeds the meeting point
+  sits halfway between the two aircraft and so retreats toward the intruder at
+  the full closing rate; six seconds after the first aim it was 13.5 m away
+  against `i3dvo_intruder_run`'s 15 m minimum approach. Three consecutive
+  attempts failed at exactly this point. The run then flew the coarse first
+  aim, off a `/tracks` sample up to a second stale — which is the error the
+  re-aim exists to remove.
+- **The intruder had not reached its commanded altitude.** `fire` sets it from
+  the ownship's tracked altitude, but PX4 still has to fly there, and ten
+  seconds was not enough: elevation at detection was **+7.44°**, i.e. the
+  intruder 1.3 m *above* the ownship rather than 0.5 m below.
+
+Both were fixed by giving the encounter more run-in — the head-on station moved
+from 76 m to 100 m — and by letting a refused re-aim fall back to the first aim
+rather than abort the run. Neither touches a guard and neither touches the
+criterion. The re-flown `hyperbola` re-aimed successfully at 0.4° and PASSes.
+
 ## The reading
 
 The runs in `..` were flown by the harness as it now stands. The history is
