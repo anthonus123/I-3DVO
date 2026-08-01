@@ -78,6 +78,9 @@ them against:
   −1.58 m/s of climb. Check U3 passes, but it passes by 7 mm/s; the honest
   description is *a level turn*, not an upward escape. D2 forces the choice of
   `turn_lower`, and on this branch that root is nearly horizontal.
+  **This one replicates.** A second head-on run (`superseded/hyperbola_second_attempt`)
+  commanded `[1.308, −1.524, −0.026]` m/s — the horizontal turn went the other
+  way, the vertical component was again ~0. Two runs, two level escapes.
 - **The speed increase never fired.** `k = 1`, so contribution 2 (Eq 2.30) was
   not needed: the discriminant was already positive at `d_sens = 10 m`. This
   encounter reaches the hyperbolic branch through its **approach bearing**, not
@@ -86,6 +89,16 @@ them against:
 - **The turn is above Eq (2.32)'s 45° floor**, at 54.0°, consistent with the
   ellipse runs. Recorded, not scored: the criterion deliberately declines to
   gate a turn angle on a branch with no precedent.
+
+**The hyperbola PASS rests on one flight, and the repeat did not confirm the
+branch selection.** A second attempt at the same scenario VOIDed on V2 — the
+intruder settled 1.6 m *above* the ownship (elevation at detection **+9.16°**
+against this run's −2.70°), so the pair missed by 1.699 m and there was no
+conflict. With the vertical geometry that different it was not a collision
+course, and its first engagement cut an **ellipse**. That is consistent with
+"the approach bearing selects the conic *on a collision course*" rather than
+against it — but it means the hyperbolic selection itself has been observed
+exactly once. Anything written about this branch should say so.
 
 ## `gate_3axis` — the faithful re-plan gate, and what it actually costs
 

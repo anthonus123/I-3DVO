@@ -375,9 +375,13 @@ Two results in that table matter beyond the runs themselves:
   and `tests/test_short_sensing.py` only asserts termination and finiteness. On
   a 0.4° head-on the law selects it, turns 54.0° and resolves a 0.401 m breach
   to 3.334 m. **Its escape is a lateral turn, not a climb**: `v_target` down-
-  component **−0.007 m/s** against the ellipse branch's −1.58. And **`k = 1`** —
-  the encounter reaches the branch through its *approach bearing*, not through
-  short sensing, so Eq (2.30)'s speed increase still has no flown coverage.
+  component **−0.007 m/s** against the ellipse branch's −1.58 — and that part
+  replicates, a repeat run commanded −0.026. And **`k = 1`** — the encounter
+  reaches the branch through its *approach bearing*, not through short sensing,
+  so Eq (2.30)'s speed increase still has no flown coverage.
+  **The hyperbolic selection itself has been seen once.** The repeat VOIDed:
+  the intruder settled 1.6 m *above* (elevation +9.16°), so it was not a
+  collision course and it cut an ellipse. Say "once" when writing this up.
 - **The faithful three-axis re-plan gate does not block the law; it destroys
   the geometry.** `## Next` item 2, answered. The predicted vz estimate bias did
   not reappear (gate error 0.015 m/s, the law engaged), but pure velocity

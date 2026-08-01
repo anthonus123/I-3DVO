@@ -39,6 +39,7 @@ SIGTERM -- because the interpreter runs exit handlers on all three.
 
 import argparse
 import atexit
+import hashlib
 import json
 import os
 import re
@@ -705,6 +706,31 @@ def write_json(path, payload):
         sink.write("\n")
 
 
+def fixture_digest():
+    """sha256 over the files that decide the ENCOUNTER, as opposed to the law.
+
+    `overlay_hash.py` pins `i3dvo`, `aas` and `i3dvo_avoidance` -- what flies.
+    It does not pin the mission YAMLs or this file, and those are what changed
+    three times on 2026-08-01: the re-aim, the tracked-altitude split, the
+    100 m head-on station and the re-aim fallback. Every `run.json` records
+    `repo_dirty: true`, so the git head does not pin them either, and without
+    this a reader cannot tell from `run.json` alone which staging a run flew --
+    only by reading its `harness.log` and inferring. That is exactly what the
+    overlay hash exists to make unnecessary.
+    """
+    digest = hashlib.sha256()
+
+    paths = [os.path.join(MISSIONS_SRC, name)
+             for name in sorted(os.listdir(MISSIONS_SRC)) if name.endswith(".yaml")]
+    paths.append(os.path.abspath(__file__))
+
+    for path in paths:
+        digest.update(os.path.basename(path).encode())
+        digest.update(open(path, "rb").read())
+
+    return digest.hexdigest()
+
+
 def git_state():
     head = ran(["git", "-C", REPO_ROOT, "rev-parse", "HEAD"])
     dirty = ran(["git", "-C", REPO_ROOT, "status", "--porcelain"])
@@ -758,7 +784,7 @@ def main():
         "detail": step.detail,
         "approach_bearing_deg": step.value,
         "git": git_state(),
-        "provenance": sitl.provenance,
+        "provenance": {**sitl.provenance, "fixture_hash": fixture_digest()},
         "staging": {
             "intruder_mission": scenario.intruder_mission,
             "node_params": scenario.node_params,

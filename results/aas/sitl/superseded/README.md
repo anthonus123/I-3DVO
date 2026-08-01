@@ -97,6 +97,33 @@ from 76 m to 100 m — and by letting a refused re-aim fall back to the first ai
 rather than abort the run. Neither touches a guard and neither touches the
 criterion. The re-flown `hyperbola` re-aimed successfully at 0.4° and PASSes.
 
+## `hyperbola_second_attempt` — 2026-08-01, VOID on V2
+
+A deliberate repeat of the passing `hyperbola` run, flown to test whether its
+most delicate result — an escape whose vertical component was **−0.007 m/s**,
+clearing check U3 by seven millimetres per second — was reproducible or a
+coincidence of one flight.
+
+**The level escape replicated; the branch selection did not get a second
+observation.** The commanded velocity was `[1.308, −1.524, −0.026]` m/s: the
+horizontal turn went the *other way* (west rather than east) and the vertical
+component was again essentially zero. So "on this branch D2's escape is a level
+turn, not a climb" now rests on two flights rather than one.
+
+But the run VOIDs, and for the altitude reason again: the intruder settled
+**1.6 m above** the ownship (elevation at detection **+9.16°** against the
+passing run's −2.70°), the pair missed by 1.699 m, and there was no conflict.
+Taking its altitude from the ownship's tracked altitude removed the *inversion*
+seen at 76 m but not the settling time — at 100 m the intruder still has only
+about twenty seconds, and PX4 does not always get there. **This is a live
+weakness of the fixture, not of the law**, and it is the reason the hyperbola
+PASS rests on a single flight.
+
+Its first engagement cut an **ellipse**, at an approach bearing of 0.1°. That
+does not contradict "the approach bearing selects the conic": the rule is
+stated for a *collision course*, and with 1.6 m of vertical offset this was not
+one.
+
 ## The reading
 
 The runs in `..` were flown by the harness as it now stands. The history is

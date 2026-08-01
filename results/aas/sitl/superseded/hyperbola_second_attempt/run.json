@@ -1,0 +1,23 @@
+{
+  "scenario": "hyperbola",
+  "started": "2026-08-01 17:22:25",
+  "flown": true,
+  "detail": "flown",
+  "approach_bearing_deg": 0.1,
+  "git": {
+    "repo_head": "5908abafa9248ead84faf7083c47c084a664ec57",
+    "repo_dirty": true,
+    "aas_submodule": "114d5275d382cfc3d5a9b50a831f54d4119264de"
+  },
+  "provenance": {
+    "overlay_hash": "5870f1f34b78c998706adc8cf8c87b2cd66ab71711de2beb78d75cf100a98c8d",
+    "px4_version": "v1.17.0",
+    "fixture_hash": "9e134e2c190d7275ab549b390acf4b860f4e2d247a28450caa28f4703b554913"
+  },
+  "staging": {
+    "intruder_mission": "i3dvo_intruder_headon.yaml",
+    "node_params": {},
+    "cruise_speed_m_s": 2.0,
+    "rpz_m": 1.0
+  }
+}

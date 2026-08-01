@@ -52,9 +52,14 @@ the same reason: everything that can be tested without a simulator is.
 
 ```bash
 git submodule update --init third_party/aerial-autonomy-stack
-cd third_party/aerial-autonomy-stack/tools_and_docs && ./sim_build.sh   # ~45 min, once
+(cd third_party/aerial-autonomy-stack/tools_and_docs && ./sim_build.sh)  # ~45 min, once
 python3 ros2/sitl_encounter.py baseline        # or gate_3axis, or hyperbola
 ```
+
+Both lines run **from the repository root** — the subshell around `sim_build.sh`
+is not decoration. A sweep was lost on 2026-08-01 to a shell left in
+`tools_and_docs`, where every invocation died instantly on `No such file or
+directory` and the retry loop simply repeated it.
 
 `ros2/sitl_encounter.py` is the whole run: it refreshes the overlay, brings the
 stack up, proves the flown source is this tree, sequences both missions, fires

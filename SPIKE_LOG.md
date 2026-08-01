@@ -170,10 +170,14 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   **The hyperbolic branch has now been flown — it had no coverage anywhere.**
   All 47 golden logs cut an ellipse and the 2021 campaign never flew the
   geometry. Two things about it are new: the escape is a **lateral turn, not a
-  climb** (down-component −0.007 m/s against the ellipse's −1.58), and `k = 1`,
-  because this encounter reaches the branch through its *approach bearing*
-  rather than through short sensing — so Eq (2.30)'s speed increase is **still
-  unflown**.
+  climb** (down-component −0.007 m/s against the ellipse's −1.58; a repeat run
+  gave −0.026, so this part replicates), and `k = 1`, because this encounter
+  reaches the branch through its *approach bearing* rather than through short
+  sensing — so Eq (2.30)'s speed increase is **still unflown**.
+  **The hyperbolic selection itself has been observed exactly once.** The
+  repeat VOIDed on V2: the intruder settled 1.6 m *above* the ownship
+  (elevation +9.16° against the passing run's −2.70°), so the pair missed by
+  1.699 m, it was not a collision course, and it cut an ellipse. Write "once".
 
   **`## Next` item 2 is answered, and not as predicted.** The faithful
   three-axis re-plan gate did *not* block the law: the gate error at detection
@@ -239,18 +243,25 @@ a large result — and it is a single designed encounter.
    `arcsin(rpz/d_oi)` keeps the encounter hyperbolic throughout — a converging
    pair crosses over at ~6.7 m — which means an encounter designed at 5–6 m
    sensing rather than 10. That is a new scenario, not a re-run of this one.
-4. **Two harness facts worth acting on before the next SITL session.** Neither
-   is a result; both cost runs. (a) AAS's takeoff sends its `vehicle_command`
-   **once, with no retry**, so under load PX4 drops it and the mission sits in
-   MC_TAKEOFF forever saying nothing — about one run in two before the camera,
-   LiDAR and odometry were turned off. A readiness check on `nav_state` after
-   the goal is accepted would turn that silent hang into a failure. (b) The
-   scenario staging has now been changed three times, each after a VOID; the
-   encounter is sensitive to `/tracks` staleness, to PX4's altitude-hold
-   repeatability and to the closing rate, and each of those was found by a run
-   rather than by design. A staging that is robust to all three would be worth
-   deriving once rather than patching again.
-5. **(SUPERSEDED by item 1 — kept for the sub-tasks still open.)** Six of the eighteen Table 2.2 cells miss, all in the same
+4. **The vertical geometry is the fixture's weak point, and it is now the thing
+   blocking a second hyperbola observation.** Three of the six scripted runs
+   VOIDed on V2 and **two of those three were the intruder ending up above the
+   ownship** — 0.99 m high at the 76 m station, 1.6 m high at 100 m even after
+   `i3dvo_intruder_run` began taking its altitude from the ownship's tracked
+   altitude. The command is right; PX4 does not always reach it in the ~20 s of
+   run-in available. The usable band is ~0.35–1.0 m of vertical separation and
+   per-vehicle altitude error is about a metre, so this will keep happening.
+   Worth fixing properly before any further head-on work: either hold the split
+   from the intruder's *station* (so it has the whole transit to settle) or
+   verify it from `/tracks` before firing and abort the run if it is outside the
+   band — which would at least turn a VOID into a refusal to fly.
+5. **One harness fact worth acting on.** AAS's takeoff sends its
+   `vehicle_command` **once, with no retry**, so under load PX4 drops it and the
+   mission sits in MC_TAKEOFF forever saying nothing — about one run in two
+   before the camera, LiDAR and odometry were turned off. A readiness check on
+   `nav_state` after the goal is accepted would turn that silent hang into a
+   failure.
+6. **(SUPERSEDED by item 1 — kept for the sub-tasks still open.)** Six of the eighteen Table 2.2 cells miss, all in the same
    direction (more collisions than printed, only at short sensing), so the likely cause is
    single: **this ownship's transient is slower than the one that produced the thesis.**
    The gap is already bounded from both sides — the **law is right** (a *kinematic*
@@ -266,17 +277,17 @@ a large result — and it is a single designed encounter.
      right before it is written down anywhere but here.
    - Sensitivity-sweep the two knobs already known to matter more than the algorithm:
      `velocity_saturation` (D15) and `replan_gate`.
-6. **Install the RL stack and smoke-test `rl/env.py`** (one short episode, then a brief
+7. **Install the RL stack and smoke-test `rl/env.py`** (one short episode, then a brief
    training run). It is written but has never been executed. Note the upstream
    `gym-pybullet-drones` in `../gym-pybullet-drones2/` is a 2021 checkout using the old
    `gym` API, not `gymnasium`; SB3 v2 will not accept it without a shim. Decide whether to
    pin old versions or port to `gymnasium`.
-7. **Decide what to do about the buffer constant.** Largely explained now: the Gazebo runs
+8. **Decide what to do about the buffer constant.** Largely explained now: the Gazebo runs
    (all `w=2`) postdate the flights, and the script was edited the day after the campaign,
    so `w` was very probably 1 during the Aug 17 flights and 2 ever after. That means the
    thesis's flight results were produced with a constant that survives in no file. Worth an
    explicit decision — and a sentence in any revision.
-8. **Not yet inventoried:** `../gym-pybullet-drones2/` has `mvp.m` / `mvp2.m` / `circle.m`,
+9. **Not yet inventoried:** `../gym-pybullet-drones2/` has `mvp.m` / `mvp2.m` / `circle.m`,
    `assignments/`, `experiments/`, `ros2/`. Also `../TonySimulinkCode/` has
    `jad source code/`, `Quad_Control_from_Corey/`, `quad_sim/`, `old/` — likely third-party
    or superseded, not opened.
@@ -1987,6 +1998,18 @@ is a session of work, not a measurement.
   root is nearly horizontal. Also **`k = 1`**: the encounter reaches the branch
   through its *approach bearing*, not through short sensing, so **Eq (2.30)'s
   speed increase has still never fired in flight**.
+
+  **Deliberately repeated, because U3 cleared by seven millimetres per second
+  and the sign is what the claim turns on.** The repeat commanded `[1.308,
+  −1.524, −0.026]` m/s: the horizontal turn went the *other way* and the
+  vertical component was again ~0, so **the level escape replicates on two
+  flights**. But the repeat **VOIDed on V2** — the intruder settled 1.6 m
+  *above* the ownship (elevation +9.16° against −2.70°), the pair missed by
+  1.699 m, and with the vertical geometry that different it was not a collision
+  course and cut an **ellipse**. Consistent with "the bearing selects the conic
+  *on a collision course*", not against it — but **the hyperbolic selection
+  itself has been observed exactly once**, and anything written about this
+  branch must say so.
 - **The faithful three-axis re-plan gate does not block the law — it destroys
   the geometry.** `## Next` item 2, answered, and not as predicted. The written
   prediction was that PX4's vz estimate bias would decide whether the law ran,
@@ -2032,7 +2055,7 @@ were in code this repo shipped as "written and unit-tested".
   and the elevation, which are the three numbers that say *which* mechanism
   voided it. A run that tested nothing still measured something.
 
-**Three VOIDs, kept, and three staging changes made because of them**
+**Four VOIDs, kept, and three staging changes made because of them**
 
 `results/aas/sitl/superseded/` holds all three with their mechanisms written
 out. **The criterion was never touched**; every change was to the fixture.
@@ -2049,6 +2072,10 @@ out. **The criterion was never touched**; every change was to the fixture.
   retreats at the full closing rate, and **a head-on closes at twice the oblique
   rate**. Fixed with more run-in (station 76 → 100 m) and a fall-back to the
   first aim, not with a weaker guard.
+- And it happened once more, at the 100 m station, on the deliberate repeat:
+  the intruder 1.6 m high again. **The tracked-altitude fix removed the
+  inversion at 76 m but not the settling time**, and this is now `## Next`
+  item 4 rather than a fourth patch applied without deriving it.
 
 **Verified**
 
@@ -2075,8 +2102,13 @@ out. **The criterion was never touched**; every change was to the fixture.
 
 - **No thesis number has been reproduced, and none can be on this path.** The
   scope limit is unchanged and applies in full.
-- **One run per scenario.** Three encounters are not a rate and none of these is
-  a repeat. The two PASSes each rest on a single flight.
+- **One run per scenario, and the one repeat that was flown VOIDed.** Three
+  encounters are not a rate; both PASSes rest on a single flight each. The
+  hyperbola repeat confirmed the level escape and did **not** get a second
+  observation of the branch selection.
+- **The fixture's vertical geometry is not yet reliable.** Two of the four VOIDs
+  are the intruder ending up above the ownship, once before the tracked-altitude
+  fix and once after it. `## Next` item 4.
 - **`gate_3axis` VOIDed, so its numbers are not a scored result** — the gate
   error and the drift are `reported`, not checked. And the criterion **names the
   wrong check for its own predicted mechanism**: it says drift outside the band
