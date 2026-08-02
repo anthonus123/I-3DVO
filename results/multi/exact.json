@@ -1,0 +1,15 @@
+{
+  "generated": "2026-08-02T00:58:04",
+  "machine": "anthony-System-Product-Name",
+  "python": "3.10.12",
+  "criterion": "paper/DIRECTIONS.md section 1",
+  "optimality": [
+    {
+      "count": 1,
+      "samples": 146,
+      "fine_lattice_points": 65536,
+      "fine_lattice_resolution_deg": 0.4476,
+      "median_turn_saved_deg": 0.0188,
+      "mean_turn_saved_deg": 0.0402,
+      "worst_turn_lost_deg": -0.0,
+      "exact_better": 

@@ -37,6 +37,37 @@ loss I-3DVO's single plane actually incurs (21/400 at `N = 4`, 50/400 at `N = 8`
 
 ## 1. Direction A — an exact solver, not a sampled one
 
+> **BUILT AND MEASURED 2026-08-02. Condition 1 passes, condition 2 fires, and
+> the direction dies on the terms set below.** `multi/exact.py`,
+> `results/multi/EXACT.md`.
+>
+> The geometry is right and now proved rather than prototyped: the azimuth
+> reduces to a real quartic and the arc decomposition disagrees with dense
+> sampling on **0 of 400,000** samples. Condition 1 holds — a 65536-point
+> lattice never beats it, at any `N` from 1 to 32.
+>
+> But the accuracy it buys is **0.02–0.08° of median turn**, not the 1.10° the
+> lost prototype reported. The prototype was comparing against a version of
+> itself that dropped double roots; fixing that made the comparison fair and the
+> advantage almost vanished. This section already fixed the verdict for that
+> case — "an accuracy claim worth 1.1° is not a paper" — and 0.03° is forty
+> times smaller.
+>
+> Condition 2 fires outright: **9.5× slower at `N = 1` rising to 25× at
+> `N = 32`** (5.4 ms against 0.57 ms; 150 ms against 5.9 ms). No Pi-class
+> measurement is needed to call it.
+>
+> The fallback claim built to survive this — that the lattice reports spurious
+> empty feasible sets and so fires the speed ladder unnecessarily — is **also
+> unsupported**: 0 spurious empties in 900 encounters spanning `N = 1…32`.
+>
+> **What the direction produced instead is a negative result about the shipped
+> method, and it is worth more than the algorithm would have been:** the cheap
+> 4096-point lattice is within 0.03° of the exact optimum and never wrongly
+> reports infeasibility. Together with §5's plane-family measurements that is a
+> complete ablation of the *search* — breadth does not matter and exactness does
+> not matter. Do not resurrect this as an algorithms contribution.
+
 **Claim.** The minimum-turn, speed-preserving escape from a union of `N`
 three-dimensional velocity obstacles can be computed **exactly**, in closed
 form, rather than by sampling the sphere.

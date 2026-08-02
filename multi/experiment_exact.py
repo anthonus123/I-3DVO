@@ -52,10 +52,21 @@ def sample_obstacles(rng, count, rpz=1.0, span=6.0):
             return obstacles
 
 
+_LATTICE_CACHE = {}
+
+
 def with_lattice(points, function, *args, **kwargs):
-    """Run `function` with `policy`'s lattice temporarily replaced."""
+    """Run `function` with `policy`'s lattice temporarily replaced.
+
+    The lattice is cached: building 65536 golden-angle points per sample cost
+    far more than the comparison it enabled, and it is deterministic, so
+    rebuilding it changes nothing except the run time.
+    """
+    if points not in _LATTICE_CACHE:
+        _LATTICE_CACHE[points] = fibonacci_sphere(points)
+
     saved = policy._LATTICE
-    policy._LATTICE = fibonacci_sphere(points)
+    policy._LATTICE = _LATTICE_CACHE[points]
     result = function(*args, **kwargs)
     policy._LATTICE = saved
 
@@ -92,8 +103,8 @@ def optimality(samples, counts, rng):
             "median_turn_saved_deg": round(float(np.median(deltas)), 4),
             "mean_turn_saved_deg": round(float(np.mean(deltas)), 4),
             "worst_turn_lost_deg": round(float(-np.min(deltas)), 4),
-            "exact_better": exact_wins,
-            "fine_better_beyond_its_resolution": fine_wins,
+            "exact_better": int(exact_wins),
+            "fine_better_beyond_its_resolution": int(fine_wins),
         })
 
     return rows
