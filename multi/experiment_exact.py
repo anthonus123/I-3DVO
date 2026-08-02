@@ -99,6 +99,65 @@ def optimality(samples, counts, rng):
     return rows
 
 
+def spurious_infeasibility(samples, counts, rng):
+    """How often does the lattice call the feasible set empty when it is not?
+
+    Not one of `DIRECTIONS.md` §1's two conditions, and it is the measurement
+    that gives the direction a claim even if the runtime condition fires.
+
+    The asymmetry matters and it is not symmetric noise. A lattice that reports
+    **feasible** is right by construction -- it tested an actual direction and
+    `_refine` bisects to a point it also tested. But a lattice that reports
+    **infeasible** has only shown that none of its 4096 samples was clear, which
+    is not the same as the set being empty. The exact arc decomposition can tell
+    the difference, because on each turn circle it knows the blocked set in
+    closed form rather than by sampling.
+
+    The consequence is not cosmetic. `policy.select` treats an empty feasible
+    set as the trigger for the speed ladder -- the thesis's contribution 2
+    generalised -- so a spurious empty set commands an unnecessary speed
+    increase, which `multi/policy.py` itself notes is a larger velocity change
+    than a 90-degree constant-speed turn. A false alarm here is a real
+    manoeuvre.
+
+    Counted both ways, because the converse would be far worse: a lattice
+    reporting feasible where the exact test says empty would mean the exact test
+    is wrong, and that is checked rather than assumed.
+    """
+    rows = []
+    for count in counts:
+        lattice_empty, both_empty, exact_found = 0, 0, 0
+        disagreements_other_way = 0
+
+        for _ in range(samples):
+            obstacles = sample_obstacles(rng, count)
+            heading = np.array([1.0, 0.0, 0.0])
+
+            lattice = select(heading, obstacles)
+            mine = select_exact(heading, obstacles)
+
+            if not lattice.feasible:
+                lattice_empty += 1
+                if mine.feasible:
+                    exact_found += 1
+                else:
+                    both_empty += 1
+            elif not mine.feasible:
+                disagreements_other_way += 1
+
+        rows.append({
+            "count": count, "samples": samples,
+            "lattice_reported_empty": lattice_empty,
+            "exact_found_an_escape_anyway": exact_found,
+            "both_agreed_empty": both_empty,
+            "spurious_rate_of_reported_empties": (
+                round(exact_found / lattice_empty, 4) if lattice_empty else None),
+            "lattice_feasible_but_exact_empty": disagreements_other_way,
+        })
+
+    return rows
+
+
 def timing(samples, counts, rng):
     """Wall clock per decision, exact against the shipped 4096-point lattice."""
     rows = []
@@ -137,6 +196,7 @@ def main(argv=None):
 
     rng = np.random.default_rng(20260802)
     accuracy = optimality(args.samples, args.counts, rng)
+    empties = spurious_infeasibility(args.samples, args.counts, rng)
     speed = timing(args.timing_samples, args.counts, rng)
 
     print("\noptimality -- turn saved against a 65536-point lattice (degrees)\n")
@@ -148,6 +208,15 @@ def main(argv=None):
               f"{row['mean_turn_saved_deg']:>9.3f} "
               f"{row['worst_turn_lost_deg']:>11.3f} "
               f"{row['fine_better_beyond_its_resolution']:>15}")
+
+    print("\nspurious infeasibility -- lattice says empty, exact finds an escape\n")
+    print(f"{'N':>4} {'said empty':>11} {'was not':>9} {'rate':>8} {'other way':>11}")
+    for row in empties:
+        rate = row["spurious_rate_of_reported_empties"]
+        print(f"{row['count']:>4} {row['lattice_reported_empty']:>11} "
+              f"{row['exact_found_an_escape_anyway']:>9} "
+              f"{('--' if rate is None else f'{rate:.3f}'):>8} "
+              f"{row['lattice_feasible_but_exact_empty']:>11}")
 
     print("\nspeed -- milliseconds per decision, this desktop\n")
     print(f"{'N':>4} {'lattice':>10} {'exact':>10} {'ratio':>8}")
@@ -161,6 +230,7 @@ def main(argv=None):
         "python": platform.python_version(),
         "criterion": "paper/DIRECTIONS.md section 1",
         "optimality": accuracy,
+        "spurious_infeasibility": empties,
         "timing": speed,
     }
     with open(args.out, "w") as sink:
