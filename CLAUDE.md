@@ -57,7 +57,9 @@ refer to the PDF.
    Condition (2.7); the section is hyperbolic *iff both* violate it. Getting this wrong
    mislabels the conic.
 2. **Speed increase** — under short sensing, gain `k` on `‖v_o‖` (init 1, step +1) until
-   the discriminant `Δ > 0` (Eq 2.30), because pure turning has no solution.
+   the discriminant `Δ > 0` (Eq 2.30), because pure turning has no solution. **But the
+   trigger is not short sensing on its own** — see "Contribution 2 never fires where
+   Table 2.2's short-sensing result is made" below, measured.
 3. **Dynamics heuristic** — `ε = (π/2 + arctan(y_esc/x_esc)) / 2` (Eq 2.32): overturn to
    absorb the transient. Escape point restricted to upward, positive-`x^φ` directions
    (quadrotors can't thrust down near hover).
@@ -216,7 +218,7 @@ numbers.
 | D3 | `optimal_plane` takes **one** root of Eq (2.24)/(2.25) folded into `[0, pi)`. The thesis says both roots must be tested against Condition (2.7). |
 | D4 | The hyperbola test is a **band** around `pi/2` (`abs(pi/2 - delta) <= alpha_vo`), not the negation of Eq (2.7)'s half-space. |
 | D5 | A **PLANE** branch handles the apex-on-plane / V-shape case that §2.1.2 drops from consideration. |
-| D6 | The intruder-velocity **buffer** step is absent from the thesis and Table 3.2, and the Matlab header lists it as an unimplemented TODO. See the reproduction note below — its constant is the single biggest unknown in the port. |
+| D6 | The intruder-velocity **buffer** step is absent from the thesis and Table 3.2, and the Matlab header lists it as an unimplemented TODO. See the reproduction note below — its constant is the single biggest unknown in the port. It is also **dimensionally inhomogeneous**: `D_vo = c.D_vo + (v_int − v_buffered)` adds a velocity to a length, so the law is *not* scale-free — scaling all lengths by `L` and all speeds by `S` leaves the answer a function of `L/S`. Measured 2026-08-01: one geometry gives 66.57° / 66.93° / 67.21° of turn at `L/S` = 1 / 2 / ≥4. Small, but it means "the same encounter, bigger and faster" is not the same encounter. |
 | D7 | Imminence compares `abs(cos)` against `abs(cos(alpha_vo))`, so it also fires when the relative velocity points *away* from the intruder. Eq (2.5) is signed. |
 | D8 | `elevation_azimuth` uses plain `arctan`, losing the quadrant when `delta_x < 0` and dividing by zero at `delta_x == 0`. |
 | D8b | The first turn-angle pass uses `arctan2`; the speed-up retries use plain `arctan`. Inconsistent within one function. |
@@ -278,6 +280,52 @@ takes the whole table from 14/18 cells agreeing to 12/18, while a per-column
 gate would give 16/18 — a fit, but attested *in kind* by D15. The 1e-5 gate of
 `ode4.m` is the default because it is what the source says and it reproduces the
 baseline column well.
+
+## Contribution 2 never fires where Table 2.2's short-sensing result is made
+
+Measured 2026-08-01, `sim/experiment_speed_gain.py`, 500 encounters per cell on
+the seeds `results/table_2_2.json` used; full write-up in
+`results/chapter2/SPEED_GAIN.md`.
+
+**Eq (2.30)'s speed increase fires in 0 of 2000 I-3DVO runs at `d_sens ≥ 3` m**,
+which includes both cells the thesis's short-sensing claim rests on (`d_sens =
+4` and `3` m, 0 collisions against the baseline's 250 and 343). It fires in
+204/500 at `d_sens = 2` m — the one I-3DVO cell shown here to be unreachable.
+So in this reproduction the improvement is carried by contributions 1 and 3;
+contribution 2 is a correct fallback that the encounter population barely
+reaches. The counts reproduce `table_2_2.json`'s own `gain_runs` field exactly
+(17 / 204 / 96), because a dynamic run commands exactly one escape velocity.
+
+**The gain is not a function of `d_sens`.** `k` grows while `|v_own|` is less
+than the distance from the origin of velocity space to the bounding line, so it
+trades `rpz/d_oi` (i.e. `α_vo`) against the speed ratio `|v_int|/|v_own|`:
+ratio 2.8 is needed at `rpz/d_oi = 0.25`, 1.5 at 0.50, and **at equal speeds
+nothing fires until `rpz/d_oi ≳ 0.65`**. Section 2.4's encounters top out at
+1.73× the ownship's speed, which is why the whole table is quiet above 2 m.
+
+Two corollaries worth not re-deriving:
+
+- **Contribution 1 suppresses the conditions for contribution 2.** `k` can only
+  grow on a non-elliptical section, and the optimal plane is chosen to cut the
+  most circular one available: at `d_sens = 3` m the twelve-plane baseline needs
+  the gain 17 times and the optimal plane 0 times.
+- **What actually changes with short sensing is the conic**: hyperbolic sections
+  go from 5 % of encounters at 10 m to 100 % at 2 m.
+
+`aas/predict.py` flies a candidate AAS encounter offline (real `AvoidanceBridge`,
+1 Hz tracks, PX4 as a first-order lag calibrated off the `baseline` run's CSV:
+`τ = 0.30 s` after `0.10 s` of dead time — about 3× faster than Chapter 2's
+cascade). It reproduces both 2026-08-01 flights to the right branch, 2° of turn
+and 0.5 m of miss. Its verdict: **no `d_sens` fires the gain at Chapter 3's
+parameters** (`rpz = 1` m, both aircraft at 2 m/s). A staging that does, and is
+predicted to score: ownship 1 m/s, intruder 2 m/s, `rpz = 3` m, `d_sens = 10` m,
+0.8 m split → hyperbola, `k = 2`, 61° turn, 0.80 m counterfactual, 5.04 m flown.
+**Predictions are staging, never results** — only a flight can be scored.
+
+Also from the predictor, and it corrects a staging note elsewhere in this file:
+the **"0–8° hyperbola / ≥11° ellipse" bearing rule is specific to `α_vo ≈ 5.7°`**
+(`rpz = 1` m at 10 m). At `rpz = 3` m a 22.4° bearing still cuts a hyperbola —
+the branch scales with the cone, not with degrees.
 
 ## Reproducing the flight logs: the buffer constant
 

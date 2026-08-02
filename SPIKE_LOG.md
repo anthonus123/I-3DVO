@@ -9,7 +9,7 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
 ## Status
 
 - **Repo holds `i3dvo/` + `flight/` + `rl/` + `sim/` + `aas/` + `ros2/` + `multi/`**,
-  `pyproject.toml`, 249 passing tests, the thesis PDF, `CLAUDE.md` and this log. **All four
+  `pyproject.toml`, 316 passing tests, the thesis PDF, `CLAUDE.md` and this log. **All four
   thesis stages are ported**, plus a fifth bridging them to a simulator and a sixth
   (`multi/` + `paper/`) extending the law beyond one intruder.
 - **`multi/` is an extension, not a port** — it has no thesis counterpart and is the only
@@ -201,6 +201,32 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   on all three containers), and `nouveau` is bound to the GPU so the NVIDIA driver
   cannot load. See the 2026-07-30 session block.
 
+- **CONTRIBUTION 2 NEVER FIRES WHERE TABLE 2.2's SHORT-SENSING RESULT IS MADE
+  (2026-08-01).** Measured with `sim/experiment_speed_gain.py`, 500 encounters
+  per cell on the seeds `results/table_2_2.json` used; write-up in
+  `results/chapter2/SPEED_GAIN.md`. **Eq (2.30)'s speed increase fires in 0 of
+  2000 I-3DVO runs at `d_sens ≥ 3` m** — which includes both cells the thesis's
+  short-sensing claim rests on — and in 204/500 at 2 m, the one I-3DVO cell
+  already shown unreachable. The counts reproduce `table_2_2.json`'s own
+  `gain_runs` field exactly (17 / 204 / 96). The mechanism: `k` grows while
+  `|v_own|` is below the distance from the velocity-space origin to the bounding
+  line, so it trades `rpz/d_oi` against `|v_int|/|v_own|` — **at equal speeds
+  nothing fires until `rpz/d_oi ≳ 0.65`**, and §2.4's encounters top out at
+  1.73×. Two corollaries: contribution 1 *suppresses* the conditions for
+  contribution 2 (the optimal plane cuts an ellipse, where `k` is 1 by
+  construction: 0 firings against the twelve-plane baseline's 17 at 3 m), and
+  what short sensing actually changes is the **conic** — 5 % hyperbolic at
+  10 m, 100 % at 2 m.
+- **There is an offline predictor for AAS stagings now** (`aas/predict.py`): the
+  real `AvoidanceBridge`, 1 Hz tracks, PX4 as a first-order lag **calibrated off
+  the `baseline` run's own CSV** (`τ = 0.30 s` after 0.10 s of dead time — about
+  3× faster than Chapter 2's cascade). It reproduces both 2026-08-01 flights to
+  the right branch, 2° of turn and 0.5 m of miss. **It is staging, not
+  evidence.** Its verdict on `## Next` item 3: **no `d_sens` fires the gain at
+  Chapter 3's parameters**; the cheapest staging that does is ownship 1 m/s,
+  intruder 2 m/s, `rpz = 3` m, `d_sens = 10` m, 0.8 m split → hyperbola, `k = 2`,
+  61° turn, 0.80 m counterfactual, 5.04 m flown, 3.4 s to closest approach.
+
 ## Scope limit on anything the AAS path produces
 
 **A SITL encounter through `aas/` + `ros2/` is not a reproduction of Table 3.4, and
@@ -234,15 +260,20 @@ a large result — and it is a single designed encounter.
    See `## Status` and `results/aas/sitl/README.md`. What is *not* settled:
    whether the 2026-07-31 blocking bias (0.257 m/s) recurs at all, since it has
    not been seen since; two runs is not a rate.
-3. **(PARTLY DONE 2026-08-01 — the hyperbola branch has been flown.)** A 0.4°
-   head-on selects it and resolves a 0.401 m breach to 3.334 m, with a **lateral**
-   escape rather than a climb. What is left, and it is the more interesting half:
-   **the branch was reached through the approach bearing, not through short
-   sensing, so `k = 1` and Eq (2.30)'s speed increase has still never fired in
-   flight.** Reaching it the thesis's own way needs `d_sens` low enough that
-   `arcsin(rpz/d_oi)` keeps the encounter hyperbolic throughout — a converging
-   pair crosses over at ~6.7 m — which means an encounter designed at 5–6 m
-   sensing rather than 10. That is a new scenario, not a re-run of this one.
+3. **(REWRITTEN 2026-08-01b — the premise was wrong, and measuring it was the
+   session's result.)** Eq (2.30) is **not reachable by lowering `d_sens`**: the
+   gain trades `rpz/d_oi` against `|v_int|/|v_own|`, and at Chapter 3's equal
+   2 m/s it needs `rpz/d_oi ≳ 0.65`, i.e. an intruder inside 1.5 m. The earlier
+   plan here — "an encounter designed at 5–6 m sensing rather than 10" — would
+   have burned SITL runs on a geometry that cannot fire it. What is left is a
+   decision, not a search: **fly the staging `results/chapter2/SPEED_GAIN.md`
+   proposes** (ownship 1 m/s, intruder 2 m/s, `rpz = 3` m, `d_sens = 10` m, 0.8 m
+   split), which needs a `SITL_CRITERION.md` row and a `SCENARIOS` entry
+   committed **before** the harness change, per the repo's precedent. Note what
+   it costs: `rpz = 3` m and a 2:1 speed ratio are outside Chapter 3's
+   parameters *and* outside §2.4's encounter population (which tops out at
+   1.73×), so the run would demonstrate the mechanism, not reproduce a thesis
+   condition — and item 4 below still applies to its vertical geometry.
 4. **The vertical geometry is the fixture's weak point, and it is now the thing
    blocking a second hyperbola observation.** Three of the six scripted runs
    VOIDed on V2 and **two of those three were the intruder ending up above the
@@ -2123,3 +2154,99 @@ out. **The criterion was never touched**; every change was to the fixture.
 
 **Next** — see `## Next` above; items 2 and 3 are now marked done and partly
 done, and item 4 is new.
+
+## Session 2026-08-01c (contribution 2 measured: it does not fire where the thesis needs it)
+
+**Did**
+
+1. **Asked what actually triggers Eq (2.30)** before staging a SITL run to fire
+   it, because `## Next` item 3 asserted an answer ("design the encounter at
+   5–6 m sensing") that nothing had measured.
+2. **Wrote `sim/experiment_speed_gain.py`** — two experiments. `boundary` maps
+   the smallest speed ratio that fires the gain against `rpz/d_oi`, in both
+   implementations of the law. `chapter2` walks every Table 2.2 encounter to
+   its first engagement and records the conic and the gain.
+3. **Wrote `aas/predict.py`** — one AAS encounter flown offline through the real
+   `AvoidanceBridge`, 1 Hz tracks and a first-order PX4 model, so a staging can
+   be rejected in a second rather than in a twenty-minute run.
+4. **Wrote `results/chapter2/SPEED_GAIN.md`** and 14 tests
+   (`tests/test_speed_gain.py`), and rewrote `## Next` item 3, whose premise the
+   measurement falsified.
+
+**The result**
+
+**Eq (2.30) fires in 0 of 2000 I-3DVO runs at `d_sens ≥ 3` m** — including
+`d_sens = 4` and `3` m, the two cells where Table 2.2 reports 0 collisions
+against the baseline's 250 and 343 — and in 204/500 at `d_sens = 2` m, the one
+I-3DVO cell `results/chapter2/README.md` already showed to be unreachable. In
+this reproduction the thesis's short-sensing improvement is carried by
+contributions 1 and 3, and contribution 2 is a correct fallback the encounter
+population barely reaches.
+
+The mechanism is that the gain is **not a function of sensing distance**. `k`
+grows while `|v_own|` is below the distance from the velocity-space origin to
+the bounding line, so it trades `rpz/d_oi` against `|v_int|/|v_own|`: ratio 2.8
+at `rpz/d_oi = 0.25`, 1.5 at 0.50, and **at equal speeds nothing until
+`rpz/d_oi ≳ 0.65`**. Section 2.4's intruders top out at 1.73× the ownship, which
+is exactly why the table is quiet above 2 m.
+
+Two things fell out of the same measurement:
+
+- **Contribution 1 suppresses the conditions for contribution 2.** `k` can only
+  grow on a non-elliptical section and the optimal plane is chosen to cut the
+  most circular one available: at 3 m the twelve-plane baseline needs the gain
+  17 times, the optimal plane 0 times. At 2 m it inverts (204 against 96), where
+  every plane is hyperbolic — measured, not explained.
+- **What short sensing actually changes is the conic**: hyperbolic sections rise
+  from 5 % of encounters at 10 m to 100 % at 2 m. The short-sensing contribution
+  doing the work across Table 2.2 is the hyperbolic branch, not the speed
+  increase inside it.
+
+**Why this shape of session**
+
+*The offline sweep was the deliverable, not preparation for one.* Item 3 named a
+scenario to fly; flying it would have produced `k = 1` again and looked like a
+fixture problem. The cheapest thing that could have falsified the plan was a
+grid over the law itself, and it did.
+
+*The predictor exists because four of the seven SITL runs of 2026-08-01 VOIDed
+on staging rather than on the law.* Every one was predictable from the geometry.
+It is written as a staging tool and says so in its own docstring: nothing it
+produces may be reported as a result.
+
+**Verified**
+
+- **316 tests pass** (14 added), pyflakes clean, zero try/except by AST scan.
+- **The method is checked against the existing data, not merely plausible.** The
+  `k>1` counts reproduce `results/table_2_2.json`'s `gain_runs` field **exactly**
+  — 17, 204 and 96 in the same three cells. That works because a dynamic run
+  commands exactly one escape velocity (the 1e-5 gate never re-opens), so a
+  straight-line propagation to first engagement recovers its whole gain history.
+- **The two implementations agree on the boundary.** The flight law and the
+  Chapter 2 law, which are separate code, differ by ≤ 0.25 in the speed ratio at
+  every `rpz/d_oi` — asserted in a test.
+- **The predictor reproduces both flights of 2026-08-01**, staged to the bearing
+  each recorded: right conic both times, turn within 2°, flown miss within
+  0.5 m (`4.275` against `4.531`, `3.827` against `3.334`).
+- **PX4's velocity loop is measured, not assumed:** `τ = 0.30 s` after 0.10 s of
+  dead time, fitted to the `baseline` run's own CSV against the `v_target` in
+  its node log (error 0.29 of initial at 0.3 s, 0.098 at 0.7 s, 0.036 at 1.0 s).
+  That is ~3× faster than the ~1 s Chapter 2 cascade, so short encounters are
+  not out of reach on this path the way they are in `sim/`.
+
+**NOT verified / limits**
+
+- **Nothing was flown this session.** The proposed `k = 2` staging is a
+  prediction. PX4's ~1 m altitude-hold error, wind and EKF2 bias are not
+  modelled, and two of the four VOIDs of 2026-08-01 were exactly that error.
+- **The boundary table is one geometry** — head-on, elevation −3°, one range —
+  and the Table 2.2 encounters arrive on every bearing, so it is a reference
+  line rather than a threshold. The measured overlap says so: at `d_sens = 2` m
+  the lowest firing ratio is 1.14 while the highest quiet one is 1.65.
+- **The 2 m inversion (I-3DVO 204 against the baseline's 96) is not explained**,
+  only measured.
+- The `chapter2` experiment scores the **first** engagement. For the two dynamic
+  columns that is the only one; for the kinematic column, which re-plans every
+  step, it undercounts (387/500 at 2 m in the full simulation against 204 here).
+
+**Next** — see `## Next` above; item 3 is rewritten around what was measured.
