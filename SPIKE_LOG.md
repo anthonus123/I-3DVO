@@ -20,8 +20,8 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   - **Direction B is dead at `N = 1`** (`results/chapter2/LAG_MARGIN.md`). The
     discriminating cell is flat at zero in every arm, so by the rule fixed in
     advance there is **no evidence for scaling**; `const 0.75 m` matches or
-    beats the best lag arm everywhere; and at `d_sens = 4 m` every margin arm is
-    *worse* than no margin. Mechanism, and it was not on the section's list of
+    beats the best lag arm everywhere; and at `d_sens = 4 m` seven of the eight
+    margin arms are *worse* than no margin and the eighth ties. Mechanism, and it was not on the section's list of
     ways to die: a margin widens `α_vo`, pushing the conic hyperbolic and
     handing the encounter to Eq (2.30) — 0 firings at 3 m in the baseline
     against 113 with `τ = 0.50`.

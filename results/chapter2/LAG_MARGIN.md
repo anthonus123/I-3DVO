@@ -54,9 +54,11 @@ the derived, manoeuvre-scaled form is decoration". It is decoration.
 
 **3. The margin does not remove the dynamic column's collapse — it makes it
 worse.** This is the result §2 named first and it goes the wrong way. At
-`d_sens = 4 m` the baseline collides **1/200** and *every one of the eight
-margin arms is worse* (3 to 7). At 3 m the baseline is 27/200 and the best
-margin arm ties it. The only cell where any margin helps is `d_sens = 2 m` —
+`d_sens = 4 m` the baseline collides **1/200** and **seven of the eight margin
+arms are worse** (3 to 7); the eighth, `lag τ = 1.00`, ties it at 1 — and
+`τ = 1.00` is more than double the vehicle's measured 0.43 s, so the one arm
+that does not lose ground is the one furthest from the derivation being tested.
+At 3 m the baseline is 27/200 and the best margin arm ties it. The only cell where any margin helps is `d_sens = 2 m` —
 and `results/chapter2/README.md` already established that cell as unreachable
 rather than mis-tuned.
 
@@ -116,7 +118,7 @@ is not evidence for it.
 `DIRECTIONS.md` §2.4 required, before anything here is interpreted, that the
 baseline arm be **bit-identical** to `sim.monte_carlo.run_cell` on the same
 seed — not "agrees within noise". `tests/test_lag_margin.py::test_the_baseline_arm_is_bit_identical_to_the_published_pipeline`
-pins that at `n = 40` and is green in the 325-test suite.
+pins that at `n = 40` and is green in the 341-test suite.
 
 **Re-checked directly at `n = 200`, the size actually swept (2026-08-02), and it
 passes:**

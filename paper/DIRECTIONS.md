@@ -133,7 +133,8 @@ benchmark. **Venue.** RA-L / ICRA, as an algorithms contribution.
 > evidence for scaling.** The discriminating cell (`d_sens = 10 m`) is flat at
 > zero in every arm; `const 0.75 m` matches or beats the best lag arm at every
 > distance; and at `d_sens = 4 m` the margin makes things *worse*, taking the
-> baseline's 1/200 to 3–7/200 in all eight margin arms. Per the wording fixed
+> baseline's 1/200 to 3–7/200 in seven of the eight margin arms, the eighth
+> tying at 1. Per the wording fixed
 > in §6.5, the manoeuvre-scaled form is **decoration** at `N = 1`.
 >
 > The mechanism was not on this section's list of three ways to die: a margin

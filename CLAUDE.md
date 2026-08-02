@@ -534,8 +534,8 @@ restore that reading.
 **A manoeuvre-scaled margin `μ = τ‖Δv‖` is measured to be decoration, twice.**
 At `N = 1` on Chapter 2's population (`results/chapter2/LAG_MARGIN.md`) the
 discriminating cell is flat at zero in every arm, `const 0.75 m` matches or
-beats the best lag arm everywhere, and at `d_sens = 4 m` *every* margin arm is
-worse than no margin — because inflating `rpz` widens `α_vo`, pushes the conic
+beats the best lag arm everywhere, and at `d_sens = 4 m` seven of the eight
+margin arms are worse than no margin (the eighth ties) — because inflating `rpz` widens `α_vo`, pushes the conic
 hyperbolic and hands the encounter to Eq (2.30) (0 gain firings at 3 m baseline
 against 113 at `τ = 0.50`). At `N > 1`, `const 0.50 m` matches or beats
 `scaled τ = 0.43` at every decision rate. `sim/lag_margin.py` and the `lag_tau`
