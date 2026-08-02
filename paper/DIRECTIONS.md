@@ -152,6 +152,43 @@ last is the control that decides whether there is a contribution at all, and it
 is in the sweep. A fourth, watched but not fatal: the margin can *empty* the
 feasible set, and the thesis's own contribution 2 is then the honest fallback.
 
+### How the result will be read — fixed 2026-08-01, before the sweep returned
+
+Four arms and five distances admit many stories after the fact, so the reading
+is fixed here first.
+
+1. **The discriminating comparison is lag against the BEST constant, across all
+   five distances at once** — not lag against baseline, which any inflation
+   wins. The claim is that the margin must scale with the manoeuvre, so it
+   survives only if **no single constant matches the lag arm at every
+   distance**. A constant that wins at 4 m and loses at 10 m is not a
+   competitor; a constant that matches everywhere kills the scaling claim.
+2. **`d_sens = 10` m is the discriminating cell**, because that is where a
+   constant margin should over-turn and a manoeuvre-scaled one should not. If
+   lag and the constants are all ~0 there, then there is **no evidence for
+   scaling** and the write-up must say that rather than lean on the
+   short-sensing cells.
+3. **No arm sits at the measured `tau = 0.43 s`** — 0.25 and 0.50 bracket it.
+   That is enough to read a trend and not enough to quote `tau = 0.50` as the
+   vehicle's constant. Do not.
+4. **Validity gate, checked before anything is interpreted.** The baseline arm
+   at `n = 200` must give *identical* collision counts to
+   `monte_carlo.run_cell` at `n = 200` on the same seed — a prefix of the
+   published 500-run cells, so the check is bit-level equality, not agreement
+   within noise. If it fails, something other than the margin differs between
+   the two call paths and every row is suspect.
+
+### The approximation a reviewer will find
+
+`mu = tau*||dv||` is exact for a **first-order** lag. Chapter 2's ownship is a
+cascaded PID over rigid-body attitude dynamics, and `tau` measured to 1/e
+summarises it *as if* it were first order. So the closed form is exact for the
+model and an approximation for the vehicle. Bound it rather than wait to be
+asked: replay encounters with `trajectory=True` and compare the actual position
+offset at closest approach against `tau*||dv||`. If the real offset is
+systematically larger, the margin is optimistic, and that is a limitation to
+state — not a bug.
+
 **Cost.** ~1 day for the first decisive run — the machinery exists.
 **Venue.** The empirical core of the same RA-L/ICRA paper as A.
 

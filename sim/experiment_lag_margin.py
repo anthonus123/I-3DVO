@@ -11,9 +11,12 @@ implies, `mu = tau*||dv||`, and this measures whether it closes it.
 
 Three things are swept together, because only the comparison decides anything:
 
-- **baseline**: the law as the thesis has it, `tau = 0`. Must reproduce
-  `results/table_2_2.json` cell for cell, or this experiment is measuring a
-  broken pipeline rather than a margin.
+- **baseline**: the law as the thesis has it, `tau = 0`. It is the validity
+  gate, and the check is *bit-level*, not "agrees within noise": at `n = 200`
+  on `cell_seed(d)` the encounters are a prefix of the published 500-run cells,
+  so `monte_carlo.run_cell` must return the **identical** collision count.
+  `tests/test_lag_margin.py` pins that. If it fails, something other than the
+  margin differs between the two call paths and every row here is suspect.
 - **lag**: the derived margin at several `tau`, one of which is the ownship's
   own measured time constant.
 - **constant**: a fixed margin of comparable size. **This is the control that

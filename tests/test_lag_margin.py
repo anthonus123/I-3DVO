@@ -13,7 +13,7 @@ from i3dvo.velocity_obstacle import Params
 from sim.integrator import DYNAMIC, simulate
 from sim.lag_margin import (MAX_ITERATIONS, escape_velocity_lag_aware,
                             lag_offset)
-from sim.scenario import Scenario, sample_encounter
+from sim.scenario import sample_encounter
 from sim.velocity_obstacle import METHOD_OPTIMAL, escape_velocity_ch2
 
 pytestmark = pytest.mark.filterwarnings("ignore::RuntimeWarning")
@@ -172,3 +172,28 @@ def test_an_intruder_inside_the_inflated_zone_keeps_the_last_real_solution():
 
     assert solution.engaged
     assert np.all(np.isfinite(solution.v_target))
+
+
+# -- the validity gate ----------------------------------------------------
+
+def test_the_baseline_arm_is_bit_identical_to_the_published_pipeline():
+    """`sim.experiment_lag_margin`'s baseline must BE `monte_carlo.run_cell`.
+
+    Not "agrees within noise": at one seed the two draw the same encounters in
+    the same order, so the collision counts must be equal exactly. The sweep's
+    whole reading rests on the baseline arm being the published law untouched,
+    and the two call paths reach `simulate` through different code -- this is
+    what says they still agree. `n = 40` keeps it a test rather than a sweep.
+    """
+    from sim.experiment_lag_margin import cell_seed, run_cell
+    from sim.monte_carlo import COLUMNS, run_cell as published_cell
+
+    d_sens, runs = 4.0, 40
+    column = next(c for c in COLUMNS if c[0] == "I-3DVO-Dyn-Own")
+
+    mine = run_cell((d_sens, "baseline", 0.0, 0.0, runs, cell_seed(d_sens), DYNAMIC))
+    theirs = published_cell(d_sens, column, runs,
+                            Params(rpz=1.0, buffer_rate=2.0), cell_seed(d_sens))
+
+    assert mine["collisions"] == theirs.collisions
+    assert mine["gain_runs"] == theirs.gain_runs
