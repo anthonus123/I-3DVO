@@ -246,7 +246,15 @@ items that would embarrass the paper if a reviewer found them first:
 2. `tan2020three` — already the single most important outstanding item in
    `results/multi/literature.md`, still unverified.
 3. ORCA-3-D's exact formulation: does any variant keep the cone rather than
-   linearising it?
+   linearising it? Related and now the **sharpest** open question for direction
+   A: `guy2009clearpath` describes itself as formulating collision-free
+   navigation as a *quadratic optimisation* and as having been tested in 3-D
+   workspaces. Read the paper and settle two things exactly — whether its 3-D
+   form is exact or a linearised ORCA one, and whether it admits a **fixed-speed
+   constraint**. The whole distinction direction A rests on is that fixing
+   `|v| = s` makes the feasible set non-convex, so the problem stops being a QP;
+   if ClearPath already handles that in 3-D, direction A is an implementation
+   note and must be dropped.
 4. A targeted search for spherical-arrangement / spherical-conic methods in
    collision avoidance, which the searches so far did not reach.
 5. **Constraint tightening by a tracking-error bound** — searched 2026-08-01,
