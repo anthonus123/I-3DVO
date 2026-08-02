@@ -116,5 +116,17 @@ is not evidence for it.
 `DIRECTIONS.md` §2.4 required, before anything here is interpreted, that the
 baseline arm be **bit-identical** to `sim.monte_carlo.run_cell` on the same
 seed — not "agrees within noise". `tests/test_lag_margin.py::test_the_baseline_arm_is_bit_identical_to_the_published_pipeline`
-pins that at `n = 40` and is green in the 325-test suite. Re-checked directly at
-`n = 200`, the size actually swept: see the session block in `SPIKE_LOG.md`.
+pins that at `n = 40` and is green in the 325-test suite.
+
+**Re-checked directly at `n = 200`, the size actually swept (2026-08-02), and it
+passes:**
+
+| `d_sens` | sweep baseline | `monte_carlo.run_cell` | `gain_runs` | |
+|---|---|---|---|---|
+| 4 m | 1 | 1 | 0 / 0 | GATE OK |
+| 3 m | 27 | 27 | 0 / 0 | GATE OK |
+
+Equality, not agreement within noise. So the baseline arm **is** the published
+law reached through a different call path, the 200 encounters are a prefix of
+the published 500-run cells, and nothing other than the margin differs between
+the arms above.
