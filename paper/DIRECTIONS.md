@@ -369,18 +369,81 @@ items that would embarrass the paper if a reviewer found them first:
 
 ---
 
-## 7. The plan
+## 7. The plan — **executed 2026-08-02, and it did not survive contact**
 
-1. **Direction B first**, because its kill experiment is one run against a table
-   this repo has already reproduced, and because it is the claim the repo is
-   uniquely positioned to make.
-2. **Direction A second**, exact enumeration and the speed benchmark. A's fate
-   is decided by the runtime, not by the geometry — the geometry is checked.
-3. D and E fold in as sections. C is a later paper and needs A as a primitive.
-4. The four verification items in §6 before any novelty claim is written down.
+The plan below was: A for the algorithm, B for the empirical core, D and E as
+sections. **A and B are both dead**, each by the experiment named above for it,
+and the paper that is left is a different one. What follows replaces it.
 
-**One paper, not four**: *exact, reachability-feasible, constant-speed 3-D
-avoidance for multi-rotor UAVs* — A for the algorithm, B for the empirical
-core, D for the margin, E for the ablation, and the flight data and SITL harness
-for the validation. That is a coherent RA-L or ICRA submission, and every part
-of it is falsifiable by an experiment named above.
+### What the measurements killed
+
+| direction | verdict | by which test |
+|---|---|---|
+| A — exact solver | **dead** | condition 2: 9.2–24.7× slower; condition 1 passes but buys 0.02–0.08°, not 1.10° |
+| B — manoeuvre-scaled margin | **dead at `N = 1`** | discriminating cell flat; a tuned constant matches everywhere |
+| B′ — margin/rate substitution | **dead at `N > 1`** | arms do not converge at 20 Hz, 80 → 1 |
+| C — reciprocity | not started, and now needs a primitive that does not exist |
+| D — margin from measured error | alive, as a section |
+| E — the ablation | alive, and **now the spine** |
+
+### The paper that the evidence supports
+
+Not *"an exact, reachability-feasible solver"*. The honest title claim is about
+**what determines safety in multi-intruder velocity-obstacle avoidance, and what
+does not** — and the value is that both halves are measured against criteria
+fixed in advance.
+
+**What does not matter, each with a pre-registered negative:**
+
+1. *Search breadth.* The whole sphere beats Jenie's twelve planes in 0 of 400
+   static cases, and sphere / twelve planes / I-3DVO's single plane are
+   indistinguishable over 900 closed-loop encounters.
+2. *Search exactness.* The shipped 4096-point lattice is within **0.02–0.08°**
+   of a provably exact solver, and never wrongly reports the feasible set empty
+   (0 in 900). §1.
+3. *The form of the margin.* A margin derived from the vehicle's own measured
+   time constant is beaten by a tuned constant at `N = 1` and at every decision
+   rate at `N > 1`. §2.
+4. *The obvious benchmark.* The fixed-collision-point construction is flat in
+   `N` — 19.5° at `N = 1`, 21.0° at `N = 24` — so it does not pose the problem
+   it appears to.
+
+**What does matter:**
+
+5. *Re-planning and a margin, together.* Neither is sufficient. At the sparse
+   density: re-planning alone 36/80, a margin alone 80/80, both 0/80. This also
+   corrects an attribution the repo had already made in print.
+6. *The thesis's own contribution 2, generalised.* The speed ladder repairs the
+   feasibility a margin costs — emptied feasible sets 19/80 → 1/80, collisions
+   7 → 1 — so contributions 2 and 3 of the thesis compose at `N` intruders,
+   which §2.4 never claimed since it applied the speed increase only in the
+   short-sensing branch.
+7. *Reciprocity is not free.* 16 vehicles all avoiding: 9/40 collisions against
+   1/40 for a single-avoider control.
+
+That is a methodology-and-ablation paper, not an algorithms paper. It is
+weaker as a headline and much harder to refute, and four of its seven points are
+negative results with the reading fixed before the run. **It also does not need
+a first-of-its-kind claim anywhere**, which matters here: §6 established that
+Jenie already did multi-intruder 3-D constant-speed avoidance and that ClearPath
+already did exact avoidance over a union of velocity obstacles in the plane.
+
+### What would still strengthen it, in order
+
+1. **Flight or SITL evidence for point 5.** Everything above is simulation. The
+   AAS harness exists, the criterion discipline exists, and a scenario staging
+   commit-once against re-planning is within reach. This is the single largest
+   addition available.
+2. **Direction D properly done** — the margin from the intruder-state covariance
+   at a stated collision probability, rather than tuned. It is now the *only*
+   principled account of the margin left standing, since B was supposed to be
+   that and is not.
+3. **`const 0.50` with the ladder**, to make point 6 a recommendation rather
+   than a demonstration.
+
+### What to abandon
+
+Direction A as an algorithms contribution, and direction C, which was always a
+second paper and needed A as its primitive. `multi/exact.py` stays as a
+**verification tool** — it is what proved point 2, and it found a bug in itself
+that a sampled reference could not have found.
