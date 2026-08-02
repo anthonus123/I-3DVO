@@ -117,14 +117,40 @@ measured here and it is unusually clean:
   reproduced bit-exactly**, so a proposed constraint can be replayed against
   real recorded encounters rather than only against simulation.
 
-**What would kill it.** Run Table 2.2's dynamic cells with the constraint
-enabled, everything else fixed. If collisions at `d_sens = 4` m do not fall
-substantially below the measured 245/500 — or if they fall only by making the
-law so conservative that it fails at long range — the idea is dead. Two failure
-modes to watch, both real: the constraint can **empty** the feasible set (the
-speed ladder is then the honest fallback, and that is exactly what the thesis's
-own contribution 2 is for), and it can turn into a tautology if the reachable
-set is estimated from the same model that flies the vehicle.
+**The mechanism, derived 2026-08-01 and now in `sim/lag_margin.py`.** For a
+first-order velocity lag the entire first-order effect on the flown path is a
+single bounded offset:
+
+    x(t) − x_ideal(t) = (v₀ − v_t)·τ·(1 − e^{−t/τ}),   so   μ = τ‖v_t − v₀‖
+
+— the flown path is the planned path displaced *backwards along the change*.
+So the reachability constraint is not a set intersection but a **margin with a
+closed form**, and one proportional to the size of the manoeuvre, which couples
+it to the minimum-turn objective and makes it a fixed point. Chapter 2's
+cascade is measured here at **τ = 0.43 s** to 1/e (the repo's earlier "~1 s" is
+a settling time, not a time constant), putting μ at ~0.5 m against `rpz = 1 m`.
+
+**Novelty: narrower than it looks, and this must be said before a reviewer says
+it.** Tightening a constraint by a bound on the tracking error is standard —
+it is what tube MPC does — and **AVO** (`vandenberg2011acceleration`) already
+builds velocity obstacles for an agent that cannot change velocity
+instantaneously. What is specific here is (i) the closed form for the case a VO
+actually creates, a *step* velocity command under a first-order loop, (ii) that
+μ scales with the manoeuvre and therefore has a fixed point with the minimum-turn
+objective, and (iii) the empirical claim, which is the part nobody else can
+make: two measured time constants for the same law on two vehicles, and a
+published table whose failure it predicts. **Frame it as an explanation with a
+constructive fix, not as a new constraint type.**
+
+**What would kill it.** Run Table 2.2's dynamic cells with the margin enabled,
+everything else fixed. Three ways it dies, and the experiment is built to show
+each: collisions at `d_sens = 4` m do not fall substantially below the measured
+245/500; or they fall only by making the law conservative everywhere, which the
+`d_sens = 10` m control would show; or **a tuned constant margin does just as
+well**, in which case the derived, manoeuvre-scaled form is decoration. That
+last is the control that decides whether there is a contribution at all, and it
+is in the sweep. A fourth, watched but not fatal: the margin can *empty* the
+feasible set, and the thesis's own contribution 2 is then the honest fallback.
 
 **Cost.** ~1 day for the first decisive run — the machinery exists.
 **Venue.** The empirical core of the same RA-L/ICRA paper as A.
@@ -223,6 +249,11 @@ items that would embarrass the paper if a reviewer found them first:
    linearising it?
 4. A targeted search for spherical-arrangement / spherical-conic methods in
    collision avoidance, which the searches so far did not reach.
+5. **Constraint tightening by a tracking-error bound** — tube MPC and its
+   robust-VO descendants. This is the prior art for direction B's *shape*, and
+   it was not searched at all before the derivation was written. Do it before
+   the margin is described as new; the defensible claim is the closed form and
+   the measurement, not the idea of tightening.
 
 ---
 
