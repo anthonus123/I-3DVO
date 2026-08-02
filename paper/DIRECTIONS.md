@@ -249,11 +249,18 @@ items that would embarrass the paper if a reviewer found them first:
    linearising it?
 4. A targeted search for spherical-arrangement / spherical-conic methods in
    collision avoidance, which the searches so far did not reach.
-5. **Constraint tightening by a tracking-error bound** — tube MPC and its
-   robust-VO descendants. This is the prior art for direction B's *shape*, and
-   it was not searched at all before the derivation was written. Do it before
-   the margin is described as new; the defensible claim is the closed form and
-   the measurement, not the idea of tightening.
+5. **Constraint tightening by a tracking-error bound** — searched 2026-08-01,
+   and it is prior art for direction B's *shape*, as suspected. Tube MPC
+   tightens constraints by a fitted worst-case tracking tube, and inflating an
+   obstacle by a fixed radius (0.3 m for the vehicle envelope is a published
+   example) is routine practice. **The claim therefore cannot be "inflate by
+   the tracking error".** What is left, and it is a sharper claim than the one
+   it replaces: standard practice inflates by a **constant**, and the
+   derivation here says the inflation must scale with **the size of the
+   manoeuvre being commanded**, `μ = τ‖Δv‖`, which makes it a fixed point with
+   the minimum-turn objective rather than a parameter. The constant-margin arm
+   of `sim/experiment_lag_margin.py` is exactly the test of that claim against
+   standard practice — and it is allowed to win.
 
 ---
 
