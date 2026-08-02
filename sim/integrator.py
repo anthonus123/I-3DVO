@@ -24,8 +24,9 @@ import numpy as np
 
 from .dynamics import (STATE_DYN, STATE_KIN, dynamic_derivative,
                        kinematic_derivative, rebuild_dcm, rotm_to_euler_xyz)
+from .lag_margin import escape_velocity_lag_aware
 from .pid import chapter2_gains
-from .velocity_obstacle import METHOD_OPTIMAL, escape_velocity_ch2
+from .velocity_obstacle import METHOD_OPTIMAL
 
 KINEMATIC, DYNAMIC = "kinematic", "dynamic"
 
@@ -73,13 +74,19 @@ def _split(y, model):
 
 def simulate(scenario, params, method=METHOD_OPTIMAL, model=DYNAMIC,
              velocity_saturation=None, replan_gate=REPLAN_GATE,
-             trajectory=False):
+             trajectory=False, lag_tau=0.0, plan_margin=0.0):
     """Run one encounter to a collision or to `t_final`.
 
     `velocity_saturation` defaults to what `main.m` used per method -- 3 m/s for
     I-3DVO, 10 for the baseline (D15). Pass it to hold the controller fixed.
     `replan_gate` is exposed only so its effect can be measured; `np.inf`
     re-plans every step.
+
+    `lag_tau` is the ownship's velocity time constant, and at its default of 0
+    the law is `escape_velocity_ch2` unchanged -- every reproduced table depends
+    on that. Above 0 the law plans against `rpz + tau*||dv||`; see
+    `sim/lag_margin.py` for why that is the whole first-order effect of the lag.
+    `plan_margin` is the constant-margin control for the same experiment.
     """
     if velocity_saturation is None:
         velocity_saturation = 3.0 if method == METHOD_OPTIMAL else 10.0
@@ -128,8 +135,9 @@ def simulate(scenario, params, method=METHOD_OPTIMAL, model=DYNAMIC,
 
         if np.linalg.norm(v_own - v_target) < replan_gate:
             replans += 1
-            solution = escape_velocity_ch2(x_own, v_own, x_int, v_int,
-                                           params, method)
+            solution = escape_velocity_lag_aware(x_own, v_own, x_int, v_int,
+                                                 params, method, tau=lag_tau,
+                                                 fixed_margin=plan_margin)
             v_target = solution.v_target
             if solution.engaged:
                 engagements += 1
