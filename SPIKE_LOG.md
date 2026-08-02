@@ -9,9 +9,35 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
 ## Status
 
 - **Repo holds `i3dvo/` + `flight/` + `rl/` + `sim/` + `aas/` + `ros2/` + `multi/`**,
-  `pyproject.toml`, 316 passing tests, the thesis PDF, `CLAUDE.md` and this log. **All four
+  `pyproject.toml`, 325 passing tests, the thesis PDF, `CLAUDE.md` and this log. **All four
   thesis stages are ported**, plus a fifth bridging them to a simulator and a sixth
   (`multi/` + `paper/`) extending the law beyond one intruder.
+- **THE RESEARCH DIRECTIONS ARE FIXED IN WRITING, AND THE FIRST ONE'S MACHINERY
+  IS BUILT BUT UNRUN (2026-08-01d).** `paper/DIRECTIONS.md` holds five candidate
+  directions, each with a novelty argument against the searched literature and
+  **the experiment that would refute it**, plus the reading of that experiment
+  fixed *before* it returns. Its first finding is about the existing draft:
+  §5's own measurements say the whole-sphere search buys nothing over Jenie's
+  twelve planes, so **the search is the tool and the contribution has to be
+  elsewhere.** Two claims were narrowed by searching rather than by argument —
+  direction B's is not "inflate by the tracking error" (tube MPC does that) but
+  "standard practice inflates by a **constant**, and the inflation must scale
+  with the manoeuvre", and direction A's survival is now conditional on what
+  `ClearPath` actually does in 3-D. **Nothing has been measured yet**: no
+  lag/margin result exists anywhere under `results/`.
+- **A planning margin is derived from velocity lag, and it is inert until asked
+  for (2026-08-01d).** A velocity obstacle assumes the ownship *is* flying the
+  escape velocity; it is flying *toward* it. For a first-order lag the whole
+  first-order effect on the flown path is one bounded backward offset, so the
+  reachability constraint is not a set intersection but a margin with a closed
+  form, `μ = τ‖Δv‖` — larger exactly when the manoeuvre is larger, which couples
+  it to the minimum-turn objective. `sim/lag_margin.py`, verified against a
+  stepped integration rather than against itself. **Chapter 2's cascade measures
+  `τ = 0.43 s` to 1/e** — the repo's earlier "~1 s" was a *settling time*, not a
+  time constant — putting `μ` at ~0.5 m against `rpz = 1 m`, which is the scale
+  of the dynamic column's collapse the thesis reports but never names.
+  `lag_tau` and `plan_margin` default to 0 and the law is then **bit-identical**,
+  so no reproduced table can move unless a caller asks.
 - **`multi/` is an extension, not a port** — it has no thesis counterpart and is the only
   part of this repo that is not validated against something recorded. Its `N = 1` case is
   checked against `i3dvo`; everything at `N > 1` is simulation only. `paper/README.md` lists
@@ -244,6 +270,45 @@ miss distance is recorded. That is the first executable Chapter 3 path on this b
 a large result — and it is a single designed encounter.
 
 ## Next
+
+**0. Run the lag-margin sweep.** This is the top item: the machinery is built,
+the validity gate is a test, and *how the result will be read is already fixed
+in writing* (`paper/DIRECTIONS.md` §2), so the only thing left is to run it and
+report what comes back. `python3 -m sim.experiment_lag_margin`. Four arms
+(baseline, lag at `τ = 0.25` and `0.50`, and a tuned constant margin) over five
+sensing distances at `n = 200`. Three things to hold to, all fixed before the
+sweep existed and none of them negotiable afterwards:
+
+   - the discriminating comparison is **lag against the best constant across all
+     five distances at once**, not against baseline, which any inflation wins;
+   - **`d_sens = 10` m is the discriminating cell** — if every arm is ~0 there,
+     there is no evidence for scaling and the write-up must say so rather than
+     lean on the short-sensing cells;
+   - **no arm sits at the measured `τ = 0.43 s`**; 0.25 and 0.50 bracket it, so
+     a trend is readable and `τ = 0.50` must **not** be quoted as the vehicle's
+     constant.
+
+   The honest outcomes are all reportable: the margin removes the dynamic
+   column's collapse, or it only makes the law conservative everywhere, or **a
+   tuned constant does just as well** — in which case the derived
+   manoeuvre-scaled form is decoration and that is the result. Also commit and
+   run `sim/experiment_lag_offset.py`, which is **written, untracked and unrun**:
+   it bounds how wrong `μ = τ‖Δv‖` is on the real cascade (which is not
+   first-order), i.e. the approximation a reviewer will find. If the true offset
+   is systematically larger, the margin is optimistic and that is a limitation
+   to state, not a bug.
+
+**0b. Settle `ClearPath`, because it decides whether direction A exists.**
+`guy2009clearpath` calls itself a quadratic optimisation tested in 3-D
+workspaces. Direction A rests entirely on fixing `|v| = s` making the feasible
+set non-convex, so the problem stops being a QP. **If ClearPath already admits a
+fixed-speed constraint in 3-D, direction A is an implementation note and gets
+dropped** — and it should be dropped, not softened. Three other novelty items
+remain unverified (`DIRECTIONS.md` §6): the 2025 *Aerospace Science and
+Technology* 3-D VO paper (403 from ScienceDirect on this box), `tan2020three`,
+and a spherical-arrangement search never reached. And **`CSORCA` (Durand 2018)
+must be cited and is not yet in `references.bib`** — it is the closest prior art
+for the constant-speed constraint.
 
 1. **Chapter 2 is now closed as far as this controller family goes.** What is
    left is not a sweep: the residual gaps are 3DVO-Dyn@3 m (493 vs 343, which
@@ -2250,3 +2315,124 @@ produces may be reported as a result.
   step, it undercounts (387/500 at 2 m in the full simulation against 204 here).
 
 **Next** — see `## Next` above; item 3 is rewritten around what was measured.
+
+## Session 2026-08-01d (research directions fixed before measuring; a planning margin derived from velocity lag)
+
+**Did**
+
+1. **Wrote `paper/DIRECTIONS.md`** — five candidate research directions, each
+   with a novelty argument against the searched literature and **the experiment
+   that would refute it**, plus a plan that folds them into one paper.
+2. **Derived the planning margin a velocity lag forces on a VO** and built its
+   kill experiment: `sim/lag_margin.py`, `sim/experiment_lag_margin.py`,
+   `tests/test_lag_margin.py` (9 tests), and a lag option in `sim/integrator.py`.
+3. **Searched the two literatures that could sink directions A and B**, and
+   narrowed both claims to what survives the search.
+4. **Fixed how the sweep's result will be read, before the sweep returned**, and
+   turned the validity gate from a sentence into a test.
+
+**Why this and not more measuring**
+
+The session's first finding is about the existing draft, and it is deflationary:
+§5's own measurements already say the whole-sphere search buys **nothing** over
+Jenie's twelve planes (0/400 empty-where-the-sphere-succeeds at `N ≤ 8`). So the
+search cannot be the contribution — it is the tool — and writing that down
+before running anything else is what stopped the next sweep from being aimed at
+a claim the repo had already refuted.
+
+**The two directions with machinery**
+
+- **A — an exact solver, not a sampled one.** The geometry is checked, not
+  asserted: on any turn circle both `w·a` and `|w|²` are affine in
+  `(cos φ, sin φ)`, so each obstacle's cone boundary is a quartic in
+  `tan(φ/2)` and the blocked arcs have **closed-form endpoints**. Against the
+  shipped 4096-point lattice over 120 random encounters the exact-in-azimuth
+  solver finds a turn **1.10° smaller on the median**, is better in **99.2 %**,
+  and is never worse by more than **0.13°** — inside its own 1° scan step.
+  **And it is currently SLOWER than the thing it replaces**: 0.16 ms (`N = 1`)
+  to 2.2 ms (`N = 16`) per level circle against 0.01–0.20 ms for the entire
+  lattice sweep. That is recorded as the risk that decides the direction, not
+  buried: an accuracy claim worth 1.1° is not a paper, because
+  `experiment_plane_family_dynamic` already showed a difference that size is
+  invisible in closed loop.
+- **B — the escape a VO computes is not the escape a quadrotor flies.** For a
+  first-order lag the entire first-order effect on the flown path is one bounded
+  backward offset, `x(t) − x_ideal(t) = (v₀ − v_t)·τ·(1 − e^{−t/τ})`, so the
+  reachability constraint is a **margin with a closed form**, `μ = τ‖Δv‖`,
+  larger exactly when the manoeuvre is larger. **Chapter 2's cascade measures
+  `τ = 0.43 s` to 1/e** — and the repo's earlier "~1 s" was a settling time, not
+  a time constant, which is a correction to this log — putting `μ` at ~0.5 m
+  against `rpz = 1 m`: the scale of the dynamic column's collapse the thesis
+  reports but never names.
+
+**Novelty narrowed twice, both times by searching rather than by arguing**
+
+- **Direction B cannot claim "inflate by the tracking error".** Tube MPC already
+  tightens constraints by a fitted worst-case tracking tube, and inflating an
+  obstacle by a fixed radius is routine practice; AVO already builds velocity
+  obstacles for an agent that cannot change velocity instantly. What survives is
+  sharper than what it replaces: **standard practice inflates by a CONSTANT, and
+  the derivation says the inflation must scale with the manoeuvre being
+  commanded.** The sweep's constant-margin arm is exactly that test — **and it
+  is allowed to win.**
+- **Direction A's survival is now a stated condition, not a hope.**
+  `guy2009clearpath` describes itself as a quadratic optimisation tested in 3-D
+  workspaces. A rests on fixing `|v| = s` making the feasible set non-convex, so
+  the problem stops being a QP. If ClearPath already handles a fixed-speed
+  constraint in 3-D, **A is an implementation note and gets dropped.**
+
+**Two errors caught before the first result was read**
+
+Both would have produced a plausible-looking table rather than a failure.
+
+- **The sweep drew different encounters from the published cells.** `cell_jobs`
+  derives its per-distance seed as `seed + i` over
+  `monte_carlo.SENSING_DISTANCES`; the sweep omitted 8 m and indexed its *own*
+  list, so every distance after the omission drew a different population. Its
+  baseline arm would then have stopped reproducing the published cells — and
+  that would have read as **"the margin moved the baseline"**.
+- **The validity gate asked for something impossible.** It said the baseline arm
+  must "reproduce `table_2_2` cell for cell", but that file is `n = 500` and the
+  sweep is `n = 200`. The right check is bit-level: at one seed the two call
+  paths draw the same encounters in the same order, so `monte_carlo.run_cell` at
+  `n = 200` must return the *identical* count — a prefix of the published cells,
+  not agreement within noise. It does, and it is now a test.
+
+**Verified**
+
+- **325 tests pass** (this log's `## Status` said 316 and was stale), pyflakes
+  clean over every tracked module *and* the untracked `experiment_lag_offset.py`,
+  still zero try/except by AST scan.
+- **The margin cannot move a reproduced number unless asked.** `lag_tau` and
+  `plan_margin` default to 0 and the law is then bit-identical — the published
+  tables depend on that, and it is the same discipline as the speed ladder's
+  `speed_gains=(1.0,)`.
+- **The closed form is verified against a stepped integration**, not against
+  itself.
+- **The arc decomposition is verified against dense sampling**: it disagrees
+  with 2000-point sampling on at most **0.05 %** of samples over 200 random
+  circles, and every disagreement is a sample adjacent to an arc endpoint.
+
+**NOT verified — and this is the state the next session inherits**
+
+- **The sweep has not been run.** There is **no lag/margin result anywhere under
+  `results/`**. Everything above is a derivation, a prototype and a fixed
+  reading; nothing yet says whether the margin helps, and the honest possibility
+  that a tuned constant does just as well is live.
+- **`sim/experiment_lag_offset.py` is written, untracked and unrun.** It
+  measures how wrong `μ = τ‖Δv‖` is on the real cascade — which is a cascaded
+  PID over rigid-body attitude dynamics with thrust saturation, not a
+  first-order lag — so the closed form is exact for the *model* and an
+  approximation for the *vehicle*. A ratio above 1 means the margin is
+  **optimistic**, which is the direction that matters for safety.
+- **Four novelty items are still unverified** (`DIRECTIONS.md` §6), and any one
+  of them could embarrass the paper: ClearPath's 3-D form, the 2025 *Aerospace
+  Science and Technology* 3-D VO paper (403 on this box), `tan2020three`, and a
+  spherical-arrangement search never reached. **`CSORCA` (Durand 2018) must be
+  cited and is not in `references.bib`.**
+- Direction A's real-time claim **rests entirely on making the exact solver
+  faster than the lattice**, which has not been attempted.
+
+**Next** — see `## Next` above; this session adds items **0** (run the sweep,
+with its reading already fixed) and **0b** (settle ClearPath, which decides
+whether direction A survives at all).
