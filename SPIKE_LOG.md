@@ -292,7 +292,8 @@ sweep existed and none of them negotiable afterwards:
    column's collapse, or it only makes the law conservative everywhere, or **a
    tuned constant does just as well** — in which case the derived
    manoeuvre-scaled form is decoration and that is the result. Also commit and
-   run `sim/experiment_lag_offset.py`, which is **written, untracked and unrun**:
+   run `sim/experiment_lag_offset.py`, which is **written and committed but has
+   never been run**:
    it bounds how wrong `μ = τ‖Δv‖` is on the real cascade (which is not
    first-order), i.e. the approximation a reviewer will find. If the true offset
    is systematically larger, the margin is optimistic and that is a limitation
@@ -2401,7 +2402,7 @@ Both would have produced a plausible-looking table rather than a failure.
 **Verified**
 
 - **325 tests pass** (this log's `## Status` said 316 and was stale), pyflakes
-  clean over every tracked module *and* the untracked `experiment_lag_offset.py`,
+  clean over every tracked module including the new `experiment_lag_offset.py`,
   still zero try/except by AST scan.
 - **The margin cannot move a reproduced number unless asked.** `lag_tau` and
   `plan_margin` default to 0 and the law is then bit-identical — the published
@@ -2419,7 +2420,9 @@ Both would have produced a plausible-looking table rather than a failure.
   `results/`**. Everything above is a derivation, a prototype and a fixed
   reading; nothing yet says whether the margin helps, and the honest possibility
   that a tuned constant does just as well is live.
-- **`sim/experiment_lag_offset.py` is written, untracked and unrun.** It
+- **`sim/experiment_lag_offset.py` has never been run.** It was written in the
+  seven uncovered commits and left untracked; this session committed it so it
+  could not be lost, which is the only change made to that work. It
   measures how wrong `μ = τ‖Δv‖` is on the real cascade — which is a cascaded
   PID over rigid-body attitude dynamics with thrust saturation, not a
   first-order lag — so the closed form is exact for the *model* and an
