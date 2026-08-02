@@ -53,8 +53,8 @@ loss I-3DVO's single plane actually incurs (21/400 at `N = 4`, 50/400 at `N = 8`
 > case — "an accuracy claim worth 1.1° is not a paper" — and 0.03° is forty
 > times smaller.
 >
-> Condition 2 fires outright: **9.5× slower at `N = 1` rising to 25× at
-> `N = 32`** (5.4 ms against 0.57 ms; 150 ms against 5.9 ms). No Pi-class
+> Condition 2 fires outright: **9.2× slower at `N = 1` rising to 24.7× at
+> `N = 32`** (5.2 ms against 0.57 ms; 149 ms against 6.0 ms). No Pi-class
 > measurement is needed to call it.
 >
 > The fallback claim built to survive this — that the lattice reports spurious

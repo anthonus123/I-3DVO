@@ -93,6 +93,47 @@ in **every** run; together they collide in one. `const 0.50` at 4 Hz clears
 0/80, so the requirement is not extreme rate — it is *some* re-planning plus
 *some* margin.
 
+### Repeated at the one density that does not saturate
+
+The moderate baseline sits at 80/80, which is a ceiling rather than headroom, so
+the 2×2 above is measured against a saturated corner. It was therefore re-run at
+the **sparse** density (`N = 4`, `d_sens = 10 m`), where the no-margin arm is
+36/80 and nothing is at a ceiling. Same seed as the sparse rows of the main
+sweep, `n = 80`, run 2026-08-02; `results/multi/margin_rate_sparse.json`:
+
+| | commit-once | 20 Hz re-planning |
+|---|---|---|
+| **no margin** | 80/80 | **36/80** |
+| **`const 0.50 m`** | 80/80 | **0/80** |
+
+It holds, and it is **sharper** here, because the two mechanisms are no longer
+symmetric:
+
+- **re-planning alone helps but is not enough** — 80/80 → 36/80;
+- **the margin alone does not help at all** — 80/80 → 80/80;
+- **together they clear every run** — 0/80.
+
+So the asymmetry is worth stating with the result: re-planning is partially
+effective on its own and a margin is not effective on its own, and the
+combination is what works. `const 0.10` also clears 0/80 here, so the sparse
+density does not discriminate between margin sizes — only between having one and
+not.
+
+The conservatism numbers at this density are meaningful (collisions are 0, so
+the separation percentile is computed over survivors rather than over runs cut
+off at `rpz`):
+
+| arm @ 20 Hz | collisions | median turn | 5th-pct separation |
+|---|---|---|---|
+| none | 36/80 | 0.42° | — (saturated with collided runs) |
+| `const 0.10` | 0/80 | 0.65° | 1.080 m |
+| `const 0.50` | 0/80 | 0.66° | **1.479 m** |
+| `scaled τ = 0.43` | 0/80 | 0.55° | 1.000 m |
+
+`const 0.50` buys 0.48 m more clearance than `const 0.10` for **0.01° more
+turn**, and the manoeuvre-scaled arm buys the least clearance of the three. That
+is the conservatism axis of §A answering against the scaled form a second time.
+
 This corrects a reading the repo was drifting toward. `experiment_dynamic_ownship`
 scores 0/480 with a rigid-body ownship and was being read as "re-planning
 absorbs the vehicle's lag". It does not. That experiment runs at the `multi/`

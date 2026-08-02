@@ -59,12 +59,16 @@ Milliseconds per decision, this desktop:
 
 | `N` | 4096-point lattice | exact | ratio |
 |---|---|---|---|
-| 1 | 0.570 | 5.442 | **9.6×** |
-| 2 | 0.715 | 11.430 | 16.0× |
-| 4 | 1.086 | 19.036 | 17.5× |
-| 8 | 1.761 | 40.232 | 22.9× |
-| 16 | 3.101 | 78.062 | 25.2× |
-| 32 | 5.915 | 150.369 | 25.4× |
+| 1 | 0.565 | 5.216 | **9.2×** |
+| 2 | 0.719 | 11.255 | 15.7× |
+| 4 | 1.093 | 19.130 | 17.5× |
+| 8 | 1.783 | 39.220 | 22.0× |
+| 16 | 3.143 | 76.780 | 24.4× |
+| 32 | 6.019 | 148.548 | 24.7× |
+
+Run twice, the second time as the file of record. The accuracy and
+infeasibility tables above are **identical** between the two runs (the search is
+deterministic); the timings differ by 1–3 %, which is this desktop's noise.
 
 §1 required it to **beat** the lattice on this desktop and on Pi-class
 hardware. It is 10 to 25 times slower here, so the Pi measurement is moot. The

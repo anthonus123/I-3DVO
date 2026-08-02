@@ -12,19 +12,41 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   `pyproject.toml`, 325 passing tests, the thesis PDF, `CLAUDE.md` and this log. **All four
   thesis stages are ported**, plus a fifth bridging them to a simulator and a sixth
   (`multi/` + `paper/`) extending the law beyond one intruder.
-- **THE RESEARCH DIRECTIONS ARE FIXED IN WRITING, AND THE FIRST ONE'S MACHINERY
-  IS BUILT BUT UNRUN (2026-08-01d).** `paper/DIRECTIONS.md` holds five candidate
-  directions, each with a novelty argument against the searched literature and
-  **the experiment that would refute it**, plus the reading of that experiment
-  fixed *before* it returns. Its first finding is about the existing draft:
-  §5's own measurements say the whole-sphere search buys nothing over Jenie's
-  twelve planes, so **the search is the tool and the contribution has to be
-  elsewhere.** Two claims were narrowed by searching rather than by argument —
-  direction B's is not "inflate by the tracking error" (tube MPC does that) but
-  "standard practice inflates by a **constant**, and the inflation must scale
-  with the manoeuvre", and direction A's survival is now conditional on what
-  `ClearPath` actually does in 3-D. **Nothing has been measured yet**: no
-  lag/margin result exists anywhere under `results/`.
+- **THE DIRECTIONS HAVE BEEN RUN, AND THREE OF THEM ARE DEAD BY THEIR OWN
+  PRE-REGISTERED TESTS (2026-08-02).** `paper/DIRECTIONS.md` held five candidate
+  directions, each with the experiment that would refute it and the reading of
+  that experiment fixed before it returned. Four experiments later:
+
+  - **Direction B is dead at `N = 1`** (`results/chapter2/LAG_MARGIN.md`). The
+    discriminating cell is flat at zero in every arm, so by the rule fixed in
+    advance there is **no evidence for scaling**; `const 0.75 m` matches or
+    beats the best lag arm everywhere; and at `d_sens = 4 m` every margin arm is
+    *worse* than no margin. Mechanism, and it was not on the section's list of
+    ways to die: a margin widens `α_vo`, pushing the conic hyperbolic and
+    handing the encounter to Eq (2.30) — 0 firings at 3 m in the baseline
+    against 113 with `τ = 0.50`.
+  - **Direction B is dead at `N > 1` too, and so is the hypothesis that replaced
+    it** (`results/multi/MARGIN_RATE.md`). Both kill conditions of
+    `MARGIN_CRITERION.md` §A fired, including the one guarding this session's
+    own amendment.
+  - **Direction A is dead** (`results/multi/EXACT.md`). Optimality passes — a
+    65536-point lattice never beats it, at any `N` — but it buys **0.02–0.08°**,
+    not the prototype's claimed 1.10°, and it runs **9.6–25× slower**.
+  - **Direction A's novelty question is settled in its favour and it does not
+    matter**: `ClearPath` does not admit a fixed-speed constraint (verified
+    against the full text), so the claim was available; it is the measurements
+    that removed it.
+
+- **THE SURVIVING RESULT: THE MARGIN AND THE RE-PLANNING RATE ARE COMPLEMENTS
+  (2026-08-02).** Rigid-body ownship, converging traffic, `n = 80`:
+  **no margin at 20 Hz collides 80/80; `margin = 0.5` commit-once collides
+  80/80; both together collide 1/80** (and 0/80 at 4 Hz). Neither is sufficient.
+  This **corrects a row of `paper/README.md`**: `experiment_dynamic_ownship`'s
+  0/480 was being read as re-planning absorbing the vehicle's lag, but it runs
+  at the default `margin = 0.5` — the margin was doing the work and the
+  re-planning was taking the credit. A manoeuvre-scaled margin is worse than a
+  constant on every axis measured, and the speed ladder repairs what the margin
+  costs (feasible set emptied in 19/80 runs → 1/80, collisions 7 → 1).
 - **A planning margin is derived from velocity lag, and it is inert until asked
   for (2026-08-01d).** A velocity obstacle assumes the ownship *is* flying the
   escape velocity; it is flying *toward* it. For a first-order lag the whole
@@ -271,7 +293,38 @@ a large result — and it is a single designed encounter.
 
 ## Next
 
-**0. Run the lag-margin sweep.** This is the top item: the machinery is built,
+**0. Rewrite the paper around what survived.** This is now the top item and it
+is writing, not measuring. `paper/multi_intruder.tex` still presents the
+continuum sphere search as its contribution, which `DIRECTIONS.md` §0 already
+called wrong and `results/multi/EXACT.md` has now closed off from the other
+side — the search is not merely unnecessary, it is *provably* within 0.03° of
+optimal at 4096 points, so there is nothing left to claim there. The spine the
+measurements support:
+
+   - **the complement result** (`results/multi/MARGIN_RATE.md`) — margin and
+     re-planning are both necessary and neither is sufficient, with the 2×2;
+   - **the search is fully ablated** — breadth (plane family) and exactness
+     (`EXACT.md`) both measured not to matter;
+   - **the margin form does not matter either, but its presence does** — the
+     manoeuvre-scaled derivation is measured to be decoration at `N = 1` and
+     `N > 1`;
+   - **the speed ladder repairs what the margin costs** (19/80 → 1/80 emptied
+     feasible sets, collisions 7 → 1);
+   - the existing negatives: the flat benchmark, commit-once, reciprocity.
+
+   Three claims died by pre-registered tests this session and the write-up is
+   stronger for saying so. `paper/README.md`'s claim table is already updated,
+   including the one row that was **wrong** (see `## Status`).
+
+**0a. (DONE 2026-08-02.) Run the lag-margin sweep.** Ran, and the kill
+condition fired — `results/chapter2/LAG_MARGIN.md`. The `n = 200` validity gate
+passes bit-identically (1/1 at 4 m, 27/27 at 3 m). `sim/experiment_lag_offset.py`
+is **still never run**; it is now much less interesting, since the margin it
+would bound the error of has been measured not to help, but it is cheap and
+would close the file.
+
+**0-old. Run the lag-margin sweep.** (Superseded by 0a; kept for the reading it
+fixes, which was applied verbatim.) The machinery is built,
 the validity gate is a test, and *how the result will be read is already fixed
 in writing* (`paper/DIRECTIONS.md` §2), so the only thing left is to run it and
 report what comes back. `python3 -m sim.experiment_lag_margin`. Four arms
@@ -299,7 +352,19 @@ sweep existed and none of them negotiable afterwards:
    is systematically larger, the margin is optimistic and that is a limitation
    to state, not a bug.
 
-**0b. Settle `ClearPath`, because it decides whether direction A exists.**
+**0b. (DONE 2026-08-02.) `ClearPath` is settled and direction A did exist —
+then died on measurement instead.** It does **not** admit a fixed-speed
+constraint: objective is Euclidean deviation from a desired velocity with `‖v‖`
+free, its exactness lemma depends on that, extra velocity bounds are met by
+*removing the furthest agent*, and the polynomial-time claim is stated for
+dimension two. `CSORCA` is now in `references.bib` and verified likewise
+(planar; its own future work is vertical manoeuvres *not* combined with
+horizontal ones). Quotations in `results/multi/literature.md`. **Still
+unverified from that item:** the 2025 *Aerospace Science and Technology* 3-D VO
+paper (403 from ScienceDirect), `tan2020three`, whether any ORCA-3-D variant
+keeps the cone rather than linearising it, and the spherical-arrangement search.
+
+**0b-old. Settle `ClearPath`, because it decides whether direction A exists.**
 `guy2009clearpath` calls itself a quadratic optimisation tested in 3-D
 workspaces. Direction A rests entirely on fixing `|v| = s` making the feasible
 set non-convex, so the problem stops being a QP. **If ClearPath already admits a
