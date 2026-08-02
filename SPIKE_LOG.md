@@ -9,7 +9,7 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
 ## Status
 
 - **Repo holds `i3dvo/` + `flight/` + `rl/` + `sim/` + `aas/` + `ros2/` + `multi/`**,
-  `pyproject.toml`, 325 passing tests, the thesis PDF, `CLAUDE.md` and this log. **All four
+  `pyproject.toml`, **341 passing tests**, the thesis PDF, `CLAUDE.md` and this log. **All four
   thesis stages are ported**, plus a fifth bridging them to a simulator and a sixth
   (`multi/` + `paper/`) extending the law beyond one intruder.
 - **THE DIRECTIONS HAVE BEEN RUN, AND THREE OF THEM ARE DEAD BY THEIR OWN

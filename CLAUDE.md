@@ -520,6 +520,39 @@ Three facts a future session must not re-derive or accidentally reverse:
   measured; neither replaces the other. What survives both: commit-once is safe
   at `N = 1` and unsafe at every `N > 1` measured.
 
+**The margin and the re-planning rate are COMPLEMENTS, not substitutes, and the
+repo previously had this attribution wrong.** Measured 2026-08-02,
+`multi/dynamic_stream.py` + `experiment_margin_rate`, `n = 80`, rigid-body
+ownship in converging traffic (`results/multi/MARGIN_RATE.md`). At the sparse
+density, where nothing saturates: **re-planning alone 36/80 collisions, a
+`margin = 0.5` alone 80/80, both together 0/80.** Re-planning alone helps and is
+not enough; a margin alone does not help at all. `experiment_dynamic_ownship`'s
+0 collisions in 480 were being read as "re-planning absorbs the vehicle's lag" —
+it runs at the default `margin = 0.5`, so the margin was doing the work. Do not
+restore that reading.
+
+**A manoeuvre-scaled margin `μ = τ‖Δv‖` is measured to be decoration, twice.**
+At `N = 1` on Chapter 2's population (`results/chapter2/LAG_MARGIN.md`) the
+discriminating cell is flat at zero in every arm, `const 0.75 m` matches or
+beats the best lag arm everywhere, and at `d_sens = 4 m` *every* margin arm is
+worse than no margin — because inflating `rpz` widens `α_vo`, pushes the conic
+hyperbolic and hands the encounter to Eq (2.30) (0 gain firings at 3 m baseline
+against 113 at `τ = 0.50`). At `N > 1`, `const 0.50 m` matches or beats
+`scaled τ = 0.43` at every decision rate. `sim/lag_margin.py` and the `lag_tau`
+plumbing are kept, default 0 and bit-identical when unasked; they are a measured
+negative, not a pending improvement.
+
+**The sampled search is essentially optimal, so search is a closed question.**
+Measured 2026-08-02, `multi/exact.py` + `experiment_exact`
+(`results/multi/EXACT.md`). An exact-in-azimuth solver — cone boundary is a real
+quartic in `tan(φ/2)`, 0 disagreements with dense sampling in 400,000 samples —
+beats the shipped 4096-point lattice by **0.02–0.08° of median turn** at
+`N = 1…32`, and is **9.2–24.7× slower**. A 65536-point lattice never beats the
+exact solver. The lattice also never wrongly reports the feasible set empty (0
+in 900 encounters). Together with the plane-family results, search **breadth**
+and search **exactness** are both measured not to matter. Do not re-open this as
+an algorithms contribution.
+
 **The planning margin must exceed the position error.** Measured 2026-08-01,
 `experiment_sensing_noise`: at the 1 m drift the thesis reports in flight, the
 default `margin = 0.5` collides in 6/200 encounters; `margin = 1.0` collides in
