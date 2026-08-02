@@ -40,10 +40,13 @@ from .dynamics import (STATE_DYN, dynamic_derivative, rebuild_dcm,
                        rotm_to_euler_xyz)
 from .integrator import DYNAMIC, KINEMATIC, simulate
 from .pid import chapter2_gains
+from .monte_carlo import SENSING_DISTANCES
 from .scenario import sample_encounter
 from .velocity_obstacle import METHOD_OPTIMAL
 
 SEED = 20260727
+# A subset of `SENSING_DISTANCES`; 8 m adds nothing here, since nothing
+# collides above 6 m in any column.
 SENSING = (10.0, 6.0, 4.0, 3.0, 2.0)
 
 # The configurations, as (label, lag_tau, plan_margin).
@@ -117,13 +120,31 @@ def run_cell(job):
             "min_clearance": min(clearances) if clearances else None}
 
 
+def cell_seed(d_sens, seed=SEED):
+    """The seed `results/table_2_2.json` used at this sensing distance.
+
+    Keyed off the position in `sim.monte_carlo.SENSING_DISTANCES`, NOT off the
+    position in whatever list this experiment happens to sweep. `cell_jobs`
+    derives its per-distance seed as `seed + i` over the canonical tuple, so a
+    sweep that omits 8 m and indexes its own list draws different encounters and
+    its baseline arm silently stops reproducing the published cells. Caught
+    before reading the first result, and it is exactly the kind of mismatch that
+    would have been read as "the margin changed the baseline".
+    """
+    if d_sens in SENSING_DISTANCES:
+        return seed + SENSING_DISTANCES.index(d_sens)
+
+    return seed + len(SENSING_DISTANCES)
+
+
 def jobs(runs, sensing, seed=SEED):
-    for i, d_sens in enumerate(sensing):
+    for d_sens in sensing:
         for label, tau, margin in CONFIGURATIONS:
-            yield (d_sens, label, tau, margin, runs, seed + i, DYNAMIC)
+            yield (d_sens, label, tau, margin, runs, cell_seed(d_sens, seed), DYNAMIC)
         # The kinematic ownship is the zero-lag ceiling; it is what says the
         # escape directions were never the problem.
-        yield (d_sens, "kinematic ceiling", 0.0, 0.0, runs, seed + i, KINEMATIC)
+        yield (d_sens, "kinematic ceiling", 0.0, 0.0, runs,
+               cell_seed(d_sens, seed), KINEMATIC)
 
 
 def report(cells, sensing):
