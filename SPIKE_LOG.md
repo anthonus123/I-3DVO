@@ -530,9 +530,16 @@ for the constant-speed constraint.
   measurement stands, the attribution did not. `experiment_dynamic_ownship`
   runs at the default `margin = 0.5`; the margin was doing the work and the
   re-planning was taking the credit.
-- **The composition prediction held.** A margin empties the feasible set in
-  19/80 runs; the speed ladder brings that to 1/80 and improves collisions 7 → 1
-  rather than trading them back.
+- **The composition prediction held, and then generalised.** A margin empties
+  the feasible set in 19/80 runs; the speed ladder brings that to 1/80 and
+  improves collisions 7 → 1 rather than trading them back. Run again on the
+  *constant* margin (the gap flagged as "a reviewer will ask"), the ladder is a
+  **strict improvement on every axis**: with `const 0.50` it takes infeasible
+  cycles 14/35/30 → **0** at 20/4/1 Hz and residual collisions 1/0/2 → **0**, at
+  a slightly *smaller* median turn and *larger* clearance — and at the sparse
+  density, where it is not needed, the two arms are identical to four decimals.
+  **The default is deliberately not changed**; `speed_gains=(1.0,)` is
+  bit-identical to the pre-ladder behaviour the published tables rest on.
 - **Direction A: condition 1 passes, condition 2 fires.** The arc decomposition
   disagrees with dense sampling on **0 of 400,000** samples; a 65536-point
   lattice never beats the exact solver at any `N` from 1 to 32. But it buys
@@ -569,6 +576,10 @@ for the constant-speed constraint.
   is why the 2×2 was repeated at sparse. The dense and very-dense rows carry no
   comparison at all (69–80 of 80 in every arm) and are reported only for the
   turn-IQR trend.
+- **The recommended configuration is recorded but not shipped as a default.**
+  Moving `multi/policy.py`'s `speed_gains` to `(1, 2, 3)` would silently change
+  numbers already in `paper/multi_intruder.pdf`. Whoever re-runs those tables
+  owns that decision.
 - **`select_verified` is a mechanism without a demonstrated need** — 0 spurious
   empties in the scoped population, ~4 % of reported empties in a much denser
   one. Do not present it as a result.

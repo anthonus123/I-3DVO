@@ -159,10 +159,43 @@ from 7 to 1 rather than trading them away. So the thesis's own contribution 2
 composes with an inflated protected zone, which is a result about the thesis's
 law and not about the margin form that happened to host it.
 
-**Not measured, and a reviewer will ask:** the ladder was run only on the
-scaled arm. Whether it also improves `const 0.50` (already at 1/80 and 0/80) is
-untested, and the honest statement is that the composition is demonstrated, not
-that it is optimal.
+### The ladder on the constant margin too — measured 2026-08-02
+
+The paragraph here previously said the ladder had been run only on the scaled
+arm, that whether it also improves `const 0.50` was untested, and that the
+composition was therefore demonstrated rather than shown optimal. That gap is
+now closed. `results/multi/margin_rate_ladder.json`, same seeds, `n = 80`:
+
+| density / rate | arm | collisions | infeasible cycles | 5th-pct sep | median turn |
+|---|---|---|---|---|---|
+| moderate 20 Hz | `const 0.50` | 1 | 14/80 | 1.3095 m | 5.622° |
+| moderate 20 Hz | **+ ladder** | **0** | **0/80** | **1.3369 m** | **5.613°** |
+| moderate 4 Hz | `const 0.50` | 0 | 35/80 | 1.2207 m | 9.842° |
+| moderate 4 Hz | **+ ladder** | **0** | **0/80** | **1.2540 m** | **9.419°** |
+| moderate 1 Hz | `const 0.50` | 2 | 30/80 | 1.0518 m | 21.065° |
+| moderate 1 Hz | **+ ladder** | **0** | **0/80** | **1.0845 m** | **20.797°** |
+| sparse 20 Hz | `const 0.50` | 0 | 0/80 | 1.4793 m | 0.660° |
+| sparse 20 Hz | **+ ladder** | 0 | 0/80 | 1.4793 m | 0.660° |
+
+**The ladder is a strict improvement on every axis measured, and free where it
+is not needed.** It removes *every* infeasible cycle (14, 35 and 30 → 0), takes
+the residual collisions to zero at all three rates, and does so at a **slightly
+smaller** median turn and a **slightly larger** clearance — so it is not buying
+safety with aggressiveness. At the sparse density, where `const 0.50` already
+has no infeasible cycles, the two arms are **identical to four decimal places**:
+the ladder never fires, which is exactly the inertness `multi/policy.py`
+promises for `speed_gains` that are not reached.
+
+So the composition claim is now a recommendation and not only a demonstration:
+**a margin, re-planning, and the speed ladder, together.** The margin makes the
+law safe, costs feasibility, and the thesis's own contribution 2 buys that back.
+
+**The default is deliberately not changed.** `multi/policy.py`'s
+`speed_gains=(1.0,)` is bit-identical to the pre-ladder behaviour and the
+paper's published tables depend on that. Changing it to `(1, 2, 3)` on the
+strength of this table would silently move numbers already in print. The
+recommendation is recorded here and in `paper/README.md`; the decision to move
+the default belongs to whoever re-runs those tables.
 
 ## Mechanism check: the prediction held, the conclusion it supported did not
 
