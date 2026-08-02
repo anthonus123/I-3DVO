@@ -221,6 +221,79 @@ margin" relies on — the minimiser lies **on the boundary** of some obstacle �
 and the prior art for solving the union exactly rather than by convex
 relaxation; planar and reciprocal, whereas ours is 3-D and one-sided.
 
+**Settled 2026-08-02 against the full text** (UNC tech report 09-006, the
+ClearPath preprint; the SCA version is paywalled and the ACM/EG/ResearchGate
+copies all refused). This was `DIRECTIONS.md` §6.3's sharpest open question,
+because **direction A dies if ClearPath already admits a fixed-speed constraint
+in 3-D.** It does not, on four counts, each quoted from that text:
+
+- **Speed is a free variable.** The objective is `Minimize ‖v_new_A − v_des_A‖₂`
+  — Euclidean deviation from a desired velocity over the whole velocity space.
+  There is no constraint on `‖v‖` anywhere in the formulation.
+- **The exactness lemma depends on that.** Lemma 1: "If `v_des_A` is inside PCR,
+  `v_new_A` must lie on the boundary segment of the FVO of one of the
+  neighbors." The argument is that the minimiser of a Euclidean distance to an
+  interior point, over the complement of a union of convex sets, is attained on
+  the union's boundary. Fix `‖v‖ = s` and the objective becomes angular distance
+  on a sphere and the desired velocity is not in the ambient feasible space at
+  all; Lemma 1's argument does not transfer, which is exactly why the
+  constant-speed problem needs the arc characterisation of direction A.
+- **Extra velocity constraints are handled by discarding obstacles, not by
+  inclusion.** "In case the optimal solution to the quadratic optimization
+  problem doesn't satisfy these bounds, we relax the constraints by removing the
+  furthest agent from A, and recompute the optimal solution by considering only
+  `N − 1` agents." So kinodynamic bounds are enforced by dropping intruders
+  until the answer happens to comply — acceptable for crowd animation, not for a
+  safety case, and the opposite of what a fixed-speed escape requires.
+- **It is planar, and the polynomial-time claim is stated for the plane.** "We
+  also assume that the agents are moving on a 2D plane, though our approach can
+  be extended to handle agents moving in 3D space" — one sentence, no
+  formulation — and "It has a polynomial time solution when the dimensionality
+  of the constraints is constant – **two in our case**." Its constraints are
+  `4N` *linear* ones (two cone edges, a truncated-time bound in which the exact
+  boundary curve `γ_AB` is deliberately replaced by "a conservative linear
+  approximation `Γ_AB`", and a side-choice constraint), so even in the plane the
+  truncation is linearised.
+
+**Conclusion: direction A survives, and the claim it may make is narrower and
+better defined than before.** Not "the first exact solver for a union of
+velocity obstacles" — ClearPath is that, in the plane, with speed free. The
+claim is the exact **constant-speed** case, where the fixed-speed constraint is
+what removes the problem from the QP/arrangement family ClearPath belongs to.
+Cite ClearPath as the prior exact treatment and say precisely which assumption
+differs.
+
+**`durand2018csorca` — Durand, *Transportation Research Part C* 96:366–379,
+2018.** CSORCA: constant-speed optimal reciprocal collision avoidance for air
+traffic. It exists because ORCA degenerates when agents cannot change speed —
+Durand's §1 notes the failure "occurs when two similar speed aircraft which can
+only change headings converge". Each pair defines two semi-planes; their
+intersection is "a convex constraint surface `C_i`", intersected with "the arc
+`A_i` of possible aircraft `i` turning range" to give the arc of conflict-free
+headings, and the new heading is the one closest to the ideal heading.
+*Relation:* **the closest prior art for the constant-speed constraint, and it
+must be cited** — `DIRECTIONS.md` §6 flagged its absence and it is now in
+`references.bib`. Verified against the full text (open copy, ENAC HAL
+`hal-01903018`), and the characterisation `DIRECTIONS.md` gave it holds on both
+counts, with two additions that matter:
+
+- **Planar, by the author's own account of what is left to do.** The simulations
+  are "in the horizontal plane", and the conclusion's next step is "to add
+  vertical maneuvers to the model" — and even then, "the vertical option will
+  **not** be combined with a horizontal maneuver". So the state of the art in
+  constant-speed reciprocal avoidance is planar, with a segregated 2.5-D
+  extension named as future work. A genuinely 3-D constant-speed treatment is
+  open, which is the gap directions A and C sit in.
+- **The convexification is admitted to lose the guarantee.** When the semi-plane
+  intersection is empty, "every semi-plane is equally slightly moved until an
+  intersection appears. The convex `C_i` does not guarantee a conflict free
+  maneuver anymore, but it remains close to the conflict free domain." That is
+  the linearised family conceding exactly the failure mode our non-convex
+  formulation is built to avoid: the dense/close-range case where a half-plane
+  relaxation reports infeasible or unsafe where an exact treatment still finds
+  an escape. Quote it rather than assert it — it is a stronger argument for the
+  exact set than anything we could measure.
+
 **`gopalakrishnan2017prvo` — Gopalakrishnan et al., IROS 2017, 1089–1096.**
 PRVO: propagates Gaussian uncertainty in neighbours' positions and velocities
 through the reciprocal velocity obstacle and enforces a chance constraint, so
