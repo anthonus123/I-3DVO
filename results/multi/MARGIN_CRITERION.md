@@ -6,6 +6,14 @@ row was produced**. Same discipline as `results/chapter2/CRITERION.md`,
 claim, the arms, and the reading are fixed here so the result cannot be talked
 into working afterwards.
 
+> **AMENDED 2026-08-02, after a calibration run and before any collision row
+> existed.** The bracket-validation step below did what it was written to do:
+> it fired, and it revealed that the question posed underneath was the wrong
+> one. §A at the end of this file records the calibration numbers, the finding,
+> and the corrected experiment. **Everything between here and §A is the
+> original text and is left standing unedited** — it is superseded, not
+> retracted, and the audit trail is the point. Where the two disagree, §A wins.
+
 ---
 
 ## Why this experiment exists, and why the N = 1 version is not enough
@@ -169,3 +177,127 @@ Chosen because `experiment_ladder_closed_loop` measured a kinematic ownship at
 `N = 96, d_sens = 3.5 m` colliding **22/80**, so headroom exists at the bottom
 of this table, and a rigid-body ownship can only do worse. `sparse` is the
 over-conservatism control and is expected to be near zero in every arm.
+
+---
+
+# §A. Amendment, 2026-08-02 — the calibration fired, and it changed the question
+
+Written after the calibration run below and **before any collision row of the
+amended experiment existed**. No arm had been scored when this was written.
+
+## What the calibration measured
+
+`multi/dynamic_stream.py` was smoke-run at `count = 16`, `d_sens = 6 m`,
+`spawn_range = 7 m`, `τ = 0.43 s`, no fixed margin, and the inflation it
+actually applied was recorded per decision:
+
+| statistic of the applied `μ` | value |
+|---|---|
+| mean | **0.040 m** |
+| median | 0.025 m |
+| p90 | 0.088 m |
+| p95 | 0.098 m |
+| **max** | **0.117 m** |
+
+Against a pre-registered constant bracket of `[0.25, 1.50]` and the paper's own
+default `margin = 0.5`. So the bracket condition fired: the scaled arm's mean
+inflation is a **sixth** of the smallest constant rung it was to be tested
+against. Under the original text that voids the sweep.
+
+## Why `μ` is small, and why that is not a bug
+
+The obvious reading — that the closed form is being mis-discretised, with the
+current velocity substituted for the velocity at which the command was issued —
+was checked and is **wrong**. The instrumented decision trace:
+
+| `t` [s] | turn [deg] | `μ` [m] | tracking error [m/s] |
+|---|---|---|---|
+| 3.95 | 15.59 | 0.117 | 0.000 |
+| 4.00 | 13.26 | 0.099 | 0.228 |
+| 4.05 | 11.54 | 0.087 | 0.202 |
+| 4.20 | 5.83 | 0.044 | 0.104 |
+| 4.45 | 2.28 | 0.018 | 0.041 |
+
+`corr(turn, μ) = 0.9999` across all 71 decisions, and the first cycle of the
+manoeuvre carries the full value: a 15.59° turn at 1 m/s is `‖Δv‖ = 0.272 m/s`,
+so `τ‖Δv‖ = 0.117 m`, which is exactly what was applied. The decay afterwards is
+correct, not lossy, because **`obstacle.build` is called with the ownship's
+actual current position and velocity every cycle**. The displacement already
+accrued is therefore in the geometry, and `μ` only ever has to cover the
+displacement still to come. Planning from where you are and inflating by the
+offset you will accrue from here is self-consistent.
+
+## The finding: the margin and the re-plan rate are substitutes
+
+That is the result, and it is worth more than the comparison it displaced.
+
+A vehicle that **commits once** must carry the whole manoeuvre's lag offset in
+its margin — Chapter 2's `ode4.m` gate is exactly that, and it collides 245/500
+at `d_sens = 4 m`. A vehicle that **re-plans at 20 Hz** never accumulates the
+offset in the first place, because every cycle re-plans from the displaced state
+it has actually reached. Its peak required inflation here is `0.117 m` against
+`rpz = 1 m` — about a tenth of the protected zone.
+
+This names a mechanism the repo had already measured three times without
+connecting: `experiment_dynamic_ownship`'s 0 collisions in 480 with a rigid-body
+ownship (re-planning absorbed the lag), Chapter 2's dynamic-column collapse
+(commit-once did not), and `paper/DIRECTIONS.md` §5's "re-planning is what
+matters". It also closes the multi-intruder chain: commit-once breaches 79 % of
+converging `N = 2` encounters, so one **must** re-plan at `N > 1` — and
+re-planning is what makes the margin nearly free.
+
+## The corrected experiment
+
+**Decision period on one axis, margin arm on the other.** The original design
+held the decision period at 20 Hz, which is precisely where the margin cannot
+matter, so it could only ever have returned "the constant wins" as an artefact.
+
+Kill conditions, and this design has somewhere they can actually fire:
+
+1. **At 20 Hz all margin arms must converge.** If they do not, substitution is
+   wrong and this amendment's finding is dead.
+2. **At long decision periods the scaled arm must separate from every constant**,
+   with no single constant matching it at both ends of the decision-period axis.
+   If one does, the scaling claim is dead — the outcome `DIRECTIONS.md` §6.5
+   already declared allowed — and the honest report is that the derived form is
+   decoration and re-planning is the whole story.
+3. **Headroom, unchanged from the original text**, and now confirmed rather than
+   assumed: the calibration run collided at `t = 9.27 s` at `count = 16`,
+   `d_sens = 6 m` with no margin at all. The precondition is met at moderate
+   density, not only at `count = 96`.
+
+Decision periods: **0.05 s (20 Hz), 0.25 s, 1.00 s, and commit-once**
+(`replan=False`), fixed now.
+
+**Corrected constant bracket.** Constants must bracket the scaled arm's
+**maximum** applied inflation, `μ_max ≈ 0.12 m`, not its mean — the max is the
+quantity that has to be covered. Rungs: **0.05, 0.10, 0.15, 0.25, 0.50 m**. The
+0.50 rung is retained because it is `multi/`'s own published default and a
+reader will ask what it does here.
+
+## The conservatism axis, with its direction named
+
+Stated now so it cannot become a post-hoc consolation prize. A tie on collisions
+is a **positive** outcome for the scaled arm if and only if it also shows:
+
+> **equal or better 5th-percentile separation at a strictly smaller median
+> commanded turn** than the best constant, at the sparse density.
+
+Anything less than both is a tie, and is reported as a tie.
+
+## What carries over unchanged from the original text
+
+`τ = 0.43 s` is still measured by `sim.experiment_lag_margin.velocity_time_constant()`
+and is still not a swept parameter. The collision test is still scored against
+`rpz` in every arm. The densities in the table above are unchanged. The
+mechanism check (turn IQR against density) is unchanged. `n = 80` per cell and
+the Bonferroni requirement are unchanged.
+
+## Relation to the `N = 1` sweep
+
+`sim/experiment_lag_margin.py` runs Chapter 2's population under the `1e-5`
+re-plan gate, which commands exactly one escape per run. That is the
+**commit-once end of this experiment's decision-period axis**, on a different
+population and a different law. The two are therefore not a caveat on each
+other — they are the two ends of one curve, and the write-up should present them
+that way.
