@@ -97,6 +97,26 @@ benchmark. **Venue.** RA-L / ICRA, as an algorithms contribution.
 
 ## 2. Direction B — the escape a VO computes is not the escape a quadrotor flies
 
+> **RUN 2026-08-02, AND THE KILL CONDITION FIRED. `results/chapter2/LAG_MARGIN.md`.**
+> The reading fixed below was applied without amendment and it says: **no
+> evidence for scaling.** The discriminating cell (`d_sens = 10 m`) is flat at
+> zero in every arm; `const 0.75 m` matches or beats the best lag arm at every
+> distance; and at `d_sens = 4 m` the margin makes things *worse*, taking the
+> baseline's 1/200 to 3–7/200 in all eight margin arms. Per the wording fixed
+> in §6.5, the manoeuvre-scaled form is **decoration** at `N = 1`.
+>
+> The mechanism was not on this section's list of three ways to die: a margin
+> widens `α_vo`, which pushes the conic hyperbolic, which hands the encounter to
+> Eq (2.30)'s speed increase — 0 firings at `d_sens = 3 m` in the baseline
+> against 113 with `τ = 0.50`. The margin does not add conservatism to the law;
+> it moves encounters into a different branch of it.
+>
+> **What survives is not this claim but the question underneath it**, and it
+> moved to `N > 1` with the decision *rate* as the axis rather than the margin
+> alone — `results/multi/MARGIN_CRITERION.md` §A. Chapter 2 commits once, so the
+> table above is the commit-once end of that axis. Do not cite this section's
+> claim anywhere; cite the negative result.
+
 **Claim.** The feasible set must be intersected with the set of velocities the
 vehicle can *reach before closest approach*, and the required time constant is
 measurable rather than assumed. A reachability-constrained selection should
@@ -282,16 +302,25 @@ items that would embarrass the paper if a reviewer found them first:
    ScienceDirect on this box).
 2. `tan2020three` — already the single most important outstanding item in
    `results/multi/literature.md`, still unverified.
-3. ORCA-3-D's exact formulation: does any variant keep the cone rather than
-   linearising it? Related and now the **sharpest** open question for direction
-   A: `guy2009clearpath` describes itself as formulating collision-free
-   navigation as a *quadratic optimisation* and as having been tested in 3-D
-   workspaces. Read the paper and settle two things exactly — whether its 3-D
-   form is exact or a linearised ORCA one, and whether it admits a **fixed-speed
-   constraint**. The whole distinction direction A rests on is that fixing
-   `|v| = s` makes the feasible set non-convex, so the problem stops being a QP;
-   if ClearPath already handles that in 3-D, direction A is an implementation
-   note and must be dropped.
+3. **SETTLED 2026-08-02 — direction A survives.** `guy2009clearpath` was read in
+   full (UNC tech report 09-006; the SCA version is paywalled). It does **not**
+   admit a fixed-speed constraint, on four counts recorded with quotations in
+   `results/multi/literature.md`: the objective is Euclidean deviation from a
+   desired velocity with `‖v‖` free; its exactness result (Lemma 1, the optimum
+   lies on the boundary of the union) depends on that objective; extra velocity
+   bounds are met by **removing the furthest agent** and re-solving until the
+   answer complies, not by constraining; and it is planar, with the
+   polynomial-time claim stated for "dimensionality of the constraints ...
+   **two in our case**" and 3-D given one sentence with no formulation.
+   `durand2018csorca` is now cited and verified likewise: planar, and its own
+   future work is to add vertical manoeuvres *not combined* with horizontal
+   ones, so 3-D constant-speed is open.
+   The claim direction A may make is therefore narrower and better defined than
+   the one written above: **not** the first exact solver over a union of
+   velocity obstacles — ClearPath is that, in the plane, with speed free — but
+   the exact **constant-speed** case, where fixing `|v| = s` is what removes the
+   problem from the arrangement/QP family. Still open from this item: whether
+   any ORCA-3-D variant keeps the cone rather than linearising it.
 4. A targeted search for spherical-arrangement / spherical-conic methods in
    collision avoidance, which the searches so far did not reach.
 5. **Constraint tightening by a tracking-error bound** — searched 2026-08-01,
