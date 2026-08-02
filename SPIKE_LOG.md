@@ -458,6 +458,128 @@ for the constant-speed constraint.
 
 ## Session history
 
+## Session 2026-08-02 (the directions were run; three died; one result survived)
+
+**Did**
+
+1. **Ran the lag-margin sweep** (`## Next` item 0, built last session and never
+   run). `n = 200` per cell, 1016 s, `results/chapter2/lag_margin.json`, written
+   up in `results/chapter2/LAG_MARGIN.md`. Applied `DIRECTIONS.md` §2's
+   pre-registered reading verbatim.
+2. **Settled `ClearPath`** (item 0b) against the full text of UNC tech report
+   09-006, the SCA version being paywalled and the ACM/EG/ResearchGate/academia
+   copies all refusing. Added `durand2018csorca` to `references.bib`, verified
+   against the open ENAC HAL copy. Both written into
+   `results/multi/literature.md` with quotations.
+3. **Built `multi/dynamic_stream.py`** — the rigid-body ownship in converging
+   traffic, which no runner combined — and **`multi/experiment_margin_rate.py`**,
+   the margin question at `N > 1` with the *decision rate* as the second axis.
+   `results/multi/MARGIN_RATE.md`, plus a sparse-density repeat.
+4. **Built `multi/exact.py`** — direction A's exact-in-azimuth solver — and
+   `multi/experiment_exact.py`. `results/multi/EXACT.md`.
+5. **Wrote `results/multi/MARGIN_CRITERION.md` before the harness existed**, then
+   **amended it before any row existed** when its own bracket check fired.
+6. Corrected a **wrong row** in `paper/README.md`'s claim table (see Verified).
+7. 21 new tests (`tests/test_exact.py`, `tests/test_dynamic_stream.py`).
+
+**Why**
+
+- *The decision rate had to become an axis.* The `N = 1` experiment holds
+  Chapter 2's `ode4.m` gate, which commands one escape per run; the `N > 1`
+  harness ran at 20 Hz. Those are the two ends of one axis and comparing them
+  as if they were one condition would have confounded the margin with the rate.
+  A calibration run showed the applied margin at 20 Hz is a sixth of the
+  smallest constant it was to be tested against, which is what forced the
+  redesign — and it happened before any collision was scored, which is the only
+  reason the redesign is legitimate rather than a rescue.
+- *The criterion's superseded text is left standing unedited.* The amendment is
+  additive and says "where the two disagree, §A wins". The audit trail is the
+  point; a criterion that can be silently rewritten is not a criterion.
+- *`select_verified` rather than replacing `policy.select`.* The published
+  tables depend on `select` being bit-identical at `speed_gains=(1.0,)`. The
+  hybrid lives in `exact.py` and pays for the exact search only on rungs the
+  lattice gave up on.
+
+**Verified**
+
+- **Direction B is dead at `N = 1`.** `d_sens = 10 m` — the cell §2 named as
+  discriminating — is flat at zero in every arm, so by the rule fixed in advance
+  there is **no evidence for scaling**. `const 0.75 m` matches or beats the best
+  lag arm at every distance. At `d_sens = 4 m` the baseline collides **1/200**
+  and *all eight* margin arms are worse (3–7). Mechanism, and it was not on the
+  section's list of ways to die: a margin widens `α_vo`, pushes the conic
+  hyperbolic and hands the encounter to Eq (2.30) — `gain_runs` at 3 m goes from
+  **0** in the baseline to **113** at `τ = 0.50`.
+- **The `n = 200` validity gate passes bit-identically** — 1 against 1 at 4 m,
+  27 against 27 at 3 m, `gain_runs` 0/0 — so the baseline arm *is*
+  `monte_carlo.run_cell` reached by another path. Checked before interpreting
+  anything, as §2.4 required.
+- **Direction B is dead at `N > 1`, and so is the hypothesis that replaced it.**
+  Both kill conditions of `MARGIN_CRITERION.md` §A fired. (i) At 20 Hz the arms
+  run 80 → 1, so they do not converge and the substitution finding — written
+  into the criterion by this session, hours earlier — is **wrong**. (ii)
+  `const 0.50 m` matches or beats `scaled τ = 0.43` at every rate, so the
+  scaling claim dies in §6.5's own words: decoration.
+- **The surviving result: margin and re-planning are complements.** At the
+  sparse density, where nothing saturates: no margin at 20 Hz **36/80**,
+  `margin = 0.5` commit-once **80/80**, both **0/80**. Re-planning alone helps
+  and is not enough; a margin alone does not help at all. Repeated at moderate
+  density (80/80, 80/80, 1/80).
+- **A row of `paper/README.md` was wrong and is corrected.**
+  "The rigid-body ownship does not defeat it, if it re-plans" (0/480) — the
+  measurement stands, the attribution did not. `experiment_dynamic_ownship`
+  runs at the default `margin = 0.5`; the margin was doing the work and the
+  re-planning was taking the credit.
+- **The composition prediction held.** A margin empties the feasible set in
+  19/80 runs; the speed ladder brings that to 1/80 and improves collisions 7 → 1
+  rather than trading them back.
+- **Direction A: condition 1 passes, condition 2 fires.** The arc decomposition
+  disagrees with dense sampling on **0 of 400,000** samples; a 65536-point
+  lattice never beats the exact solver at any `N` from 1 to 32. But it buys
+  **0.02–0.08°**, not the lost prototype's 1.10° — the prototype was measuring
+  against a version of itself that dropped double roots — and it is **9.2× to
+  24.7× slower**. The fallback claim is unsupported too: **0** spurious empty
+  feasible sets in 900 encounters.
+- **A real bug was found by testing, in the exact solver**, and its diagnosis
+  was wrong first. Companion-eigenvalue roots of a double root return as a
+  conjugate pair with a small imaginary part, so an `imag == 0` filter dropped
+  them; an intruder inside `rpz` makes `cos α = 0`, turning the quartic into a
+  perfect square where *every* root is double. The symptom was the fine lattice
+  beating the "exact" solver by 1–2°, and the plausible diagnosis — too coarse a
+  turn-angle scan — **appeared to work**, because quadrupling the scan fixed
+  every case. Only fixing the roots showed the scan had never been at fault:
+  180 steps and 720 now agree exactly, so `THETA_STEPS` went back to 180.
+- **`ClearPath` does not admit a fixed-speed constraint**, on four counts quoted
+  in `literature.md`. `CSORCA` is planar and its own future work is vertical
+  manoeuvres *not* combined with horizontal ones.
+
+**NOT verified / open**
+
+- **`min_separation_p5` in `experiment_margin_rate` is computed over collided
+  runs too**, which `CLAUDE.md` explicitly warns against — a collided run is cut
+  off at `rpz`, so its minimum is always ≈ `rpz`. The column is meaningful only
+  in the low-collision cells and is used only there. Recompute over survivors
+  before quoting it anywhere else.
+- **The constant bracket spans the scaled arm's mean but not its peak.** §A set
+  the rungs from a one-run calibration (`μ_max ≈ 0.12 m`); the population's is
+  1.15 m. This cannot rescue the scaled arm — the constants that beat it are
+  *smaller* than its peak — but it is a shortfall against the criterion's own
+  wording and is recorded as one.
+- **The moderate-density rate grid rests on a saturated baseline** (80/80). That
+  is why the 2×2 was repeated at sparse. The dense and very-dense rows carry no
+  comparison at all (69–80 of 80 in every arm) and are reported only for the
+  turn-IQR trend.
+- **`select_verified` is a mechanism without a demonstrated need** — 0 spurious
+  empties in the scoped population, ~4 % of reported empties in a much denser
+  one. Do not present it as a result.
+- **`sim/experiment_lag_offset.py` is still never run.** Much less interesting
+  now, since the margin it would bound the error of is measured not to help.
+- **Nothing was flown.** No SITL, no AAS, no hardware this session.
+- **`paper/multi_intruder.tex` has not been rewritten** — it still presents the
+  sphere search as its contribution. That is `## Next` item 0.
+
+**Next** — see `## Next` above.
+
 ## Session 2026-07-27 (orientation + repo scaffolding)
 
 **Did**

@@ -79,6 +79,8 @@ shortest spawn window; it selects seed 331, which is what the figures draw.
 | The speed ladder repairs what the margin costs | a margin empties the feasible set in 19/80 runs; with the ladder, 1/80, and collisions improve 7 → 1 rather than trading back |
 | Reciprocity degrades safety with fleet size | 16 vehicles all avoiding: 9/40 collisions vs 1/40 control, 5th-pct 0.66 m vs 1.42 m, 456 reversals vs 7 |
 | In closed loop the search set stops mattering | sphere, 12 planes and I-3DVO's 1 plane indistinguishable over 900 encounters |
+| **The sampled search is not just adequate, it is essentially optimal** | an exact-in-azimuth solver (closed-form arc endpoints, 0 disagreements with dense sampling in 400,000 samples) beats the shipped 4096-point lattice by **0.02-0.08 deg** of median turn at `N = 1..32`, and a 65536-point lattice never beats the exact solver. So search breadth *and* search exactness are both measured not to matter (`results/multi/EXACT.md`) |
+| ...and the exact solver is not worth flying | 9.2x slower at `N = 1` rising to 24.7x at `N = 32`; and the fallback claim that the lattice reports spurious empty feasible sets is unsupported at 0 in 900 encounters |
 | It costs 5-40x the thesis's 0.1 ms | 0.55 ms/decision at `N = 1`, 3.95 at `N = 32` on this desktop; a 4096-point sweep against a closed form |
 | The default margin does not survive the thesis's measured position error | at sigma = 1 m, 6 collisions in 200 at `mu = 0.5`; 0 at `mu = 1.0` |
 | The upward-only escape (D2) is a modest cost, and the speed ladder recovers it | 0.26% of feasible encounters lost at `N = 1`, 9.5% at `N = 16`; with the ladder, feasible 400/400 up to `N = 8` |
