@@ -91,6 +91,28 @@ says so in the abstract, in a related-work section, and in the conclusion, and
 `experiment_plane_family` measures the difference rather than asserting it. Two
 of the paper's results are consequently deflationary and are labelled as such.
 
+**Settled 2026-08-02, and it bounds what may be claimed next.** Two primary
+sources were read in full rather than from their abstracts, because
+`paper/DIRECTIONS.md` made a proposed direction conditional on each:
+
+- **`guy2009clearpath` does not admit a fixed-speed constraint.** Its objective
+  is Euclidean deviation from a desired velocity with `‖v‖` free; its exactness
+  lemma depends on that; it meets extra velocity bounds by *removing the
+  furthest agent* and re-solving; and its polynomial-time claim is stated for
+  "dimensionality of the constraints ... two in our case", with 3-D given one
+  sentence and no formulation. So an exact solver over a union of velocity
+  obstacles is **not** new — ClearPath is that, in the plane, with speed free —
+  and the only defensible claim is the exact **constant-speed** case.
+- **`durand2018csorca` is the closest constant-speed prior art and is now
+  cited.** Planar, reciprocal, half-plane linearised; its own conclusion names
+  vertical manoeuvres as future work and says they will *not* be combined with
+  horizontal ones. It also concedes that when its semi-plane intersection is
+  empty the relaxed convex set "does not guarantee a conflict free maneuver
+  anymore" — which argues for an exact non-convex feasible set better than any
+  measurement of ours.
+
+Quotations and the full argument: `results/multi/literature.md`.
+
 **Simulation only.** Nothing here has been flown. The `N = 1` agreement is against
 `i3dvo`, which reproduces 47 recorded 2021 runs bit-exactly, and that is the
 strongest available claim short of new flights. Section 7 of the paper lists the
