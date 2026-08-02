@@ -1,0 +1,243 @@
+# Research directions: what could be published, and what would kill each one
+
+Written 2026-08-01, before any of the experiments below were run. Same
+discipline as `results/chapter2/CRITERION.md` and `results/aas/SITL_CRITERION.md`
+— the claim and the test that refutes it are fixed first, so a direction cannot
+be talked into working after the fact.
+
+Every novelty argument here is made **against `results/multi/literature.md`**
+(30 verified references) plus the searches recorded in §6. Where a search was
+partial, it says so. This repo has a standing rule against first-of-its-kind
+claims, and it applies to everything below.
+
+---
+
+## 0. The problem with the current draft, stated first
+
+`paper/multi_intruder.pdf` presents the continuum generalisation of Jenie's
+twelve-plane search as its contribution. Its own measurements then say:
+
+- searching the whole sphere buys **0 cases in 400** over twelve planes at
+  `N ≤ 8`, median extra turn 0.03–0.12°; and
+- in closed loop the sphere, twelve planes and I-3DVO's single plane are
+  **indistinguishable** over 900 encounters.
+
+A reviewer will read the contribution and then read those rows. The measurements
+are right; the contribution is what is wrong. **The sphere search is the tool,
+not the result.** Everything below assumes that decision, and treats the existing
+1200-encounter apparatus as the experimental backbone that supports a *different*
+claim.
+
+What survives from the current draft as genuinely defensible, and should be
+retained as supporting results rather than headline ones: re-planning as a
+structural requirement, the margin, the flat-benchmark negative result, and the
+loss I-3DVO's single plane actually incurs (21/400 at `N = 4`, 50/400 at `N = 8`).
+
+---
+
+## 1. Direction A — an exact solver, not a sampled one
+
+**Claim.** The minimum-turn, speed-preserving escape from a union of `N`
+three-dimensional velocity obstacles can be computed **exactly**, in closed
+form, rather than by sampling the sphere.
+
+**The geometry, and it is checked (2026-08-01, prototype).** Fix a turn angle
+`θ` from the current heading; the candidate directions form a circle. Write a
+point on it as `u(φ) = cos θ·û + sin θ·(cos φ·e₁ + sin φ·e₂)` and let
+`w(φ) = s·u(φ) − v_j`. Because `|e₁| = |e₂| = 1` and `e₁·e₂ = 0`, **both**
+`w·a_j` and `|w|²` are affine in `(cos φ, sin φ)`:
+
+    w·a  = p + q cos φ + r sin φ
+    |w|² = |P|² + s² sin²θ + 2(P·Q) cos φ + 2(P·R) sin φ
+
+so the cone boundary `(w·a)² = cos²α·|w|²` is a **quadratic** in `(cos φ, sin φ)`
+— a quartic in `t = tan(φ/2)`, with closed-form roots. Each obstacle therefore
+blocks a set of arcs with **closed-form endpoints**, and the feasibility oracle
+on a level circle is exact in the azimuth dimension instead of sampled.
+
+**Measured today**, `scratchpad/exact_arc.py`, against the shipped
+`multi.obstacle.blocked_mask` as ground truth:
+
+- the arc decomposition disagrees with dense sampling (2000 points per circle)
+  on at most **0.05 %** of samples over 200 random circles, and every
+  disagreement is a sample adjacent to an arc endpoint;
+- against the shipped 4096-point lattice over 120 random encounters, the
+  exact-in-azimuth solver finds a turn **1.10° smaller on the median**, is
+  better in **99.2 %** of encounters, and is never worse by more than **0.13°**
+  — which is inside the 1° resolution of its own outer scan.
+
+**The risk, measured and not hidden.** As prototyped it is **slower** than the
+thing it replaces: 0.16 ms (`N = 1`) to 2.2 ms (`N = 16`) per level circle,
+against 0.01–0.20 ms for the entire 4096-point lattice sweep. The cost is
+`numpy.roots` (a companion-matrix eigenvalue per obstacle) and a Python loop
+classifying intervals. **The real-time claim rests entirely on fixing that**,
+by a closed-form quartic, vectorised interval classification, and replacing the
+180-step `θ` scan with exact event enumeration.
+
+**What would kill it.**
+
+1. *Optimality.* Exact event enumeration must never be beaten by a 65536-point
+   lattice on any encounter in the existing sweeps. If the lattice ever wins by
+   more than its own resolution, the boundary characterisation is wrong.
+2. *Speed.* It must beat the lattice at `N = 1…32` by a stated factor on this
+   desktop **and** on Pi-class hardware (the thesis flew a Pi 2). If it does
+   not, the real-time contribution dies and only an accuracy claim survives —
+   and an accuracy claim worth 1.1° is not a paper, because
+   `experiment_plane_family_dynamic` already showed that in closed loop a
+   difference of that size is invisible.
+3. *Novelty.* See §6: the constant-speed case is done in the plane
+   (`CSORCA`, Durand 2018) and the exact case is done in the plane
+   (`ClearPath`, Guy 2009). If an exact 3-D constant-speed treatment exists,
+   this reduces to an implementation note.
+
+**Cost.** ~2 days for the exact enumeration and its proof; ~1 day for the
+benchmark. **Venue.** RA-L / ICRA, as an algorithms contribution.
+
+---
+
+## 2. Direction B — the escape a VO computes is not the escape a quadrotor flies
+
+**Claim.** The feasible set must be intersected with the set of velocities the
+vehicle can *reach before closest approach*, and the required time constant is
+measurable rather than assumed. A reachability-constrained selection should
+remove most of Chapter 2's dynamic-column collapse without touching the law.
+
+**Why this repo can make the claim and others cannot.** The evidence is already
+measured here and it is unusually clean:
+
+- **The law is right and the vehicle is the problem.** A *kinematic* ownship
+  clears **0/500** at every sensing distance including 2 m; the same escape
+  velocities with the Table 2.1 cascade collide **245/500** at `d_sens = 4` m.
+  The escape directions are correct; getting to them in time is what fails.
+- **Two independently measured time constants for the same law**: `τ ≈ 0.30 s`
+  after 0.10 s of dead time for PX4 v1.17.0 on an x500 in SITL (fitted to the
+  `baseline` run's own CSV), against **~1 s** for Chapter 2's cascade. A factor
+  of three, between two vehicles both called "a quadrotor".
+- **A validated dynamics model** (`sim/dynamics.py`) and **47 recorded flights
+  reproduced bit-exactly**, so a proposed constraint can be replayed against
+  real recorded encounters rather than only against simulation.
+
+**What would kill it.** Run Table 2.2's dynamic cells with the constraint
+enabled, everything else fixed. If collisions at `d_sens = 4` m do not fall
+substantially below the measured 245/500 — or if they fall only by making the
+law so conservative that it fails at long range — the idea is dead. Two failure
+modes to watch, both real: the constraint can **empty** the feasible set (the
+speed ladder is then the honest fallback, and that is exactly what the thesis's
+own contribution 2 is for), and it can turn into a tautology if the reachable
+set is estimated from the same model that flies the vehicle.
+
+**Cost.** ~1 day for the first decisive run — the machinery exists.
+**Venue.** The empirical core of the same RA-L/ICRA paper as A.
+
+---
+
+## 3. Direction C — reciprocity for constant-speed minimum-turn escapes in 3-D
+
+**Claim.** A reciprocal version of the constant-speed 3-D rule, with a
+no-oscillation property, fixes the failure this repo already measured: with
+every vehicle avoiding, 16 vehicles give **9/40** collisions against 1/40 for a
+single-avoider control, 5th-percentile separation 0.66 m against 1.42 m, and
+**456** command reversals against 7.
+
+**Novelty risk: the highest of the four.** RVO, HRVO and ORCA are the standard
+answers and ORCA has a 3-D form; `CSORCA` (Durand 2018) is reciprocal *and*
+constant-speed but planar and linearised. "3-D + constant speed + reciprocal"
+is a gap, but it is the crossing of two known ideas, and without a proof of
+non-oscillation a reviewer will call it incremental. **Do not start this before
+A and B**; it is a second paper, and it needs the exact solver as its primitive.
+
+**What would kill it.** Reversals must fall by an order of magnitude and
+5th-percentile separation must beat the single-avoider control, at 16 vehicles.
+
+---
+
+## 4. Direction D — the margin from the measured error, not from taste
+
+**Claim.** The planning margin `μ` should follow from the intruder-state
+covariance in closed form, at a stated collision probability, rather than being
+tuned. Already half-measured: at `σ = 1 m` — the drift the thesis reports in
+flight — `μ = 0.5` collides in **6/200** encounters and `μ = 1.0` in **0**.
+
+**Assessment.** Real, useful, and **not a paper on its own** — probabilistic
+velocity obstacles exist (`gopalakrishnan2017prvo`). Best as a section in the
+A+B paper, where it turns the margin from a magic number into a derived one and
+directly answers the "perfect state information" limitation both the thesis and
+the draft admit.
+
+---
+
+## 5. Direction E — the ablation nobody has published
+
+**Claim.** In multi-intruder velocity-obstacle avoidance, **search breadth is
+not what matters**; re-planning, the margin and reachability are. The evidence
+exists: commit-once breaches 79 % of converging `N = 2` encounters and 23.5 % of
+neutral-mission ones; the sphere beats twelve planes in 0 of 400 static cases
+and is indistinguishable in 900 closed-loop ones; the standard fixed-collision-
+point benchmark is flat in `N` (19.5° at `N = 1`, 21.0° at `N = 24`) and so does
+not test what it appears to.
+
+**Assessment.** Novelty by *methodology*, not by algorithm, and a real service
+to the field — a reviewer's natural assumption is overturned with a
+criterion fixed in advance and 1200+ encounters. Weakest as a standalone
+submission, strongest as the experimental section of A+B. The
+scenario-construction negative result is the part most worth defending on its
+own.
+
+---
+
+## 6. The novelty search, and what is still unverified
+
+Searched 2026-08-01. **Partial, and recorded as such.**
+
+Found, and directly relevant:
+
+- **`CSORCA` — Durand, "Constant speed optimal reciprocal collision avoidance",
+  Transportation Research Part C, 2018.** Constant-speed ORCA for air traffic:
+  it exists precisely because ORCA degenerates when agents cannot change speed.
+  **Planar**, reciprocal, and linearised (half-planes). This is the closest
+  prior art for the constant-speed constraint and **must be cited**; it is not
+  in `references.bib` yet.
+- **"Directional optimal reciprocal collision avoidance"**, Robotics and
+  Autonomous Systems, 2020 — same family, planar.
+- **A three-dimensional collision avoidance strategy for multiple UAVs using
+  velocity obstacle**, Aerospace Science and Technology, 2025 — 3-D, multi-UAV,
+  real-time on small drones, real flight experiments. But it is a **hybrid VO +
+  spherical repulsive potential field** with destination-biased selection, i.e.
+  heuristic, not an exact optimum. The nearest competitor for the *application*
+  claim; not a blocker for the *exactness* claim.
+
+Not found, and therefore the tentative gap: **an exact, globally optimal,
+constant-speed minimum-turn escape from a union of velocity obstacles in 3-D.**
+The neighbours are exact-but-planar (`ClearPath`), 3-D-but-discrete
+(`jenie2016three`, twelve planes), 3-D-but-linearised (ORCA-3-D), and
+3-D-but-heuristic (the 2025 paper above).
+
+**Still to verify before any novelty sentence is written** — these are the
+items that would embarrass the paper if a reviewer found them first:
+
+1. The full text of the 2025 Aerospace Science and Technology paper (403 from
+   ScienceDirect on this box).
+2. `tan2020three` — already the single most important outstanding item in
+   `results/multi/literature.md`, still unverified.
+3. ORCA-3-D's exact formulation: does any variant keep the cone rather than
+   linearising it?
+4. A targeted search for spherical-arrangement / spherical-conic methods in
+   collision avoidance, which the searches so far did not reach.
+
+---
+
+## 7. The plan
+
+1. **Direction B first**, because its kill experiment is one run against a table
+   this repo has already reproduced, and because it is the claim the repo is
+   uniquely positioned to make.
+2. **Direction A second**, exact enumeration and the speed benchmark. A's fate
+   is decided by the runtime, not by the geometry — the geometry is checked.
+3. D and E fold in as sections. C is a later paper and needs A as a primitive.
+4. The four verification items in §6 before any novelty claim is written down.
+
+**One paper, not four**: *exact, reachability-feasible, constant-speed 3-D
+avoidance for multi-rotor UAVs* — A for the algorithm, B for the empirical
+core, D for the margin, E for the ablation, and the flight data and SITL harness
+for the validation. That is a coherent RA-L or ICRA submission, and every part
+of it is falsifiable by an experiment named above.
