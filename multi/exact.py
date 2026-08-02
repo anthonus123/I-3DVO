@@ -52,26 +52,31 @@ hiding behind an accuracy number.
 
 import numpy as np
 
-from .obstacle import any_contains
-from .policy import Choice, _slerp
+from .policy import Choice, select
 
 # Roots closer together than this in `t` are treated as one breakpoint. Well
 # below the angular tolerance anything downstream cares about.
 ROOT_TOLERANCE = 1e-9
 
-# Steps of the outer turn-angle scan over `[0, pi]`. **Measured, not chosen.**
-# Feasibility is not monotone in `theta`: a clear window can open and close
-# again within a degree, and a scan that steps over one returns the next
-# window's turn angle instead. At 180 steps (1 deg) that happened in 7 of 120
-# random `N = 4` encounters, costing 1.1 to 2.4 degrees -- which is how the
-# 65536-point lattice was able to beat an "exact" solver, and it was the
-# lattice that was right. 720 steps (0.25 deg) fixes every one of those cases,
-# and 2880 reproduces 720 exactly, so the scan has converged here rather than
-# merely improved. This is the discretisation `DIRECTIONS.md` §1 named as the
-# remaining work -- exact event enumeration in `theta` would remove it -- and
-# it is also what makes the runtime condition hard, since the cost is linear
-# in this number.
-THETA_STEPS = 720
+# Steps of the outer turn-angle scan over `[0, pi]`. **Measured, and the first
+# measurement of it was wrong in an instructive way.**
+#
+# A 65536-point lattice initially beat this solver in 7 of 120 random `N = 4`
+# encounters by 1.1 to 2.4 degrees. The obvious reading was that the outer scan
+# was too coarse -- feasibility is not monotone in `theta`, so a 1-degree step
+# can pass over a window that opens and closes inside it -- and raising the
+# scan to 720 steps did fix every case. That reading was wrong. The real cause
+# was the missing double roots described in `blocked_intervals`: some circles
+# were reported fully blocked when they were not, so the scan walked past the
+# true minimum for a reason that had nothing to do with its resolution. With
+# the roots fixed, **180 steps and 720 give identical answers and neither is
+# ever beaten by the fine lattice** (0.000 degrees worst case over 116 live
+# conflicts, against the lattice's own 0.448 degree resolution).
+#
+# Kept at 180 because it is four times cheaper and measurably sufficient. The
+# lesson is recorded rather than the false conclusion: an accuracy failure in a
+# solver with two discretisations is not evidence about which one is at fault.
+THETA_STEPS = 180
 
 
 def frame(heading):
@@ -154,10 +159,34 @@ def blocked_intervals(obstacle, heading, e1, e2, speed, theta):
         trimmed = np.trim_zeros(quartic / scale, "f")
         if len(trimmed) > 1:
             roots = np.roots(trimmed)
-            real = roots[np.abs(roots.imag) < 1e-9].real
-            for t in real:
+            # Scaled tolerance, NOT `imag == 0`. A *double* root -- the tangency
+            # where a blocked arc opens or closes -- comes back from a companion
+            # eigenvalue as a conjugate pair with a small imaginary part, and an
+            # absolute 1e-9 test discards it. That is not an edge case here: an
+            # intruder inside the protected zone has `alpha = pi/2`, so
+            # `cos^2(alpha) = 0` and the quartic degenerates to a perfect
+            # square in which *every* root is double. Dropping them all left the
+            # whole circle classified from a single midpoint sample, and the
+            # search returned velocities that were inside an obstacle. Found by
+            # `select_verified` at N = 32 in dense traffic, 2026-08-02.
+            tolerance = 1e-6 * np.maximum(1.0, np.abs(roots.real))
+            for t in roots[np.abs(roots.imag) <= tolerance].real:
                 phi = 2.0 * np.arctan(t)
                 breakpoints.append(phi if phi >= 0.0 else phi + 2.0 * np.pi)
+
+    # The approach test `g > 0` changes sign on its own, and `g` is affine in
+    # `(cos phi, sin phi)`, so those crossings have a closed form too. They are
+    # added explicitly rather than left to the quartic: `blocked` is the
+    # conjunction of `g > 0` and the cone test, so a `g` sign change is a
+    # boundary of the blocked set even where the quartic has no root, and
+    # relying on the quartic alone to find it is what made the failure above
+    # possible in the first place.
+    amplitude = float(np.hypot(q, r))
+    if amplitude > abs(p) and amplitude > 0.0:
+        phase = float(np.arctan2(r, q))
+        offset = float(np.arccos(np.clip(-p / amplitude, -1.0, 1.0)))
+        for phi in (phase + offset, phase - offset):
+            breakpoints.append(float(np.mod(phi, 2.0 * np.pi)))
 
     if abs(quartic[0]) <= ROOT_TOLERANCE * max(1.0, scale):
         breakpoints.append(np.pi)
@@ -271,6 +300,62 @@ def select_exact(v_own, obstacles, theta_steps=THETA_STEPS, refine_steps=24):
 
         return Choice(speed * direction_at(heading, e1, e2, high, phi),
                       True, True, float(high), binding)
+
+    return Choice(v_own, True, False, 0.0, binding)
+
+
+def select_verified(v_own, obstacles, restrict_upward=False, speed_gains=(1.0,),
+                    theta_steps=THETA_STEPS):
+    """The lattice's speed with the exact test's certainty about *emptiness*.
+
+    This is the practical algorithm the exactness result buys, and it exists
+    because of an asymmetry rather than a preference. A lattice that reports
+    **feasible** is right by construction: it tested a real direction and
+    `policy._refine` bisects to another real one. A lattice that reports
+    **infeasible** has only shown that none of its 4096 samples was clear --
+    about 1.8 degrees apart -- which is not the same as the set being empty.
+
+    That distinction is expensive in exactly one place. `policy.select` treats
+    an empty feasible set as the trigger for the speed ladder, so a spurious
+    empty set raises `k` and commands a speed increase the encounter never
+    needed. `multi/policy.py` notes that a `k = 3` escape is a larger velocity
+    change than a 90-degree constant-speed turn, so a false alarm here is a real
+    manoeuvre, not a rounding error.
+
+    So: run the lattice, and pay for the exact search **only on the rungs where
+    the lattice found nothing** -- which is the rare case. The common case costs
+    one vectorised lattice pass, exactly as before.
+
+    With `speed_gains=(1.0,)` and a feasible encounter this returns
+    `policy.select`'s own `Choice`, untouched. It can differ only where the
+    lattice was about to give up.
+    """
+    v_own = np.asarray(v_own, dtype=float)
+    speed = float(np.linalg.norm(v_own))
+
+    if speed == 0.0 or not obstacles:
+        return Choice(v_own, False, True, 0.0, 0)
+
+    binding = sum(1 for o in obstacles if o.contains(v_own))
+    if binding == 0:
+        return Choice(v_own, False, True, 0.0, 0)
+
+    for gain in speed_gains:
+        cheap = select(gain * v_own, obstacles, restrict_upward=restrict_upward,
+                       speed_gains=(1.0,))
+        if cheap.feasible and cheap.engaged:
+            return Choice(cheap.velocity, True, True, cheap.turn, binding, gain)
+
+        # The lattice found nothing on this shell. Before raising `k`, ask the
+        # question exactly. `restrict_upward` is not supported by the exact
+        # search, so fall through to the next rung rather than answer a
+        # different question than the caller asked.
+        if restrict_upward:
+            continue
+
+        exact = select_exact(gain * v_own, obstacles, theta_steps=theta_steps)
+        if exact.feasible and exact.engaged:
+            return Choice(exact.velocity, True, True, exact.turn, binding, gain)
 
     return Choice(v_own, True, False, 0.0, binding)
 

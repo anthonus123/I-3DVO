@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 
 from multi.exact import (THETA_STEPS, blocked_intervals, clear_azimuths,
-                         direction_at, frame, select_exact)
+                         direction_at, frame, select_exact, select_verified)
 from multi.obstacle import Obstacle, any_contains, blocked_mask
 from multi.policy import fibonacci_sphere, select
 from multi import policy
@@ -30,10 +30,10 @@ def random_obstacles(rng, count, rpz=1.0, span=6.0):
             for _ in range(count)]
 
 
-def live_conflict(rng, count):
+def live_conflict(rng, count, span=6.0):
     """Obstacles that actually violate the current heading."""
     while True:
-        obstacles = random_obstacles(rng, count)
+        obstacles = random_obstacles(rng, count, span=span)
         if any(o.contains(HEADING) for o in obstacles):
             return obstacles
 
@@ -129,34 +129,79 @@ def test_it_is_not_beaten_by_a_far_denser_lattice():
         f"which is more than its own {resolution:.3f} deg resolution")
 
 
-def test_the_theta_scan_is_fine_enough_and_this_is_why():
-    """`THETA_STEPS` is measured, and lowering it reintroduces a real failure.
+def test_the_theta_scan_has_converged():
+    """`THETA_STEPS` must be enough, checked by refining it rather than assumed.
 
-    Feasibility is not monotone in `theta`, so a coarse scan can step over a
-    clear window and report the next one's turn angle. This pins that the
-    shipped value has converged -- doubling it must change nothing -- and that
-    the old 180-step value has not.
+    Quadrupling the scan must not move any answer. This is the check that would
+    catch a genuine resolution problem -- and it is worth knowing that an
+    earlier version of this module *appeared* to have one: the fine lattice beat
+    it, raising the scan fixed the symptom, and the actual cause was a missing
+    set of double roots. See `THETA_STEPS`. So a failure here means re-examine
+    `blocked_intervals` first, not the step count.
     """
     rng = np.random.default_rng(20260802)
 
-    converged, coarse_differs = True, False
+    worst = 0.0
     for _ in range(25):
         obstacles = live_conflict(rng, 4)
 
         shipped = select_exact(HEADING, obstacles, theta_steps=THETA_STEPS)
-        doubled = select_exact(HEADING, obstacles, theta_steps=2 * THETA_STEPS)
-        coarse = select_exact(HEADING, obstacles, theta_steps=180)
+        refined = select_exact(HEADING, obstacles, theta_steps=4 * THETA_STEPS)
 
-        if shipped.feasible and doubled.feasible:
-            converged &= abs(shipped.turn - doubled.turn) < np.radians(0.05)
-        if shipped.feasible and coarse.feasible:
-            coarse_differs |= coarse.turn - shipped.turn > np.radians(0.5)
+        if shipped.feasible and refined.feasible:
+            worst = max(worst, abs(shipped.turn - refined.turn))
 
-    assert converged, "the shipped theta scan has not converged"
-    assert coarse_differs, (
-        "a 180-step scan no longer differs -- either the sample changed or "
-        "the failure this constant guards against is gone; re-measure before "
-        "lowering THETA_STEPS")
+    assert worst < np.radians(0.05), (
+        f"quadrupling the theta scan moved the answer by "
+        f"{np.degrees(worst):.3f} deg; check blocked_intervals before "
+        f"raising THETA_STEPS")
+
+
+def test_an_intruder_inside_the_protected_zone_does_not_break_the_arcs():
+    """The degenerate case that did break them, kept as a regression.
+
+    `cone_half_angle` returns `pi/2` once the separation is inside `rpz`, so
+    `cos^2(alpha) = 0` and the quartic degenerates to a perfect square in which
+    every root is double. Companion-eigenvalue roots of a double root come back
+    as a conjugate pair with a small imaginary part, so an absolute
+    `imag == 0` filter discarded all of them, the whole circle was classified
+    from one midpoint sample, and `select_verified` returned velocities that
+    were inside an obstacle. Dense traffic reaches this constantly.
+    """
+    rng = np.random.default_rng(11)
+    e1, e2 = frame(HEADING)
+    phis = np.linspace(0.0, 2.0 * np.pi, 1500, endpoint=False)
+
+    inside_seen, disagreements = 0, 0
+    for _ in range(60):
+        # A tight span puts intruders inside `rpz` routinely.
+        obstacles = random_obstacles(rng, int(rng.integers(2, 8)), span=2.0)
+        inside_seen += sum(1 for o in obstacles if o.separation <= o.rpz)
+        theta = float(rng.uniform(0.05, 3.0))
+
+        clear = clear_azimuths(obstacles, HEADING, e1, e2, 1.0, theta)
+        predicted = np.zeros(len(phis), dtype=bool)
+        for low, high in clear:
+            predicted |= (phis >= low) & (phis <= high)
+
+        directions = np.array([direction_at(HEADING, e1, e2, theta, p) for p in phis])
+        disagreements += int((predicted == blocked_mask(obstacles, directions)).sum())
+
+    assert inside_seen > 0, "the degenerate case was never reached; widen the sample"
+    assert disagreements == 0
+
+
+def test_verified_selection_never_returns_a_blocked_velocity():
+    """`select_verified` overrides the lattice only where it said empty, which
+    is exactly where an error would be silent -- the ladder would fire instead."""
+    rng = np.random.default_rng(4)
+
+    for count, span in ((8, 3.0), (16, 2.5), (32, 2.0)):
+        for _ in range(20):
+            obstacles = live_conflict(rng, count, span=span)
+            choice = select_verified(HEADING, obstacles)
+            if choice.feasible and choice.engaged:
+                assert not any_contains(obstacles, choice.velocity)
 
 
 def test_no_obstacles_means_no_manoeuvre():

@@ -1,0 +1,174 @@
+# The margin and the re-planning rate are complements, not substitutes
+
+Measured 2026-08-02 on this box, `n = 80` per cell, seed 20260801, 912 s on
+7 cores. Raw output: `results/multi/margin_rate.json`. Criterion, fixed before
+the harness existed and amended before any row existed:
+`results/multi/MARGIN_CRITERION.md`.
+
+**Both pre-registered kill conditions fired — including the one on this
+session's own amendment.** Direction B of `paper/DIRECTIONS.md` is dead at
+`N > 1` as it was at `N = 1` (`results/chapter2/LAG_MARGIN.md`), and the
+substitution hypothesis that replaced it is dead too. What survives is a
+different result, and a more useful one.
+
+---
+
+## The table
+
+Collisions per 80. Rigid-body ownship (`sim/dynamics.py`, Table 2.1 cascade,
+±3 m/s per D15), converging `stream` traffic at `count = 16`, `d_sens = 6 m`,
+`rpz = 1 m`, `t_final = 40 s`. Every arm is scored against `rpz`; the margin
+inflates only what the law plans against.
+
+| margin arm | 20 Hz | 4 Hz | 1 Hz | commit-once |
+|---|---|---|---|---|
+| none | 80 | 80 | 80 | 80 |
+| const 0.05 m | 63 | 73 | 80 | 80 |
+| const 0.10 m | 36 | 64 | 80 | 80 |
+| const 0.15 m | 10 | 41 | 79 | 80 |
+| const 0.25 m | 2 | **1** | 65 | 80 |
+| const 0.50 m | **1** | **0** | **2** | 80 |
+| scaled `τ = 0.25` | 33 | 70 | 80 | 80 |
+| scaled `τ = 0.43` (headline) | 7 | 33 | 78 | 80 |
+| scaled `τ = 0.60` | 3 | 7 | 58 | 80 |
+| scaled `τ = 0.43` + ladder | **1** | 14 | 73 | 80 |
+
+`τ = 0.43 s` was measured by `sim.experiment_lag_margin.velocity_time_constant()`
+from the same dynamics the sweep then flew, and was not a swept parameter. The
+harness re-read it at run time and confirmed 0.43.
+
+## Kill condition 1 fired: the margin is not substitutable by re-planning
+
+§A required: "**At 20 Hz all margin arms must converge.** If they do not,
+substitution is wrong and this amendment's finding is dead."
+
+They do not converge. At 20 Hz the arms run from **80 to 1** — the largest
+single effect anywhere in this experiment. **The substitution finding is dead**,
+and it was this session's own hypothesis, formed from a calibration run and
+written into the criterion before any collision was scored. It was wrong.
+
+## Kill condition 2 fired: a constant beats the manoeuvre-scaled form everywhere
+
+§A required the scaled arm to separate from every constant, with no single
+constant matching it at both ends of the rate axis.
+
+`const 0.50 m` matches or beats `scaled τ = 0.43` at **every** decision rate:
+1 against 7 at 20 Hz, 0 against 33 at 4 Hz, 2 against 78 at 1 Hz, tied at
+commit-once. **The scaling claim is dead**, in the exact words §6.5 fixed for
+this outcome: the derived, manoeuvre-scaled form is decoration.
+
+It also loses the conservatism tie-breaker, which §A stated with its direction
+named in advance ("equal or better 5th-percentile separation at a strictly
+smaller median commanded turn"). At the sparse density both `const 0.10` and
+`scaled τ = 0.43` clear 0/80, and the scaled arm turns slightly less (median
+0.55° against 0.65°) but achieves **worse** separation (5th percentile 1.0000 m
+against 1.0803 m). Smaller turn, less clearance, same collisions. Not a win.
+
+### Why the scaled form loses, mechanically
+
+Its inflation is `τ‖v_target − v_own‖`, which collapses as the vehicle
+converges onto its target — mean applied inflation 0.057 m at 20 Hz against
+`const 0.50`'s 0.50. But **the moment the vehicle is settled is exactly when the
+next intruder arrives**, and converging traffic launches intruders throughout
+the run. A margin indexed to the manoeuvre in progress is smallest when the
+geometry is about to change. A constant is not.
+
+The peak tells the same story from the other side: the scaled arm's *maximum*
+applied inflation reaches 1.15 m — more than twice `const 0.50` — so it is not
+that the scaled arm was starved of margin. It had more available at its peak and
+still lost, because the peak arrives during a manoeuvre rather than before one.
+
+## The result that survives: they are complements
+
+The 2×2 the table contains, and it is unambiguous:
+
+| | commit-once | 20 Hz re-planning |
+|---|---|---|
+| **no margin** | 80/80 | 80/80 |
+| **`const 0.50 m`** | 80/80 | **1/80** |
+
+Neither is sufficient and both are necessary. Re-planning at 20 Hz with no
+inflation collides in **every** run; a 0.5 m margin without re-planning collides
+in **every** run; together they collide in one. `const 0.50` at 4 Hz clears
+0/80, so the requirement is not extreme rate — it is *some* re-planning plus
+*some* margin.
+
+This corrects a reading the repo was drifting toward. `experiment_dynamic_ownship`
+scores 0/480 with a rigid-body ownship and was being read as "re-planning
+absorbs the vehicle's lag". It does not. That experiment runs at the `multi/`
+default `margin = 0.5`; the margin was doing the work and the re-planning was
+getting the credit. With the margin removed and everything else held, the same
+class of ownship collides 80/80.
+
+## The composition arm: confirmed
+
+§A predicted that the margin would **raise** infeasible-decision counts (a wider
+cone is a smaller feasible set) and that the speed ladder — the thesis's
+contribution 2 generalised to `N` — would return them toward zero without giving
+back the collision reduction. Both held:
+
+| arm (20 Hz) | runs with an infeasible cycle | collisions |
+|---|---|---|
+| none | 0/80 | 80 |
+| scaled `τ = 0.43` | **19/80** | 7 |
+| scaled `τ = 0.43` + ladder | **1/80** | **1** |
+
+The ladder removes 18 of the 19 emptied feasible sets and improves collisions
+from 7 to 1 rather than trading them away. So the thesis's own contribution 2
+composes with an inflated protected zone, which is a result about the thesis's
+law and not about the margin form that happened to host it.
+
+**Not measured, and a reviewer will ask:** the ladder was run only on the
+scaled arm. Whether it also improves `const 0.50` (already at 1/80 and 0/80) is
+untested, and the honest statement is that the composition is demonstrated, not
+that it is optimal.
+
+## Mechanism check: the prediction held, the conclusion it supported did not
+
+§A's stated mechanism was that a constant must fail *because the manoeuvre
+distribution widens with density*. The distribution does widen, as predicted —
+commanded turn IQR at 20 Hz with no margin:
+
+| density | `N` | `d_sens` | turn IQR | median turn |
+|---|---|---|---|---|
+| sparse | 4 | 10 m | 2.20° | 0.42° |
+| moderate | 16 | 6 m | 7.11° | 3.03° |
+| dense | 48 | 4 m | 13.37° | 10.73° |
+| very dense | 96 | 3.5 m | 13.01° | 16.83° |
+
+— and the effect it was supposed to produce did not appear. §A said what this
+means: the mechanism is real and the conclusion drawn from it is not. A wide
+manoeuvre distribution does **not** defeat a constant margin, because the
+margin's job is a distance buffer against the geometry changing, not a
+correction indexed to the manoeuvre in progress.
+
+At the two dense rows everything collides (69–80 of 80 in every arm) and the
+scaled margin empties the feasible set in 73/80 and 80/80 runs. Those rows carry
+no comparison and are reported only for the IQR trend.
+
+## Two defects in this harness, stated rather than buried
+
+- **`min_separation_p5` is computed over all runs, including collided ones.**
+  `CLAUDE.md` warns about exactly this: a collided run is cut off the instant it
+  crosses `rpz`, so its minimum separation is always ≈ `rpz` and means nothing.
+  The column is therefore meaningful **only** in the low-collision cells, which
+  is where it is used above (the sparse density and `const 0.50`), and is
+  garbage in the rest. It should be recomputed over survivors before it is
+  quoted anywhere else.
+- **The constant bracket did not span the scaled arm's maximum.** §A set the
+  rungs to bracket `μ_max ≈ 0.12 m` from a one-run calibration; over 80 runs the
+  population's `μ_max` is 1.15 m, ten times larger. The bracket does span the
+  scaled arm's *mean* (0.057–0.141 m against rungs 0.05–0.50 m). This does not
+  threaten the conclusion, and the direction matters: the constants that beat
+  the scaled arm are **smaller** than its peak, so it lost while having more
+  inflation available, and adding larger constants could only widen the gap.
+
+## The densities are the criterion's, unchanged
+
+Fixed before any row existed and not revised after: sparse (4, 10 m), moderate
+(16, 6 m), dense (48, 4 m), very dense (96, 3.5 m). The rate grid runs at the
+moderate density, which the calibration confirmed had headroom; the scoping
+split is recorded in `multi/experiment_margin_rate.py`'s docstring and was
+decided before any row existed. The density rows are not seed-paired with the
+moderate row (each density draws its own stream), which is fine for a trend
+across independent samples and is stated so no one reads them as paired.
