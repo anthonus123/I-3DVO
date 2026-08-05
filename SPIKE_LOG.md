@@ -12,6 +12,22 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   `pyproject.toml`, **341 passing tests**, the thesis PDF, `CLAUDE.md` and this log. **All four
   thesis stages are ported**, plus a fifth bridging them to a simulator and a sixth
   (`multi/` + `paper/`) extending the law beyond one intruder.
+- **THE FORWARD PROJECTION BEATS BOTH BLIND RULES ON TURN AT EQUAL SAFETY, AND
+  IT IS NOT SCORED (2026-08-05, exploratory).** `results/chapter2/PROJECTED.md`,
+  `sim/experiment_projected.py`, `n = 200` paired. Advance both aircraft by
+  `t_settle(turn, phi)` on their current courses and ask what the cone demands
+  *there*; one fixed point, median 1 iteration, no scan over angles. Result:
+  **0 collisions in all four cells** against Eq (2.32)'s 0/0/1/27, and it
+  matches `always90`'s zero at **29.6 degrees less turn at 10 m** — where it
+  adds nothing at all, correctly. It preserves minimum turn where the dynamics
+  do not threaten it, which is what the `w` retune abandons uniformly.
+  **Not evidence for itself**: no criterion preceded the harness and the rule's
+  form was corrected twice against this population. It needs a pre-registration
+  and a disjoint scoring run — `## Next` item **0---**.
+  Two caveats that must survive into any write-up: the projection **supplements**
+  Eq (2.32) rather than replacing it (the unfloored arm collides 3/8/9/11), and
+  `eps` remains an achieved-miss margin, so the dynamics story explains the
+  *increment*, never the base.
 - **THE ONE LIVE IMPROVEMENT CLAIM IS THE Eq (2.32) RETUNE, AND IT IS NOW
   PRE-REGISTERED AND UNRUN (2026-08-05).** `results/chapter2/RETUNE_CRITERION.md`,
   committed before any harness exists. The claim: Eq (2.32)'s fixed 50/50 blend
@@ -306,6 +322,31 @@ a large result — and it is a single designed encounter.
 
 ## Next
 
+**0---. Pre-register and score the forward projection.** It is now the better of
+the two live candidates and it displaces the `w` retune as the headline: at
+`n = 200` it is 0/200 in all four cells and costs **14.8 degrees less turn at
+10 m than `w = 0.75` and 29.6 less than `always90`**, at equal or better
+collisions. Evidence and full caveats in `results/chapter2/PROJECTED.md`.
+
+What the criterion has to fix, beyond copying `RETUNE_CRITERION.md`'s machinery:
+
+   - **The discriminating comparison is against `always90`, on TURN at equal
+     collisions.** Not against Eq (2.32) — every arm beats that at 3 m. The
+     projection's whole claim is that it buys the same safety more cheaply, so
+     collisions alone cannot score it.
+   - **A disjoint population.** The rule has no free constant, but its *form*
+     was fixed twice while looking at seed 20260727. Tune on 20260805, score on
+     20260727, exactly as the retune does.
+   - **`n = 500`, and cells 8 m and 2 m added** to complete the column. 2 m is
+     reported-not-scored: 204/500 gain firings put it outside the settling
+     table's fixed-speed validity.
+   - **Both defects stay in the harness as regression tests** — the `t_cpa`
+     clamp and the eq232 seeding. The raw-seeded arm is kept for the same reason
+     `DIRECTION.md` kept its void rows.
+
+Run the retune's scoring anyway (item 0-- below): `w75` and `always90` are this
+rule's controls, so the two experiments share most of their compute.
+
 **0--. Score the Eq (2.32) retune. The criterion is written and committed
 (`results/chapter2/RETUNE_CRITERION.md`, 2026-08-05, commit `575b200`); the
 harness is not.** This is the only live improvement claim left in Chapter 2 —
@@ -575,6 +616,52 @@ for the constant-speed constraint.
 ---
 
 ## Session history
+
+## Session 2026-08-05b (the forward projection: built, measured, not scored)
+
+**Did.** Built the owner's rule — advance both aircraft by `t_settle` of the
+turn about to be commanded, re-solve the cone at that configuration, take the
+larger turn — and measured it at `n = 200` against Eq (2.32), `always90` and
+`w = 0.75`. `sim/experiment_projected.py`, `results/chapter2/PROJECTED.md`,
+commit `211bf19`. **Exploratory: no criterion preceded the harness.**
+
+**Why.** The earlier direction-conditioned rule *minimised* `t_settle`, which is
+the opposite of the proposal and is why it died. The proposal uses `t_settle` as
+a constraint that can only push the turn up, and it enters through the geometry
+rather than as a correction term.
+
+**Verified.**
+
+- **0/200 in all four cells** (10/6/4/3 m) against Eq (2.32)'s 0/0/1/27.
+  McNemar at 3 m: 27 saved, 0 lost, `p = 7.5e-9`.
+- **The baseline arm reproduces the population** — 27/200 = 13.5 % at 3 m
+  against `table_2_2.json`'s 70/500 = 14.0 %, 1/200 against 11/500 at 4 m.
+- **It costs nothing where nothing is needed**: median 60.45° at 10 m, which is
+  Eq (2.32)'s own median to two decimals. Against `always90` that is 29.6° less
+  turn at identical collisions; against `w = 0.75`, 14.8° less.
+- **Median 1 iteration.** The fixed point is not a search.
+
+**Two defects of mine, both silent-wrong-answer, both fixed and recorded.**
+Projecting past `t_cpa` (separation grows again beyond it, so the geometry looks
+clear); and seeding the fixed point at the inverted raw turn, where a near-zero
+raw is `_select_ellipse_turn`'s "side unavailable" **sentinel** rather than an
+escape — the arm then commands ~4° *and* reads `t_settle ~ 0` as "there is
+time", on exactly the encounters that have none (11 of 11 collisions in the
+unsaturated 7.5 % at 3 m). `DIRECTION.md` had documented that trap already.
+
+**NOT verified, and this is the state the next session inherits.**
+
+- **Nothing here is scored.** The rule's form was corrected twice against seed
+  20260727, so this population cannot also be its evidence. Item **0---**.
+- **The projection supplements Eq (2.32); it does not replace it.** The floor at
+  the law's own turn is load-bearing — without it the arm collides 3/8/9/11.
+  So the original framing ("the response replaces the constant") is wrong:
+  `eps` still does the achieved-miss work and the projection adds the dynamics
+  on top. `T_SETTLE_HEURISTIC.md` §4's kill reading fired a third time here.
+- **`n = 200`**, and 8 m and 2 m were not run.
+
+**Next.** Item **0---**: pre-register with `always90` as the discriminating
+control on *turn*, tune/score on disjoint seeds, `n = 500`, full column.
 
 ## Session 2026-08-05 (the Eq (2.32) retune, pre-registered)
 
