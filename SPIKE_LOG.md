@@ -293,6 +293,75 @@ a large result — and it is a single designed encounter.
 
 ## Next
 
+**0-. The escape response IS direction-dependent, and the anisotropy lives below
+Eq (2.32)'s floor (2026-08-02, exploratory).** `sim/experiment_anisotropy.py`,
+`results/chapter2/ANISOTROPY.md`. A 15° vertical escape settles in **0.210 s
+against 1.310 s** for the same turn taken horizontally (time to settle within
+0.1 m/s); by 45° the two are within 2 %. So a direction-aware replacement for
+the overturning heuristic has something real to exploit, but only where the 45°
+floor currently forbids the law to go. **Not scored against any criterion** — no
+law changed, no table moved. Four by-products stand on their own:
+
+   - **The settling time is the same size as the time available, and the two
+     cross at `d_sens = 4 m`** — where Table 2.2's dynamic column starts to
+     collapse. `results/chapter2/budget_proxy.py`: `t_budget = (d_sens - rpz)/
+     |v_rel|` is exact for this population. Too-slow fraction 0/0/50/74/100 %
+     (I-3DVO) and 0/0/68/92/100 % (3DVO) at 10/6/4/3/2 m. It reproduces the
+     onset and ordering and lands close to the *baseline* column's printed
+     magnitudes, and **over-predicts I-3DVO 3–5×** — it is a velocity-domain
+     proxy for a position-domain failure. Diagnostic, not predictor.
+   - **The cost surface is non-monotone in the clock angle, so it is not a
+     two-number property.** At a 60° turn the *diagonals* (clock ±60, 2.055 /
+     2.035 s) are the worst cells in the table — slower than both horizontal
+     (1.690) and vertical (1.595). A horizontal/vertical pair would mispredict
+     most real escapes, since the law's escapes sit at whatever `φ` the safe
+     plane hands them. `vx`/`vy` sharing a PID with `Ixx == Iyy` makes the
+     *axes* isotropic; it does not make the cost separable.
+
+   - **D2's stated justification is not operative at Chapter 2's speeds.** Up
+     and down are identical to the timestep (0.245 s / 0.520 s from hover); the
+     ±3 m/s velocity clamp binds long before thrust reaches the 0 N floor or the
+     30 N ceiling. The *other* argument for upward-only (§3.3.4 blames it for
+     16a) is untouched — it is the physics premise that fails.
+   - **The horizontal axis is rate-limited, not first-order.** The velocity
+     loop's output *is* the roll setpoint in radians and it pegs at the ±3 clamp
+     for a **0.5° turn**. So "compute the response time directly" is available
+     but not as a first-order `τ`; there is no linear regime to linearise about
+     horizontally. `sim/lag_margin.py`'s first-order form describes the
+     *vertical* axis only. This also gives **D15 a mechanism**: at ±10 the same
+     0.5° turn commands 573° of roll setpoint.
+   - **`τ = 0.43 s` is one cell of a table, not a vehicle constant.**
+     `velocity_time_constant` fits a single horizontal turn. Quote it as such.
+
+   **PARTLY ANSWERED 2026-08-04 — `results/chapter2/T_SETTLE_HEURISTIC.md`.**
+   Feeding the table into Eq (2.32) was evaluated. The clearance-gate reading is
+   **infeasible**: the best available turn magnitude at 3 m is still late in
+   52 % of encounters. The anisotropy's sweet spot is **unreachable** — turns
+   below 45° are commanded in 0–2 % of encounters, so the *cone* forbids them,
+   not just the floor, and the settling-optimal turn is consistently **larger**
+   than Eq (2.32)'s, not smaller. The fast vertical ridge is real but confined
+   to within ~10° of vertical, where the law never sits; the correction's sign
+   **flips** with the plane (+0.34 s to overturn horizontally, −0.11/−0.05 s
+   otherwise), so no single constant expresses it. Two by-products are worth
+   more than the direction was: **Eq (2.32) is undertuned by its own logic**
+   (12/60 → 2/60 at 3 m, 2/60 → 0/60 at 4 m, by moving its 50/50 blend to
+   75/25, `n = 60`, paired, no contribution-2 recruitment), and **the
+   pre-registered kill reading fired in its favour** — removing Eq (2.32)
+   collapses 3 m to 38/60, so `eps` is an achieved-miss margin, not a dynamics
+   margin. That by-product is confounded (a bigger turn improves settling and
+   geometry together) and is **not** evidence for the `t_settle` idea. The only
+   experiment that separates them holds turn magnitude fixed and varies the
+   **plane** — a change to contribution 1, not to Eq (2.32).
+
+   If taken further: `d_sens = 3 m` is the only discriminating cell (10/6 m flat
+   at zero in every arm ever run, 2 m saturated, 4 m at 1/200 with no headroom),
+   4 m and 10 m must-not-regress, and the baseline must be regenerated inside
+   whatever harness scores it. The kill reading is fixed in `ANISOTROPY.md`
+   already: under the 1e-5 gate each dynamic run commands exactly one escape
+   velocity, so if cutting the turn collapses 3 m, `ε` is an achieved-miss margin
+   misattributed to dynamics. Do **not** let a Chapter 2 table leak into `aas/` —
+   AAS measured the vertical axis as the *sloppy* one.
+
 **0. Rewrite the paper around what survived.** This is now the top item and it
 is writing, not measuring. `paper/multi_intruder.tex` still presents the
 continuum sphere search as its contribution, which `DIRECTIONS.md` §0 already
@@ -457,6 +526,125 @@ for the constant-speed constraint.
 ---
 
 ## Session history
+
+## Session 2026-08-04 (can `t_settle` choose the turn angle? evaluated)
+
+**Did.** Evaluated the owner's proposal to feed `ANISOTROPY.md`'s precomputed
+settling table into Eq (2.32)'s turn choice, "to ensure the target can be
+cleared". Write-up `results/chapter2/T_SETTLE_HEURISTIC.md`; the five scripts
+behind it were written as scratch and are now committed to
+`results/chapter2/`. **Exploratory — no criterion fixed in advance, no law
+changed, no reproduced table moved.**
+
+**Why.** `## Next` item 0- left the direction open with its kill reading fixed
+but unrun. This answers the part of "if this is taken further" that does not
+require building anything.
+
+**Verified.**
+
+- **The clearance-gate reading is infeasible.** Holding `phi` at the law's own
+  choice and scanning turn magnitude 45–90°, the *best available* turn at
+  `d_sens = 3 m` is still late against `t_budget` in **52 %** of encounters
+  (Eq (2.32): 72 %). At 4 m, 32 % against 48 %. A gate has nothing to switch to.
+- **The anisotropy's sweet spot is unreachable.** Turns below 45° are commanded
+  in **0–2 %** of encounters at every `d_sens` — the cone forbids them, not just
+  the floor. And the escape verticality distribution (p10/med/p90 =
+  14.0/50.5/79.6) is **identical at every sensing range**: `phi` is a property of
+  the encounter, not of `d_sens`.
+- **The settling-optimal turn is consistently LARGER than Eq (2.32)'s**, which
+  is the opposite of what `ANISOTROPY.md`'s licensing paragraph anticipated.
+- **The 90°-straight-up cell re-verifies** (0.595 s, no dip-and-re-exit, unlike
+  90° down and 90° horizontal which both do) and sits on a ridge across 70–90°
+  of turn — **but the ridge is confined to within ~10° of vertical and the law
+  never sits there.** Bucketed over the law's own 3 m escapes, overturning
+  60°→90° costs **+0.34 s** in horizontal planes (28 % of the population) and
+  buys only −0.11 / −0.05 s in diagonal / vertical ones. **The correction's sign
+  flips with the plane**, so a single retuned constant is not the optimum.
+- **Eq (2.32) is undertuned by its own logic.** Generalising it to
+  `turn' = (1−w)|turn| + w·(π/2)` (`w = 0.5` is Eq (2.32) exactly), `n = 60`,
+  RNG reset per arm so the comparison is paired: collisions **12/60 → 2/60 at
+  3 m** and **2/60 → 0/60 at 4 m** at `w = 0.75`. The `w = 0.5` arm reproduces
+  the baseline in-harness (12/60 against `table_2_2.json`'s 70/500; 2/60 against
+  11/500).
+- **`ANISOTROPY.md`'s pre-registered kill reading fired, in its favour.**
+  `w = 0` — Eq (2.32) removed — collapses 3 m to **38/60** and 4 m to 9/60. So
+  `eps` is an **achieved-miss margin**, and §2.2's dynamics justification is not
+  what earns it.
+- **No arm recruited contribution 2**, checked rather than assumed: the
+  `abs(turn) > pi/2` clause in `_turns_from_bounding_lines_ch2` is inert under
+  Eq (2.32) and live at `w = 0`, where it would have incremented `k`. Measured
+  **0/60 firings, max `k` = 1 in all six arms**. This is the mechanism that
+  killed the lag margin, and it did not recur.
+
+**Not established, and the document says so.** The `w` sweep does **not**
+validate the `t_settle` idea: a larger turn improves settling time and geometric
+miss simultaneously and nothing here separates them; `w → 1` is a degenerate
+always-90° limit that any turn-raising rule would win on; and the gain appears
+in horizontal planes too, where overturning makes settling *worse*.
+
+**Next.** See `## Next` item 0-.
+
+## Session 2026-08-02b (the response anisotropy, measured)
+
+**Did**
+
+1. **Asked whether Eq (2.32) could be replaced by a direction-resolved response
+   table** — the user's proposal: characterise the quadrotor's step response by
+   direction, then combine that with the minimum turn so the law knows a priori
+   which escapes are cheap, rather than overturning every escape by the same
+   rule. Built `sim/experiment_anisotropy.py`; wrote
+   `results/chapter2/ANISOTROPY.md`.
+2. **Established first that this is not direction B repeated.** The lag margin
+   died by a specific mechanism — inflating `rpz` widens `α_vo` and pushes the
+   conic hyperbolic. A direction *cost* reorders candidates inside the feasible
+   set and never touches `rpz`, so it cannot fire that mechanism. Same
+   motivation, no shared mechanism.
+3. **Expected the anisotropy to be a two-number property and it is not.**
+   `vx` and `vy` are the same PID `(7,0,2)` with `Ixx == Iyy`, so the *axes* are
+   isotropic by construction — but the measured cost is non-monotone in the
+   clock angle, with the diagonals the worst cells. Isotropic axes do not make
+   the cost separable.
+
+**Why**
+
+Eq (2.32) is a margin for the ownship's transient paid in turn angle, with the
+vehicle's actual response appearing nowhere — and §4.3.2 already calls the
+resulting 45° floor over-conservative against an RL agent that resolved the same
+conflict class with 23°. If the response is strongly direction-dependent, the
+constant is leaving something on the table; if it is not, the heuristic's
+crudeness is not costing anything and the direction is dead cheaply.
+
+**Verified**
+
+- **Anisotropy is real and large, and concentrated below the floor.** Time to
+  settle within 0.1 m/s: a 15° vertical escape 0.210 s against 1.310 s
+  horizontal (**6.2×**), 30° is 2.6×, and by 45° the two are within 2 %. So the
+  exploitable region is exactly where Eq (2.32) forbids the law to go.
+- **Both statistics were checked for artifacts before being quoted, and both had
+  one.** The 1/e statistic makes big horizontal turns look *faster* (normalising
+  by a larger initial error). The absolute statistic, scored on **first**
+  crossing, does the same to the four 90° cells that dip inside 0.1 m/s and come
+  back out — horizontal 90° reads 0.535 s instead of 2.360 and would have looked
+  like one of the fastest cells when it is the slowest. `t_absolute` is
+  therefore **settling** time. Response shape was traced first: monotone, no
+  overshoot above the initial error.
+- **D2's physics premise fails at these speeds.** Up and down from hover are
+  identical to the timestep (0.245 / 0.520 s); collective sits at 9.81 ± 3 N, so
+  neither the 0 N floor nor the 30 N ceiling is reached. §3.3.4's separate
+  argument for upward-only is untouched. **Do not over-read this into general
+  up/down symmetry**: ±90 agree to the timestep at 15/30/45° but split 0.595
+  against 2.120 s at a 90° turn from forward flight, where killing 1 m/s of `x`
+  while climbing tilts the thrust vector and the coupling differs in sign.
+- **Horizontal is rate-limited, not first-order.** Peak roll setpoint pegs at the
+  ±3 rad clamp for a **0.5° turn** (`k_p = 7` on a 0.009 m/s error commands 172°
+  of roll); time-to-1/e is flat at 1.355 s from 0.5° to 15°, the signature of a
+  rate limit. Hence no linear regime to linearise about horizontally, and
+  `τ = 0.43 s` is one cell of this table rather than a vehicle constant.
+
+**Next**
+
+`## Next` item 0-. Nothing was scored; the discriminating cell, the
+must-not-regress cells and the kill reading are all fixed there in advance.
 
 ## Session 2026-08-02 (the directions were run; three died; one result survived)
 
