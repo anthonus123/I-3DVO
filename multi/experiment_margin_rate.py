@@ -38,6 +38,21 @@ than thinned, and the split follows the kill conditions:
 
 Nothing is dropped from the criterion; the two grids together cover every arm
 and every density it names. The one thing not run is their full product.
+
+## The two follow-up sweeps (`--sweep`), added 2026-08-04
+
+`margin_rate_sparse.json` and `margin_rate_ladder.json` carry the results the
+write-up leans on hardest -- the 2x2 at the density where nothing saturates,
+and the ladder's repair of what a constant margin costs -- and were originally
+produced by ad-hoc calls rather than by this file's `main()`. They landed as
+bare JSON lists with no provenance header and no command that regenerated
+them. `--sweep sparse-2x2` and `--sweep ladder` reproduce exactly those cell
+sets, with the header.
+
+The seed convention is the one `jobs` already uses and was confirmed rather
+than assumed: every cell the two files share with the main sweep (three in the
+sparse file, three in the ladder file) agrees with it exactly, which pins the
+sparse grid to `SEED + 4` and the moderate grid to `SEED`.
 """
 
 import argparse
@@ -141,6 +156,56 @@ def run_cell(job):
     }
 
 
+# The ladder arm the follow-up sweep adds. Deliberately NOT in `ARMS`: that
+# tuple drives `jobs`, and appending to it would move the main sweep's numbers.
+LADDER_ARM = ("const 0.50 + ladder", 0.50, 0.00, (1.0, 2.0, 3.0))
+
+# The arms of the sparse 2x2, by label, in the order the write-up reports them.
+SPARSE_2X2_ARMS = ("none", "const 0.10", "const 0.50", "scaled tau=0.43")
+
+
+def _density(label):
+    for density in DENSITIES:
+        if density[0] == label:
+            return density
+    raise ValueError(label)
+
+
+def _arm(label):
+    for arm in ARMS:
+        if arm[0] == label:
+            return arm
+    raise ValueError(label)
+
+
+def jobs_sparse_2x2(runs, seed=SEED):
+    """The margin x re-planning 2x2 at the density where nothing saturates.
+
+    Sparse is not the rate grid's density, so it takes `jobs`'s density-grid
+    seed offset -- which the three cells shared with the main sweep confirm.
+    """
+    sparse = _density("sparse")
+    for rate in (RATES[0], RATES[3]):          # 20 Hz and commit-once
+        for label in SPARSE_2X2_ARMS:
+            yield (sparse, rate, _arm(label), runs, seed + sparse[1])
+
+
+def jobs_ladder(runs, seed=SEED):
+    """`const 0.50` against `const 0.50 + ladder`, the gap a reviewer will ask about.
+
+    The moderate rows are the rate grid's own density and so take the plain
+    seed; the sparse pair takes the density-grid offset, as above.
+    """
+    moderate = _density("moderate")
+    for rate in RATES[:3]:                     # 20, 4, 1 Hz -- not commit-once
+        for arm in (_arm("const 0.50"), LADDER_ARM):
+            yield (moderate, rate, arm, runs, seed)
+
+    sparse = _density("sparse")
+    for arm in (_arm("const 0.50"), LADDER_ARM):
+        yield (sparse, RATES[0], arm, runs, seed + sparse[1])
+
+
 def jobs(runs, seed=SEED):
     """The two grids of the scoping note, in one flat list for the Pool."""
     for rate in RATES:
@@ -156,7 +221,25 @@ def jobs(runs, seed=SEED):
                     yield (density, twenty_hz, arm, runs, seed + density[1])
 
 
-def report(cells):
+def report_cells(cells):
+    """Flat listing, for the follow-up sweeps that are not the main grid."""
+    width = max(len(c["arm"]) for c in cells)
+    print(f"\ncollisions per {cells[0]['runs']}, rigid-body ownship, "
+          f"converging traffic\n")
+    print(f"{'density':>10}  {'arm':>{width}}  {'rate':>12}  "
+          f"{'coll':>5}  {'infeasible':>10}")
+    for cell in cells:
+        print(f"{cell['density']:>10}  {cell['arm']:>{width}}  "
+              f"{cell['rate']:>12}  {cell['collisions']:>5d}  "
+              f"{cell['runs_with_infeasible_cycle']:>10d}")
+
+
+def report(cells, flat=False):
+    """`flat` for the follow-up sweeps: they are not the arm x rate grid, and
+    the ladder one carries an arm that is deliberately absent from `ARMS`."""
+    if flat:
+        report_cells(cells)
+        return
     rate_cells = [c for c in cells if c["density"] == RATE_GRID_DENSITY[0]]
     labels = [a[0] for a in ARMS]
     width = max(len(label) for label in labels)
@@ -181,12 +264,24 @@ def report(cells):
                   f"median {cell['turn_median_deg']:>7} deg")
 
 
+SWEEPS = {
+    "main": (jobs, "results/multi/margin_rate.json"),
+    "sparse-2x2": (jobs_sparse_2x2, "results/multi/margin_rate_sparse.json"),
+    "ladder": (jobs_ladder, "results/multi/margin_rate_ladder.json"),
+}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=int, default=80)
     parser.add_argument("--workers", type=int, default=1)
-    parser.add_argument("--out", default="results/multi/margin_rate.json")
+    parser.add_argument("--sweep", choices=sorted(SWEEPS), default="main")
+    parser.add_argument("--out", default=None,
+                        help="defaults to the chosen sweep's committed path")
     args = parser.parse_args(argv)
+
+    build, default_out = SWEEPS[args.sweep]
+    out = args.out or default_out
 
     tau = velocity_time_constant()
     print(f"measured tau = {tau:.2f} s; headline arm uses {MEASURED_TAU}")
@@ -195,7 +290,7 @@ def main(argv=None):
               "sweep until that is explained.")
 
     started = time.time()
-    todo = list(jobs(args.runs))
+    todo = list(build(args.runs))
     if args.workers > 1:
         with multiprocessing.Pool(args.workers) as pool:
             cells = pool.map(run_cell, todo)
@@ -207,6 +302,7 @@ def main(argv=None):
         "machine": platform.node(),
         "python": platform.python_version(),
         "seed": SEED,
+        "sweep": args.sweep,
         "runs_per_cell": args.runs,
         "measured_tau_s": tau,
         "criterion": "results/multi/MARGIN_CRITERION.md",
@@ -214,12 +310,12 @@ def main(argv=None):
         "elapsed_s": round(time.time() - started, 1),
     }
 
-    with open(args.out, "w") as sink:
+    with open(out, "w") as sink:
         json.dump(results, sink, indent=2)
         sink.write("\n")
 
-    report(cells)
-    print(f"\n{args.out} ({results['elapsed_s']} s)")
+    report(cells, flat=args.sweep != "main")
+    print(f"\n{out} ({results['elapsed_s']} s)")
 
     return 0
 

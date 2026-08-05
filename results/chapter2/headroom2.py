@@ -99,8 +99,8 @@ for d_sens in (4.0, 3.0):
           f" {np.median(best_t):>11.2f} {np.median(budgets):>9.2f}"
           f" {late_eps / n:>9.0%} {late_best / n:>10.0%}")
 
-print(f"\n--- does OVERTURNING help or hurt, by plane verticality? "
-      f"(d_sens = 3 m, 60 deg against 90 deg in the same plane) ---")
+print("\n--- does OVERTURNING help or hurt, by plane verticality? "
+      "(d_sens = 3 m, 60 deg against 90 deg in the same plane) ---")
 buckets = {"horizontal (<30)": [], "diagonal (30-60)": [], "vertical (>60)": []}
 for v_target, turn, clock, speed, _ in engaged_encounters(3.0):
     vert = abs(((clock + 90) % 180) - 90)

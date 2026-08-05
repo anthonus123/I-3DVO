@@ -1,19 +1,47 @@
 # Multi-intruder extension: paper and its measurements
 
 `multi_intruder.pdf` (24 pp) is built from `multi_intruder.tex`, the figures in
-`figures/` and `references.bib`. Every number in it is produced by
-`multi/experiments.py` and written to `results/multi/experiments.json`; nothing
-is typed into the text by hand. That invariant has been broken once (an 18.9
-degree figure quoted from a single run), so it is re-checked after every
-editing session by matching each numeral in the new prose against the JSON.
+`figures/` and `references.bib`. Every number in it is produced by a committed
+runner and written to JSON under `results/multi/`; nothing is typed into the
+text by hand. That invariant has been broken once (an 18.9 degree figure quoted
+from a single run), so it is re-checked after every editing session by matching
+each numeral in the new prose against the JSON.
+
+**Three runners, not one** — corrected 2026-08-04, when this file still said
+every number came from `multi/experiments.py`. It does not, and had not since
+2026-08-02: the complement result and the exactness ablation, which are now the
+paper's spine, come from two standalone runners that `experiments.py` does not
+dispatch. They were left standalone deliberately — merging them would re-stamp
+the eleven byte-identical JSONs listed under the provenance caveat below — and
+they carry their own pre-registered criterion documents. The invariant holds;
+its description here did not.
+
+| runner | writes | covers |
+|---|---|---|
+| `multi/experiments.py` (17 experiments) | `experiments.json` | everything in the results sections except the two below |
+| `multi/experiment_margin_rate.py` | `margin_rate.json`, `margin_rate_sparse.json`, `margin_rate_ladder.json` | the margin/re-planning 2x2 (`results/multi/MARGIN_RATE.md`, `MARGIN_CRITERION.md`) |
+| `multi/experiment_exact.py` | `exact.json` | the exact-in-azimuth ablation (`results/multi/EXACT.md`) |
 
 Rebuild end to end:
 
-    python3 -m multi.experiments --out results/multi     # ~45 min, all eleven experiments
+    python3 -m multi.experiments --out results/multi     # ~45 min, all 17 experiments
+    python3 -m multi.experiment_margin_rate                     # 912 s, the rate x arm grid
+    python3 -m multi.experiment_margin_rate --sweep sparse-2x2  # 249 s, the 2x2
+    python3 -m multi.experiment_margin_rate --sweep ladder      # 373 s, the ladder gap
+    python3 -m multi.experiment_exact                           # the exactness ablation
     python3 -m multi.figures --out paper/figures
     python3 -m multi.figures3d --out paper/figures
     cd paper && pdflatex multi_intruder && bibtex multi_intruder \
         && pdflatex multi_intruder && pdflatex multi_intruder
+
+(`--workers 4` on the sweeps; the times above are at that setting. Each
+`--sweep` writes its own committed path by default.)
+
+**The two `--sweep` modes were added 2026-08-04 and the files they now write
+are byte-verified against what they replaced.** All sixteen cells — eight in
+each — reproduce every field, so the numbers in the write-ups and in the claim
+table below are unchanged; what they gained is a provenance header and a
+command that regenerates them.
 
 **Provenance caveat.** `--only` rewrites the `generated` stamp for the whole
 file even when it merges a single experiment, so that date refers to the newest

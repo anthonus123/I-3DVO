@@ -139,8 +139,8 @@ def main():
           f"velocity saturation {args.saturation:g} m/s")
     print("clock 0 = horizontal, +90 = straight up, -90 = straight down\n")
 
-    print(f"--- time to 1/e of initial velocity error, s "
-          f"(comparable to lag_margin's 0.43) ---")
+    print("--- time to 1/e of initial velocity error, s "
+          "(comparable to lag_margin's 0.43) ---")
     table(0, args.saturation)
 
     print(f"\n--- time to SETTLE within {ABSOLUTE_TOLERANCE:g} m/s absolute, s "
