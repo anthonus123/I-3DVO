@@ -1,0 +1,594 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+
+\newcommand{\rpz}{r_{pz}}
+\newcommand{\dsens}{d_{\mathrm{sens}}}
+\newcommand{\tset}{t_{\mathrm{settle}}}
+\newcommand{\tcpa}{t_{\mathrm{cpa}}}
+\newcommand{\avo}{\alpha_{vo}}
+\newcommand{\doi}{d_{oi}}
+\newcommand{\dvo}{d_{vo}}
+\newcommand{\rvo}{r_{vo}}
+\newcommand{\vown}{\mathbf{v}_o}
+\newcommand{\vint}{\mathbf{v}_i}
+\newcommand{\xown}{\mathbf{x}_o}
+\newcommand{\xint}{\mathbf{x}_i}
+\newcommand{\Dvo}{\mathbf{D}_{vo}}
+
+\title{Dynamics-aware overturn for geometric collision avoidance\\
+on quadrotors}
+\author{Anthony Maalouly}
+\date{Preprint --- 5 August 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+The improved three-dimensional velocity obstacle (I-3DVO) resolves a conflict by
+turning the ownship onto the cheapest velocity outside a collision cone, and then
+overturning it by a fixed blend, $\tfrac{1}{2}(|\varphi| + \pi/2)$, to absorb the
+vehicle's transient. The blend is a constant: the airframe, the controller and
+the time remaining appear nowhere in it, so the same overturn is spent at a
+sensing distance of $10\,$m, where the vehicle has about four seconds to settle,
+as at $3\,$m, where it has under one.
+
+This note does three things. It restates the method and reports a reproduction of
+its published Monte Carlo on current hardware --- fourteen of eighteen cells of
+the original table agree, and the flight-code port reproduces $47$ of $66$
+recorded runs bit-exactly. It then replaces the constant with a
+\emph{forward projection}: advance both aircraft by the measured settling time of
+the turn about to be commanded, and ask what the collision cone demands
+\emph{at that configuration}. The vehicle's dynamics enter through the geometry
+rather than as a correction term; the fixed point converges in a median of one
+iteration and there is no search over candidate angles.
+
+Measured over $n = 200$ paired encounters per cell, the method collides zero
+times at every sensing distance tested, against the heuristic's $0/0/1/27$, while
+commanding $29.6^\circ$ less turn at $\dsens = 10\,$m than an always-$90^\circ$
+rule with identical collision performance. At $10\,$m it never saturates and its median command is the
+heuristic's own, which is the point: minimum turn, the objective the parent
+method and I-3DVO's own plane selection both exist to serve, is preserved
+wherever the vehicle's dynamics do not threaten it. No constant can do that, because a
+constant spends the same turn everywhere.
+
+\textbf{Status: measured, not scored.} No acceptance criterion preceded the
+harness and the rule's form was corrected twice against the population it was
+measured on. Section~\ref{sec:limits} states what that costs and what would fix
+it, and Section~\ref{sec:flight} states what a flight test would have to show.
+\end{abstract}
+
+\section{Introduction}
+
+The velocity obstacle \cite{fiorini1998velocity} maps an intruder's future
+occupancy into the ownship's velocity space: any relative velocity inside a cone
+leads to a collision, so avoidance is the choice of a velocity outside it. The
+construction is attractive for small aircraft because the decision is closed
+form and costs microseconds, and it has been extended in most available
+directions --- to nonlinear obstacle trajectories \cite{shiller2010nonlinear,
+shiller2010safe}, to reciprocal multi-agent settings
+\cite{vandenberg2008reciprocal, vandenberg2011reciprocal, guy2009clearpath}, to
+three dimensions \cite{jenie2016three}, and most recently into the acceleration
+domain \cite{stern2025ao, stern2025nao}. That last line is planar by stipulation
+and models the robot as a point mass; its authors name three-dimensional aerial
+vehicles as future work.
+
+The three-dimensional velocity obstacle of Jenie et al.\ \cite{jenie2016three}
+searches twelve candidate avoidance planes and takes the smallest turn that
+escapes the cone. I-3DVO \cite{maalouly2021geometrically, maalouly2021thesis}
+improves on it in three ways: a closed-form choice of the single best plane, a
+speed increase for the short-sensing case where turning alone has no solution,
+and an overturn heuristic that spends extra turn to absorb the vehicle's
+transient. The first two are geometry. The third is the subject of this note,
+because it is the one place where the vehicle's dynamics are supposed to enter
+and the only thing that actually enters is a constant.
+
+Section~\ref{sec:background} restates the method and reports what reproduces on
+current hardware. Section~\ref{sec:problem} shows, by measurement, that the time
+the vehicle needs and the time it has are the same size and cross inside the
+tested range --- so a constant cannot be right at both ends.
+Section~\ref{sec:method} gives the replacement, Section~\ref{sec:results} the
+simulation results, and Sections~\ref{sec:limits}--\ref{sec:flight} the limits
+and the flight test that would settle them.
+
+\section{The improved 3-D velocity obstacle}
+\label{sec:background}
+
+\subsection{The collision cone}
+
+Let the ownship be at $\xown$ with velocity $\vown$, the intruder at $\xint$ with
+velocity $\vint$, and let $\rpz$ be the radius of the protected zone around the
+intruder. With $\doi = \|\xint - \xown\|$ and $(\theta_{oi}, \psi_{oi})$ the
+elevation and azimuth of the intruder from the ownship, the cone is described by
+%
+\begin{equation}
+\dvo = \frac{\doi^2 - \rpz^2}{\doi}, \qquad
+\rvo = \frac{\rpz\sqrt{\doi^2 - \rpz^2}}{\doi}, \qquad
+\avo = \arctan\!\left(\frac{\rvo}{\dvo}\right),
+\label{eq:cone}
+\end{equation}
+%
+with symmetry axis
+$\Dvo = \dvo\,[\cos\theta_{oi}\cos\psi_{oi},\ \cos\theta_{oi}\sin\psi_{oi},\
+\sin\theta_{oi}]^{\!\top}$. A conflict is declared when the relative velocity
+$\vown - \vint$ lies inside that cone and the intruder is within the sensing
+distance $\dsens$. Figure~\ref{fig:geometry}(a) is the resulting picture.
+
+\subsection{The avoidance plane and the escape}
+
+Constraining the ownship to a plane through its own position reduces the escape
+to a two-dimensional problem: the cone cuts the plane in a conic section, the
+reachable velocities at constant speed form a circle, and the escape is the
+smallest rotation that leaves the conic. Which plane is used matters, because the
+conic can be an ellipse, a hyperbola or a degenerate V, and the turn required
+differs accordingly. Jenie et al.\ test twelve fixed candidates. I-3DVO's first
+contribution selects, in closed form, the plane whose section is closest to a
+circle,
+%
+\begin{equation}
+\phi_{\mathrm{safe}} = \arctan\!\left(\cot\theta_{oi}\,\sin\psi_{oi}\right),
+\qquad \phi_{\mathrm{safe}}' = \pi + \phi_{\mathrm{safe}},
+\label{eq:plane}
+\end{equation}
+%
+so one evaluation replaces twelve --- a real saving on the Raspberry Pi-class
+companion computer the flight tests used, where the whole avoidance computation
+was measured at about $0.1\,$ms. Figure~\ref{fig:geometry}(b) shows the escape in
+that plane.
+
+\subsection{The speed increase}
+
+When sensing is short the conic section becomes hyperbolic and no constant-speed
+rotation escapes it. I-3DVO's second contribution scales $\|\vown\|$ by an integer
+gain $k$, incremented until the discriminant of the circle--bounding-line
+intersection turns positive. It is a correct fallback, and it is worth recording
+that in the reproduction below it \emph{never fires} at $\dsens \ge 3\,$m: the
+gain trades $\rpz/\doi$ against the speed ratio $\|\vint\|/\|\vown\|$, and the
+published encounter population does not reach the corner where it is needed.
+The improvement at short sensing is carried by the plane selection and the
+overturn.
+
+\subsection{The overturn heuristic}
+
+The escape the geometry returns is the \emph{minimum} turn --- it puts the
+commanded velocity exactly on the boundary of the velocity obstacle. A vehicle
+that takes time to reach that velocity therefore spends the whole transient
+inside the obstacle. I-3DVO's third contribution answers this by overturning:
+%
+\begin{equation}
+\varphi' \;=\; \frac{|\varphi| + \pi/2}{2},
+\label{eq:eq232}
+\end{equation}
+%
+where $\varphi$ is the geometric turn. The escape direction is additionally
+restricted to upward, positive-$x^\phi$ directions, on the argument that a
+quadrotor near hover cannot thrust downward.
+
+Equation~\eqref{eq:eq232} is a real effect --- removing it entirely collapses the
+$\dsens = 3\,$m cell from $12/60$ collisions to $38/60$ in the reproduction. But
+it is a constant, applied identically at every sensing distance, and it puts a
+$45^\circ$ floor under the command by construction (the measured minimum over the
+population below is $44.1^\circ$, in a single encounter of $800$). The thesis
+itself flags the method as possibly over-conservative:
+a reinforcement-learning agent trained on the same conflict class resolved it
+with $23^\circ$ of turn.
+
+\subsection{What reproduces}
+
+The results quoted in this note are regenerated on the machine that produced it,
+not copied from the original tables; the two are never blurred. Of the eighteen
+cells of the published Monte Carlo (three laws $\times$ six sensing distances,
+$n = 500$ each), \textbf{fourteen agree} on a two-proportion test with a
+Bonferroni correction across the eighteen, and the table's most distinctive
+entry --- $250$ collisions for the dynamic baseline at $\dsens = 4\,$m ---
+regenerates as $245$. The flight-code port reproduces \textbf{47 of 66} recorded
+2021 runs bit-exactly, in all three logged scalars and all $400$ samples of the
+logged velocity-obstacle curve; the $19$ that do not are precisely the runs the
+campaign annotated as not having engaged.
+
+Two configuration facts found during that reproduction bear on any comparison.
+The published controller table lists a velocity-loop saturation of
+$\pm 10\,$m/s for both laws, but the archived simulation gave I-3DVO
+$\pm 3\,$m/s; the difference is an order of magnitude larger than the difference
+between the two algorithms ($11/500$ against $140/500$ collisions at
+$\dsens = 4\,$m). And the integrator consults the avoidance law only when the
+velocity error falls below $10^{-5}$, which the dynamic ownship never
+re-achieves inside a run --- so each dynamic Monte Carlo run commands exactly
+\emph{one} escape velocity. Every number below inherits both settings, which is
+why the heuristic arm reproduces the published column exactly.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/proj_geometry.pdf}
+\caption{The problem I-3DVO solves, drawn from a live call into the law at
+$\dsens = 10\,$m. (a) The collision cone: any relative velocity inside it reaches
+the protected zone. (b) The same encounter inside the selected avoidance plane
+$\phi$ --- the velocity obstacle is the conic section, the reachable
+constant-speed velocities are the dashed circle, and the escape is a rotation
+along it. Equation~\eqref{eq:eq232} pushes the command past the cone minimum by
+a fixed blend.}
+\label{fig:geometry}
+\end{figure}
+
+\section{A constant cannot be right at both ends}
+\label{sec:problem}
+
+The overturn exists to buy time for a transient, so the quantity it should
+depend on is the time available against the time required. Both are measurable.
+
+The time available is set by the encounter: with the protected zone as the
+deadline, it is $(\dsens - \rpz)/\|\vown - \vint\|$. The time required is the
+settling time of the commanded turn, flown as a step response of the same
+cascade the Monte Carlo used. Figure~\ref{fig:budget} puts them side by side over
+the published encounter population.
+
+They are the same size, and they cross inside the tested range. At
+$\dsens = 10\,$m the median encounter has $4.02\,$s and needs $1.71\,$s; at
+$6\,$m, $2.24$ against $1.54$; at $4\,$m --- which is exactly where the dynamic
+column of the published table begins to collapse --- the two are equal to within
+a hundredth of a second, $1.34$ against $1.35$, and the settling time exceeds the
+budget in $52\,\%$ of encounters. At $3\,$m it is $88\,\%$ and at $2\,$m all of
+them. A rule that spends the same overturn in
+both regimes is over-spending at one end and under-spending at the other, and
+Figure~\ref{fig:budget}(b) says which is which.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/proj_budget.pdf}
+\caption{The two clocks, over the published encounter population
+($n = 200$ per cell, bands are the 10th--90th percentiles). (a) Time to closest
+approach against the settling time of the escape the law commands. (b) The
+fraction of encounters in which the commanded escape is not reached before the
+protected zone is breached. Nothing in Eq.~\eqref{eq:eq232} refers to either
+curve.}
+\label{fig:budget}
+\end{figure}
+
+\section{The method}
+\label{sec:method}
+
+A velocity obstacle constrains the velocity the ownship \emph{achieves}. The
+ownship commands a velocity and arrives at it some time later. The proposal is
+to evaluate the cone at the configuration the encounter will be in by then.
+
+\begin{algorithm}[h]
+\caption{Dynamics-aware overturn by forward projection}
+\label{alg:projected}
+\begin{algorithmic}[1]
+\State $\varphi \gets$ the turn the law commands now, in the plane $\phi$ that
+       Eq.~\eqref{eq:plane} selected
+\Repeat
+  \State $t_s \gets \tset(\varphi, \phi)$ \Comment{precomputed table}
+  \If{$t_s \ge \tcpa$}
+    \State \Return $\pi/2$ \Comment{decided before the escape is reached}
+  \EndIf
+  \State $\xown \gets \xown + \vown t_s$,\quad $\xint \gets \xint + \vint t_s$
+  \State $\varphi \gets \max\bigl(\varphi,\ \text{cone solution at }
+         (\xown, \xint)\bigr)$
+\Until{$\varphi$ stops growing}
+\State \Return $\varphi$
+\end{algorithmic}
+\end{algorithm}
+
+Advancing the two aircraft shrinks $\doi$, which widens $\avo$ through
+\eqref{eq:cone}, so the re-solve returns a larger turn \emph{directly}. There is
+no scan over candidate angles: the only loop is the fixed point between the turn
+and its own settling time, and it is monotone by construction.
+Figure~\ref{fig:fixedpoint} draws the iteration for one encounter: the map the
+method applies, the identity line it is chasing, and the staircase between them.
+
+Three properties follow.
+
+\paragraph{It converges in a median of one iteration} (capped at four), so the
+cost is about twice Eq.~\eqref{eq:eq232}'s, which is to say still microseconds.
+
+\paragraph{The avoidance plane is untouched.} $\phi$ is whatever
+Eq.~\eqref{eq:plane} hands over, so I-3DVO's first contribution is unmodified and
+this is one intervention rather than three.
+
+\paragraph{Saturation is an honest failure signal.} When $\tset \ge \tcpa$ no
+commandable turn is flown in time; the method returns $\pi/2$ and records the
+fact. The saturated fraction is reported with every result below, because a rule
+that saturates everywhere is an always-$90^\circ$ rule wearing a projection.
+
+\subsection{The precomputed settling table}
+
+$\tset(\varphi, \phi)$ is an $18 \times 13$ grid over turn magnitude
+($5$--$90^\circ$) and plane angle ($-90$ to $+90^\circ$), measured once by
+flying the step response of the Chapter-2 cascade at the $3\,$m/s velocity-loop
+saturation the Monte Carlo actually used, from $\vown = [1,0,0]\,$m/s. Settling
+is the time after which the velocity error is within $0.1\,$m/s \emph{and never
+leaves again}; no cell is censored inside the $10\,$s horizon. The table is
+measured, never fitted --- no entry of it is tuned against a collision outcome.
+
+The law rotates $\vown$ about the plane normal $[0, -\sin\phi, \cos\phi]$, which
+carries
+%
+\begin{equation*}
+[1,0,0] \;\longmapsto\;
+[\,\cos\varphi,\ \sin\varphi\cos\phi,\ \sin\varphi\sin\phi\,],
+\end{equation*}
+%
+so the table's clock angle \emph{is} $\phi$, and no calibration connects the two.
+
+Figure~\ref{fig:settling} is the table, and it is worth looking at for a reason
+beyond this method: the response is strongly anisotropic, and not in a way any
+single constant captures. A $15^\circ$ escape taken vertically settles in
+$0.210\,$s against $1.310\,$s taken horizontally, a factor of six --- the
+velocity loop's output \emph{is} the roll setpoint in radians, and it saturates
+against the $\pm 3\,$m/s clamp for a $0.5^\circ$ turn, so the horizontal axis is
+rate-limited rather than first-order. By $45^\circ$ the two axes have converged
+to within two per cent ($1.460$ against $1.430\,$s), and by $90^\circ$ they have
+diverged again the other way ($2.360$ against $0.595\,$s).
+
+Nor is the surface monotone in the plane angle. Across the $60^\circ$ row it runs
+$1.56$ to $2.06\,$s, and the slowest cells are the \emph{diagonals} at
+$\phi = \pm 60^\circ$ --- slower than both the horizontal and the vertical plane.
+A two-number characterisation of the vehicle would therefore mispredict most real
+escapes, since the law takes whatever $\phi$ Eq.~\eqref{eq:plane} hands it. This
+is the argument for a measured table rather than a fitted scalar.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/proj_settling.pdf}
+\caption{The precomputed table. (a) $\tset$ over turn magnitude and plane angle,
+measured once from the step response of the closed loop. (b) Two cuts: the
+vertical axis settles several times faster than the horizontal one at small
+turns, and the difference has closed by $45^\circ$ --- the floor
+Eq.~\eqref{eq:eq232} imposes.}
+\label{fig:settling}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/proj_fixedpoint.pdf}
+\caption{The fixed point, for one encounter at $\dsens = 4\,$m --- one of the
+$40.5\,\%$ at that distance whose answer is interior, so that the staircase has
+more than one step. (a) The map: for each turn considered, the turn the cone
+demands once the encounter is advanced by that turn's own settling time. Where it
+crosses the identity, the command is self-consistent. The iteration starts at the
+turn Eq.~\eqref{eq:eq232} commands and climbs; the plateau at $90^\circ$ is
+saturation. (b) The mechanism: projecting forward closes the range, which widens
+the cone.}
+\label{fig:fixedpoint}
+\end{figure}
+
+\section{Simulation results}
+\label{sec:results}
+
+All arms fly the identical encounter population --- the sampled intruders of the
+published Monte Carlo, same seeds --- so every comparison is paired. The control
+is \texttt{always90}, which commands $\pi/2$ unconditionally: it is what the
+projection \emph{becomes} on saturation, so it bounds both the safety and the
+turn cost from above, and it is the only arm against which the claim can be
+tested.
+
+\begin{table}[h]
+\centering
+\caption{Collisions out of $n$ paired encounters per cell, seed 20260727.}
+\begin{tabular}{lccc}
+\toprule
+$\dsens$ & Eq.~\eqref{eq:eq232} & \textbf{forward projection} & \texttt{always90} \\
+\midrule
+$10$ m & $0/200$ & $\mathbf{0/200}$ & $0/200$ \\
+$6$ m  & $0/200$ & $\mathbf{0/200}$ & $0/200$ \\
+$4$ m  & $1/200$ & $\mathbf{0/200}$ & $0/200$ \\
+$3$ m  & $27/200$ & $\mathbf{0/200}$ & $0/200$ \\
+$3$ m, $n = 500$ & $\mathbf{70/500}$ & $\mathbf{0/500}$ & $0/500$ \\
+\bottomrule
+\end{tabular}
+\label{tab:results}
+\end{table}
+
+\paragraph{Baseline check.} The Eq.~\eqref{eq:eq232} arm returns \emph{exactly}
+$70/500$ at $3\,$m --- the regenerated Monte Carlo's own value --- and $1/200$
+against $11/500$ at $4\,$m. The harness is flying the original law.
+
+The zeros have margin, and the margin is where the difference is visible even
+though the counts are not. Over the $n = 200$ population plotted here, the
+heuristic's surviving runs at $3\,$m have a 1st-percentile separation of
+$1.038\,$m against a $1\,$m protected zone, with $24$ of them inside $1.1\,$m and
+the closest at $1.004\,$m; the projection's is $1.175\,$m, with none inside
+$1.1\,$m and the closest at $1.110\,$m. The recorded $n = 500$ run gives the same
+picture at higher resolution --- $1.021\,$m and $50$ runs inside $1.1\,$m against
+$1.175\,$m and none --- but Figure~\ref{fig:separation} plots the $n = 200$
+population, so the two sets of numbers are kept apart.
+
+\subsection{The commanded turn, which is where the method differs}
+
+A median and interquartile range are the wrong summary here: the distribution
+piles up against the $\pi/2$ boundary, and a zero IQR says only that the middle
+half sits on it. The saturated fraction and the unsaturated tail:
+
+\begin{table}[h]
+\centering
+\caption{Commanded turn, forward projection. ``The rest'' is the unsaturated
+remainder, in degrees.}
+\begin{tabular}{lcc}
+\toprule
+$\dsens$ & at exactly $90^\circ$ & the rest: min / median / max \\
+\midrule
+$10$ m & $\mathbf{0\,\%}$ & $45.3$ / $\mathbf{60.5}$ / $78.2$ \\
+$6$ m & $2.5\,\%$ & $44.1$ / $65.9$ / $89.3$ \\
+$4$ m & $59.5\,\%$ & $66.9$ / $72.8$ / $88.1$ \\
+$3$ m & $91.5\,\%$ & $74.8$ / $77.2$ / $86.0$ \\
+\bottomrule
+\end{tabular}
+\label{tab:turns}
+\end{table}
+
+\paragraph{At 10\,m the method almost entirely stands down, and that is the whole
+result.} It never saturates, and its median of $60.5^\circ$ is
+Eq.~\eqref{eq:eq232}'s own to a decimal: four seconds of budget against $1.7\,$s
+of settling correctly demands no overturn. It adds turn only in the tail --- its
+maximum is $78.2^\circ$ against the heuristic's $62.3^\circ$, so it is still
+resolving per encounter rather than switching off. The median is $29.6^\circ$
+less turn than \texttt{always90}, at identical collisions.
+
+\paragraph{At 4\,m it resolves per encounter,} $59.5\,\%$ saturated with the
+remainder spread over $67$--$88^\circ$. This is the cell where the method is
+doing something neither constant does.
+
+\paragraph{At 3\,m it is the always-$90^\circ$ rule} in $91.5\,\%$ of runs, and
+that row is \emph{not} evidence for the method: turning maximally resolves the
+cell on its own and the projection merely agrees. The mechanism is that there is
+about $0.9\,$s to closest approach and the turn never completes, so what matters
+is lateral displacement during the transient; every command saturates the inner
+loop and only the \emph{duration} of saturation differs, which scales with
+commanded magnitude. Bigger is better, with no dynamics reasoning involved.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/proj_results.pdf}
+\caption{(a) Collisions per $200$ paired encounters. (b) Every commanded turn in
+those runs; horizontal bars are medians, and the percentages are the fraction of
+the projection's commands sitting on the $\pi/2$ saturation. At $10\,$m the
+projection tracks the heuristic and spends $30^\circ$ less than the constant; at
+$3\,$m it has become the constant.}
+\label{fig:results}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.44\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/proj_separation.pdf}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.53\linewidth}
+\vspace{-4.2cm}
+\caption{Achieved separation among surviving runs at $\dsens = 3\,$m. The
+heuristic's distribution reaches the protected-zone boundary --- $50$ of its
+survivors pass inside $1.1\,$m --- while the projection's lower tail stops at
+$1.175\,$m. The counts in Table~\ref{tab:results} understate the difference,
+because a run that misses by a centimetre is scored the same as one that misses
+by a metre.}
+\label{fig:separation}
+\end{minipage}
+\end{figure}
+
+\subsection{One encounter}
+
+Figure~\ref{fig:example} is a single conflict from the $\dsens = 4\,$m
+population, flown three times through the same rigid-body simulation with only
+the overturn rule changed. The heuristic commands a turn that the vehicle is
+still tracking when the intruder arrives, and misses by exactly $\rpz$; the
+projection sees that in advance, because the settling time of that turn puts the
+pair inside the protected zone, and commands more.
+
+This is also an honest illustration of the method's limit. It is the single
+encounter Eq.~\eqref{eq:eq232} loses in this cell, and there the projection
+\emph{saturates} --- so its track is the always-$90^\circ$ track, to the pixel.
+Where the heuristic fails, the projection's answer is usually to turn maximally;
+the case it makes for itself is the one in Table~\ref{tab:turns}, at distances
+where it does not have to.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/proj_example.pdf}
+\caption{One encounter, three overturn rules, identical everything else. The
+projection saturates here, so it commands what the always-$90^\circ$ rule does
+and the two traces coincide (drawn thick beneath).}
+\label{fig:example}
+\end{figure}
+
+\subsection{One reconstruction hypothesis this closes}
+
+\texttt{always90} gives $0/500$ at both $4$ and $3\,$m, where the original prints
+zero and this machine regenerates $11$ and $70$ --- which made ``the original
+effectively commanded much harder turns'' a live hypothesis about the
+discrepancy. It is false. At $\dsens = 2\,$m the original prints $9/500$;
+measured here, Eq.~\eqref{eq:eq232} gives $500/500$ (matching the regenerated
+table) and \texttt{always90} gives $374/500$. Turning maximally does not reach
+the published column, so the residual difference is elsewhere.
+
+\section{Limits}
+\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{Not scored.} No acceptance criterion existed before the harness,
+and the rule's form was corrected twice against this population. A
+pre-registration and a scoring run on a disjoint seed are required before any of
+this is a claim. The discriminating comparison is against \texttt{always90}, on
+\emph{turn at equal collisions}, with $10$ and $6\,$m as the primary cells ---
+not against Eq.~\eqref{eq:eq232}, which every arm beats at $3\,$m.
+
+\item \textbf{$n = 200$}, except at $3\,$m which was re-run at $500$. Five
+hundred samples per cell is already small for rates in the low percent, and the
+$1$-versus-$0$ at $4\,$m is nothing.
+
+\item \textbf{The $3\,$m cell does not discriminate}, for the reason given
+above: the method is the always-$90^\circ$ rule there in $91.5\,\%$ of runs.
+
+\item \textbf{It supplements Eq.~\eqref{eq:eq232}; it does not replace it.} The
+floor at the law's own turn is load-bearing --- removed, the method collides
+$3/8/9/11$ across the four cells. The overturn term is doing achieved-miss work,
+and the projection adds the dynamics on top of it. The dynamics story explains
+the \emph{increment}, never the base.
+
+\item \textbf{The table is per-vehicle.} $\tset$ was measured from one cascade
+at one saturation setting, and the anisotropy it records has the opposite sign
+on the PX4-controlled vehicle used for the software-in-the-loop work, where the
+vertical axis is the sloppy one. The table must be re-measured per airframe, and
+the rule must not be shipped with a constant baked in.
+
+\item \textbf{$\dsens = 2\,$m is outside the table's validity}, because the
+speed-increase gain fires in $204/500$ runs there and takes the encounter off
+the fixed-speed response the table was measured from.
+\end{itemize}
+
+\section{Toward flight}
+\label{sec:flight}
+
+The natural next step is software-in-the-loop on PX4, where the same decision
+layer already flies scripted encounters against a Gazebo intruder, and then
+hardware. Three things must be settled before either is informative, and they are
+listed here so that a flight is not mistaken for a validation of the table above.
+
+First, \textbf{the settling table must be re-measured on the target vehicle}.
+The anisotropy is a property of the controller, not of the method, and it
+inverts between the two vehicles already characterised here.
+
+Second, \textbf{the re-decision condition dominates}. The published simulation
+consults the law once per run because of a convergence threshold; the
+software-in-the-loop stack re-decides on a $0.25\,$m/s tolerance, which is the
+same size as the altitude-rate estimate bias. Opening that threshold moves the
+published baseline by an order of magnitude more than the choice of overturn
+rule. Any flown comparison must hold it fixed and report it.
+
+Third, \textbf{a flight can only test the cells where the method is not
+saturated}, which means long sensing distances and the turn-economy claim, not
+the short-sensing cells where the projection and the constant agree. The
+measurement to make is turn spent at equal miss distance, not collisions ---
+there are none to count at $10\,$m.
+
+\section*{Reproducibility}
+
+Every figure in this note is generated by \texttt{make\_figures.py} from
+\texttt{figures/run\_data.json}, which \texttt{figure\_data.py} produces by
+re-running the same harness that produced Table~\ref{tab:results}, on the same
+seeds; that regenerated data reproduces the recorded per-cell summaries exactly.
+
+Four quantities in the text are \emph{quoted} from earlier recorded runs rather
+than plotted, and are labelled where they appear: the $n = 500$ row of
+Table~\ref{tab:results} and its separation figures, the $2\,$m comparison in
+Section~\ref{sec:results}, ``fourteen of eighteen cells'', and ``$47$ of $66$
+recorded runs''. Everything else on a figure comes from
+\texttt{run\_data.json} at $n = 200$.
+
+The reproduction of the original Monte Carlo, the acceptance rule fixed before
+that sweep, and the superseded variants of this method together with the
+mechanisms that killed them are recorded in the repository's \texttt{results/}
+tree.
+
+\bibliographystyle{ieeetr}
+\bibliography{references}
+
+\end{document}

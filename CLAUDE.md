@@ -482,125 +482,52 @@ Two further things the thesis results do **not** cover on this path:
   state comes from `fmu/out/vehicle_local_position_v1` at 100 Hz; intruder
   tracks are dead-reckoned and clamped at 2 s. This is a real degradation of the
   sensing assumption.
+## The multi-intruder extension was REMOVED (2026-08-05)
 
-## The multi-intruder extension (`multi/` + `paper/`)
+`multi/`, `results/multi/`, `paper/multi_intruder.*` and their seven test files
+are **deleted from the tree** on the owner's instruction: the repo keeps the
+thesis work, its reproduction, and the settling-time line. Git retains all of it
+— tag **`pre-cleanup-2026-08-05`**, and the branch that removed it is
+`cleanup-and-preprint`. Recover with
+`git checkout pre-cleanup-2026-08-05 -- multi results/multi`.
 
-Not a port. No thesis counterpart, validated only against `i3dvo` at `N = 1`.
-Three facts a future session must not re-derive or accidentally reverse:
+Four findings from it must not be re-derived or accidentally reversed, so they
+stay here even though the code does not:
 
 - **Jenie [27] already did multi-intruder avoidance** — 3D, non-cooperative,
-  speed-preserving, minimum-turn, over a union of cones, on 25,000 Monte Carlo
-  samples. The capability was **lost** in I-3DVO, as a side effect of its own
-  first contribution (the closed-form optimal plane is defined for one
-  intruder). `multi/` **restores** it. Verified 2026-08-01 against the full text
-  of Jenie 2016, not a paraphrase. **Never write a first-of-its-kind claim here.**
-- **The loss is between ONE plane and twelve, not between twelve and the
-  sphere.** Measured 2026-08-01, `experiment_plane_family`, 400 samples per N:
-  twelve planes cost **0/400** empty-where-the-sphere-succeeds at `N <= 8` and
-  hundredths of a degree of extra turn — so the whole-sphere search buys very
-  little. **I-3DVO's own single closed-form plane** (`planes.select_i3dvo`)
-  costs **21/400 at `N = 4`, 50/400 at `N = 8`**, and a median **4 / 9 / 20°**
-  extra turn at `N = 4 / 8 / 16`. Contribution 1 traded generality for one
-  evaluation instead of twelve — defensible on the Pi 2 that flew it, and never
-  described as a trade. The load-bearing contributions of `multi/` are
-  elsewhere: re-planning, the margin, the speed ladder, the scenario results.
-- **Read the plane table with its resolution in mind.** `policy.select` is a
-  4096-point lattice (~1.8° spacing) refined along one great circle, so it can
-  be beaten by a fraction of a degree by a finer single-circle search. Any
-  difference at or below that is **not measurable**.
-- **The upward-only escape (D2) costs less than the paper first asserted, and
-  the speed ladder recovers it.** Measured 2026-08-01, `experiment_upward_only`:
-  the restriction loses 0.26 % of otherwise-feasible encounters at `N = 1` and
-  9.5 % at `N = 16`, median extra turn 0.0°. Combined with the ladder it is
-  feasible 400/400 up to `N = 8`. The thesis's contributions 2 and 3 compose;
-  §2.4 applies contribution 2 only in the short-sensing branch.
-- **The re-planning claim is conditional on the traffic model.** Commit-once
-  breaches **79 %** of converging two-intruder encounters and **23.5 %** of
-  neutral-mission ones (six families, 1200 encounters, 2026-08-01). Both are
-  measured; neither replaces the other. What survives both: commit-once is safe
-  at `N = 1` and unsafe at every `N > 1` measured.
+  speed-preserving, minimum-turn, over a union of cones, 25,000 Monte Carlo
+  samples. I-3DVO **lost** the capability as a side effect of its own first
+  contribution (the closed-form plane is defined for one intruder). Never write
+  a first-of-its-kind claim about multi-intruder 3-D VO.
+- **The margin and the re-planning rate are COMPLEMENTS, not substitutes.**
+  `n = 80`, rigid body, converging traffic: re-planning alone 36/80 collisions,
+  `margin = 0.5` alone 80/80, both together 0/80.
+- **Search breadth and search exactness are both measured not to matter.**
+  Twelve planes cost 0/400 against the whole sphere at `N <= 8`; an exact
+  quartic solver beats the 4096-point lattice by 0.02–0.08° of turn and runs
+  9–25× slower. Do not re-open search as an algorithms contribution.
+- **A manoeuvre-scaled margin `mu = tau*||dv||` is decoration**, measured twice
+  (`results/chapter2/LAG_MARGIN.md` survives in the tree). `sim/lag_margin.py`
+  and the `lag_tau` plumbing are kept, default 0 and bit-identical when unasked.
 
-**The margin and the re-planning rate are COMPLEMENTS, not substitutes, and the
-repo previously had this attribution wrong.** Measured 2026-08-02,
-`multi/dynamic_stream.py` + `experiment_margin_rate`, `n = 80`, rigid-body
-ownship in converging traffic (`results/multi/MARGIN_RATE.md`). At the sparse
-density, where nothing saturates: **re-planning alone 36/80 collisions, a
-`margin = 0.5` alone 80/80, both together 0/80.** Re-planning alone helps and is
-not enough; a margin alone does not help at all. `experiment_dynamic_ownship`'s
-0 collisions in 480 were being read as "re-planning absorbs the vehicle's lag" —
-it runs at the default `margin = 0.5`, so the margin was doing the work. Do not
-restore that reading.
+## The preprint and the settling-time line
 
-**A manoeuvre-scaled margin `μ = τ‖Δv‖` is measured to be decoration, twice.**
-At `N = 1` on Chapter 2's population (`results/chapter2/LAG_MARGIN.md`) the
-discriminating cell is flat at zero in every arm, `const 0.75 m` matches or
-beats the best lag arm everywhere, and at `d_sens = 4 m` seven of the eight
-margin arms are worse than no margin (the eighth ties) — because inflating `rpz` widens `α_vo`, pushes the conic
-hyperbolic and hands the encounter to Eq (2.30) (0 gain firings at 3 m baseline
-against 113 at `τ = 0.50`). At `N > 1`, `const 0.50 m` matches or beats
-`scaled τ = 0.43` at every decision rate. `sim/lag_margin.py` and the `lag_tau`
-plumbing are kept, default 0 and bit-identical when unasked; they are a measured
-negative, not a pending improvement.
+`paper/preprint.tex` → `paper/preprint.pdf` (11 pp) is the current write-up: the
+velocity obstacle, I-3DVO's three contributions, the reproduction, and the
+forward-projection replacement for Eq (2.32), with seven figures. It supersedes
+the four-page `paper/projected.{tex,pdf}`, which is deleted (same tag recovers
+it).
 
-**The sampled search is essentially optimal, so search is a closed question.**
-Measured 2026-08-02, `multi/exact.py` + `experiment_exact`
-(`results/multi/EXACT.md`). An exact-in-azimuth solver — cone boundary is a real
-quartic in `tan(φ/2)`, 0 disagreements with dense sampling in 400,000 samples —
-beats the shipped 4096-point lattice by **0.02–0.08° of median turn** at
-`N = 1…32`, and is **9.2–24.7× slower**. A 65536-point lattice never beats the
-exact solver. The lattice also never wrongly reports the feasible set empty (0
-in 900 encounters). Together with the plane-family results, search **breadth**
-and search **exactness** are both measured not to matter. Do not re-open this as
-an algorithms contribution.
-
-**The planning margin must exceed the position error.** Measured 2026-08-01,
-`experiment_sensing_noise`: at the 1 m drift the thesis reports in flight, the
-default `margin = 0.5` collides in 6/200 encounters; `margin = 1.0` collides in
-0. Do not lower the default without re-running it.
-
-**The extension costs 5–40x the thesis's 0.1 ms** (`experiment_cost`:
-0.55 ms/decision at `N = 1`, 3.95 at `N = 32`, this desktop). A 4096-point sweep
-against a closed form. That is the price of the generality and the paper says so.
-
-**Re-planning substitutes for search breadth.** Measured 2026-08-01,
-`experiment_plane_family_dynamic`: flown on converging traffic at `N = 4, 8, 16`,
-the sphere, twelve planes and I-3DVO's single plane are **indistinguishable** —
-0 collisions in 100 runs each, 5th-percentile miss exactly 1.50 m in all nine
-rows. A search set that fails in 50/400 *static* geometries never fails inside a
-re-planning encounter. Do not re-open the search-set question without saying
-which of static and dynamic is meant. (First run used `sample_encounter` and all
-three tied — uninformative, since §5 shows that construction is flat in `N`.
-Use `stream`.)
-
-**Short range alone does not break the policy; short range with DENSE traffic
-does.** Measured 2026-08-01, the density control in `experiment_ladder_closed_loop`:
-at `d_sens = 3.5 m` with the construction fixed, collisions are 0/80 at `N = 4`,
-0/80 at 16, 2/80 at 48 and 22/80 at 96. Do not read the ladder's close-traffic
-rows as a short-sensing result — that reading contradicts the rigid-body table.
-
-**The rigid-body ownship does not defeat the policy, if it re-plans.** Measured
-2026-08-01, `multi/dynamic.py` + `experiment_dynamic_ownship`: 0 collisions in
-480 encounters at `d_sens` 10/6/4/3 m with the Chapter 2 rigid body and the
-Table 2.1 cascade, decisions at 20 Hz. Commit-once collides where the kinematic
-ownship does not. **Not comparable with Table 2.2** — different law, four
-intruders, different margin.
-
-**Do not fly a fleet on this policy.** Measured 2026-08-01,
-`multi/reciprocal.py`: with every vehicle avoiding, 16 vehicles give 9/40
-collisions against 1/40 for a single-avoider control, 5th-percentile separation
-0.66 m against 1.42 m, and 456 command reversals against 7. The known VO
-reciprocity failure; none of RVO/HRVO's machinery is present.
-
-Three constructions exist and they are not interchangeable —
-`scenario.py` aims every intruder at a fixed collision point (the benchmark that
-is *not* one, flat in `N`), `stream.py` aims each at the ownship's live velocity
-(converging traffic), and `mission.py` aims none of them at anything (neutral
-waypoint legs). `results/multi/SCENARIO_CRITERION.md` fixes what counts as a
-demonstration, and was written before the sweep.
-
-The speed ladder generalises the thesis's contribution 2 to `N` intruders.
-`speed_gains=(1.0,)` is the default and is **bit-identical** to the pre-ladder
-behaviour — the published tables depend on that.
+- **Figures are generated, never drawn.** `paper/figure_data.py` re-runs the
+  `sim/experiment_projected.py` arms keeping per-run detail
+  (`paper/figures/run_data.json`, ~5 min at `n = 200`), and
+  `paper/make_figures.py` draws from it plus live calls into the law. The
+  regenerated cells reproduce `results/chapter2/projected_n200.json`
+  **cell-for-cell** (0/0/1/27 for Eq (2.32); saturated fractions
+  0.000/0.025/0.595/0.915).
+- **The claim is still unscored.** `## Next` item **0---** in `SPIKE_LOG.md` is
+  unchanged: pre-register, tune on seed 20260805, score on 20260727, `n = 500`,
+  `always90` the mandatory control, primary cells 10 m and 6 m.
 
 ## Code style
 

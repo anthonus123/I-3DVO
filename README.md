@@ -55,7 +55,11 @@ ros2/                   the ROS 2 side of that bridge — see ros2/README.md
   i3dvo_avoidance/      the node (a thin shell over aas/)
   missions/             ownship + intruder behaviour-tree missions
   install_overlay.sh    copies the overlay into the AAS workspace
-tests/                  222 tests; regression against the 2021 flight logs
+paper/                  the preprint — see paper/README.md
+  preprint.tex          the write-up; figures are generated, never drawn
+  figure_data.py        re-runs the projection arms, keeping per-run detail
+  make_figures.py       draws figures/proj_*.pdf from that data
+tests/                  regression against the 2021 flight logs
   fingerprint.py        refactor guard for the short-sensing paths (see Tests)
 ```
 
@@ -197,6 +201,14 @@ All four stages are ported: the core law (`i3dvo/`), the MAVSDK flight layer
 
 A fifth stage, `aas/` + `ros2/`, carries the law into the aerial-autonomy-stack
 simulator.
+
+`paper/preprint.pdf` (11 pp) writes up the law, the reproduction and one
+proposed improvement — a dynamics-aware overturn that replaces Eq (2.32)'s
+constant with a forward projection through a measured settling time. **That
+improvement is measured but not scored**: no acceptance criterion preceded the
+harness, so it is a candidate for pre-registration rather than a result. The
+multi-intruder extension that used to live here was removed on 2026-08-05 and is
+recoverable at tag `pre-cleanup-2026-08-05`.
 
 **Not yet executed:** `flight/mission.py` (needs a vehicle or SITL),
 `rl/env.py` (needs PyBullet and stable-baselines3), and the `ros2/` node (needs

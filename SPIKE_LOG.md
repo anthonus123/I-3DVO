@@ -8,10 +8,22 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
 
 ## Status
 
-- **Repo holds `i3dvo/` + `flight/` + `rl/` + `sim/` + `aas/` + `ros2/` + `multi/`**,
-  `pyproject.toml`, **341 passing tests**, the thesis PDF, `CLAUDE.md` and this log. **All four
-  thesis stages are ported**, plus a fifth bridging them to a simulator and a sixth
-  (`multi/` + `paper/`) extending the law beyond one intruder.
+- **THE REPO WAS CLEANED AND THE PREPRINT WRITTEN (2026-08-05f, owner's
+  instruction).** Branch **`cleanup-and-preprint`**; `main` is untouched and the
+  pre-cleanup tree is tagged **`pre-cleanup-2026-08-05`**. Removed: `multi/`,
+  `results/multi/`, `paper/multi_intruder.*`, `paper/projected.*`,
+  `paper/DIRECTIONS.md`, eleven multi figures and seven test files. Kept: the
+  four thesis ports, the reproduction, the AAS/SITL path (the owner named it as
+  the next step), and the settling-time line. The four findings from `multi/`
+  that must not be re-derived are preserved in `CLAUDE.md` rather than in code.
+  **`paper/preprint.pdf`, 11 pp, 7 figures** — the velocity obstacle, the three
+  contributions, the reproduction, and the forward projection, with every figure
+  generated from `paper/figures/run_data.json` by `paper/make_figures.py`.
+  The regenerated per-run data reproduces `projected_n200.json` **cell for
+  cell**. The claim is **still unscored** — item **0---** is unchanged.
+- **Repo holds `i3dvo/` + `flight/` + `rl/` + `sim/` + `aas/` + `ros2/`**,
+  `pyproject.toml`, the thesis PDF, `CLAUDE.md` and this log. **All four
+  thesis stages are ported**, plus a fifth bridging them to a simulator.
 - **THE FORWARD PROJECTION BEATS BOTH BLIND RULES ON TURN AT EQUAL SAFETY, AND
   IT IS NOT SCORED (2026-08-05, exploratory).** `results/chapter2/PROJECTED.md`,
   `sim/experiment_projected.py`, `n = 200` paired. Advance both aircraft by
@@ -28,6 +40,18 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   Eq (2.32) rather than replacing it (the unfloored arm collides 3/8/9/11), and
   `eps` remains an achieved-miss margin, so the dynamics story explains the
   *increment*, never the base.
+- **PRIOR ART FOUND IN THE VO LINE ITSELF, AND ONE REAL COVERAGE GAP OPENED
+  (2026-08-05, reading only — no measurement).** Two Shiller papers are prior art
+  `paper/` must cite and position against; neither threatens the thesis. Full
+  reading in the session block below. The consequence that outranks them:
+  **every intruder in this repo flies a straight line at constant velocity** —
+  `sim/`, `scenario.py`, `stream.py`, `mission.py`, the 27 flights of 2021 and
+  every AAS run. Verified by reading all four constructions; `stream.py`'s own
+  docstring says each intruder is launched on a collision course and "thereafter
+  it never reacts". So the repo has **zero coverage of a manoeuvring intruder**,
+  which is exactly what the NLVO/NAO line generalises. That is the one place
+  this work is genuinely behind theirs on substance rather than on domain, and
+  it must not be softened in any write-up. `## Next` item **0+**.
 - **THE DIRECTIONS HAVE BEEN RUN, AND THREE OF THEM ARE DEAD BY THEIR OWN
   PRE-REGISTERED TESTS (2026-08-02).** `paper/DIRECTIONS.md` held five candidate
   directions, each with the experiment that would refute it and the reading of
@@ -411,6 +435,43 @@ law changed, no table moved. Four by-products stand on their own:
    misattributed to dynamics. Do **not** let a Chapter 2 table leak into `aas/` —
    AAS measured the vertical axis as the *sloppy* one.
 
+**0+. Position against Shiller's VO line, and close the manoeuvring-intruder
+gap.** Feeds item 0; the citation half is writing, the coverage half is the
+first genuinely new experiment on the list. **The directions are now written up
+with kill conditions in `paper/DIRECTIONS_II.md` (2026-08-05e)** — E1 (the
+re-decision condition, the headline, no new compute), E2 (the prediction
+ablation, below), E3 (closed-loop ACV, contingent on 0---), E4 (the
+attainable-acceleration set, a section not a claim), and the novelty-check list
+that gates all four.
+
+   - **Citation, and the venue check is DONE (2026-08-05e).** Both AO/NAO
+     papers are **v1 preprints with no journal reference** — arXiv 2506.06255
+     (6 Jun 2025) and its April companion 2504.13637 — 14 months on; arXiv's own
+     admin note flags text overlap, so they are two papers on one contribution.
+     **The minimum-time-horizon contribution DOES have an archival version**,
+     Crossref-verified: Shiller, Gal & **Rimon**, *Safe Navigation in Dynamic
+     Environments*, ROMANSY 18, CISM vol. 524, Springer Vienna 2010, pp. 225-232,
+     `10.1007/978-3-7091-0277-0_26`. Different third author from the ICRA 2010
+     workshop paper (Fraichard), so they are companion items — cite the ROMANSY
+     chapter and read it before asserting the two are the same text.
+   - **The positioning that the measurements support**: they generalise the
+     *domain* (velocity → acceleration; constant-velocity obstacle → arbitrary
+     `c(t)`) in the plane, with a point-mass model and validation by
+     illustration; `multi/` generalises the *cardinality* (one intruder → `N`)
+     in 3D with a rigid body and flight data. These do not collide. Do **not**
+     write it as a scorecard — see the session block for what they are ahead on.
+   - **The experiment: a prediction-model ablation on a manoeuvring intruder.**
+     Add a step-acceleration or coordinated-turn intruder to `stream.py`, then
+     score four predictors on the same encounters — constant-velocity (the law
+     as it stands), constant-acceleration (NAO's model), oracle `c(t)` (NLVO's
+     assumption, an upper bound nobody can field), and a bounded-acceleration
+     reachable set. It measures what NLVO's oracle actually buys and how much of
+     it re-planning rate absorbs, which is the question both their papers leave
+     open. **Pre-register first** — `SCENARIO_CRITERION.md`'s precedent, and
+     `t_valid` below is the reading most likely to tempt a favourable rewrite.
+   - **Do not carry the oracle arm into any claim.** It is a ceiling, not a
+     method; the whole point of the finding is that no VO paper sources `c(t)`.
+
 **0. Rewrite the paper around what survived.** This is now the top item and it
 is writing, not measuring. `paper/multi_intruder.tex` still presents the
 continuum sphere search as its contribution, which `DIRECTIONS.md` §0 already
@@ -575,6 +636,306 @@ for the constant-speed constraint.
 ---
 
 ## Session history
+
+## Session 2026-08-05f (repo cleaned to the thesis line; the preprint written)
+
+**Did.** On the owner's instruction: deleted the multi-intruder extension and
+the superseded write-ups, and wrote `paper/preprint.tex` — the velocity
+obstacle, the old heuristic, the new algorithm, and seven generated figures.
+Work is on branch **`cleanup-and-preprint`**; `main` is untouched.
+
+**Why.** The owner asked for a repository holding only the thesis work, its
+reproduction and the settling-time idea, plus a preprint they can judge before
+committing to a PX4 SITL run.
+
+**Verified.**
+
+- **The figure data is a re-run, not a re-typing.** `paper/figure_data.py` drives
+  `sim/experiment_projected.py`'s own worker functions on the same seeds and
+  keeps every run. Its cell summaries reproduce
+  `results/chapter2/projected_n200.json` exactly: Eq (2.32) 0/0/1/27,
+  projection 0/0/0/0, saturated fractions 0.000 / 0.025 / 0.595 / 0.915,
+  and the unsaturated tails 45.3/60.5/78.2 at 10 m and 74.8/77.2/86.0 at 3 m.
+- **Two numbers in the four-page note were loose and are corrected in the
+  preprint.** The settling time at 10 m is **1.71 s** against a **4.02 s**
+  budget (the note said "1.4 s"), and at 10 m the projection is not inert —
+  its median equals Eq (2.32)'s but its maximum is **78.2°** against the
+  heuristic's 62.3°, so it still resolves per encounter. "Adds nothing at all"
+  is now "its median command is the heuristic's own".
+- **The budget crossing is measured, not asserted**: medians 4.02/1.71 s at
+  10 m, 2.24/1.54 at 6 m, **1.34/1.35 at 4 m**, 0.89/1.38 at 3 m, 0.45/1.39 at
+  2 m; too-slow fractions 0 / 0 / 52 / 88 / 100 %.
+- **The settling table is not a two-number property**, which is the argument for
+  a table: 15° costs 1.310 s horizontally against 0.210 s vertically (6.2×),
+  the two converge to within 2 % at 45° (1.460 / 1.430), diverge again by 90°
+  (2.360 / 0.595), and across the 60° row the **diagonals** at `phi = ±60°` are
+  the slowest cells (2.04 / 2.06 s) — slower than both axes.
+- **The palette was validated, not eyeballed** (three-hue Okabe-Ito subset,
+  adjacent-pair ΔE 11.0 deutan / 25.8 normal against the figure surface).
+- **The example encounter is presented honestly.** It is the single run
+  Eq (2.32) loses at 4 m, and there the projection *saturates* — so its trace is
+  `always90`'s. The preprint says so in the caption and the text rather than
+  letting the figure imply the method is being clever there.
+- **The test suite was re-run after the deletions** (see the session's tail; the
+  seven removed files were exactly the ones importing `multi`).
+
+**Removed, with recovery.** `git checkout pre-cleanup-2026-08-05 -- multi
+results/multi` restores the extension. `paper/projected.{tex,pdf}` is superseded
+by the preprint and recoverable the same way. `paper/DIRECTIONS.md` went with
+the directions it scored; `paper/DIRECTIONS_II.md` stays.
+
+**Next.** Unchanged: **0---**, pre-register and score the projection. The
+preprint states that requirement in its own abstract and limits, so shipping it
+does not create a claim the evidence does not support. If the owner approves the
+PDF, the SITL step is `## Next` item 4's vertical-geometry fix first, then a
+long-range encounter where the method is *not* saturated — the only regime a
+flight can speak to.
+
+## Session 2026-08-05e (directions against the VO line, pre-registered; citation venues settled)
+
+**Did.** Turned Session 2026-08-05d's reading into `paper/DIRECTIONS_II.md` —
+four directions, each with its kill condition and discriminating cell fixed
+before anything runs, plus a novelty-check list that gates all four. Ran the
+bibliography checks `## Next` 0+ demanded. **Writing and web lookups only — no
+code, no experiment, no number measured.**
+
+**Why.** The owner asked what the June-2025 Shiller work and the current NLVO
+literature imply for a publication here. `DIRECTIONS.md`'s precedent is that
+directions are recorded with their refutation attached; three of its five died by
+their own tests, which is why its negatives are trustworthy.
+
+**Verified** (by fetching records, not by recall):
+
+- **Both AO/NAO papers are still v1 preprints with no journal reference** —
+  2506.06255 (6 Jun 2025, 8 pp) and 2504.13637 (18 Apr 2025, 6 pp). Cite as
+  `@misc`, re-check at submission.
+- **The minimum-time-horizon contribution has an archival version**, which
+  0+ suspected and nobody had searched: Shiller, Gal & **Rimon**, *Safe
+  Navigation in Dynamic Environments*, ROMANSY 18, CISM vol. 524, Springer
+  Vienna 2010, pp. 225-232, `10.1007/978-3-7091-0277-0_26` — author list and
+  pagination confirmed against **Crossref**, after Springer and HAL both refused
+  the fetch. Third author differs from the ICRA 2010 workshop paper.
+- **No 3-D AO/NAO extension surfaced** across seven searches (acceleration
+  obstacle x {UAV, 3D, quadrotor, thrust, aerial} x {2025, 2026}, Shiller/Stern
+  x 2026, generic NLVO 2026). Recorded as **"none found", not "none exists"** —
+  a claim needs a database search, not a web search.
+- **A citation count was deliberately discarded.** One Semantic Scholar call
+  returned an empty citation list for 2506.06255; on an arXiv-only preprint that
+  is as consistent with an unindexed graph as with genuine zero. It supports
+  nothing here and must not reach a manuscript.
+- **Five items now gate the novelty of the new directions**, all known at
+  abstract level only and none read: Kalaivanan et al. (J. Field Robotics 2026,
+  hybrid VO + nonlinear control), the NPVO / Fulgenzi-Laugier probabilistic-VO
+  line (**the direct prior art for E2**), VO+CVaR under position uncertainty
+  (JMSE 2026), DR-ACBF arXiv:2512.00462 (acceleration-space CBF with **latency
+  tightening** — closest found to E3), and RVC-NMPC arXiv:2512.08574.
+
+**The four directions, in priority order.** Full text and kill conditions in
+`paper/DIRECTIONS_II.md`:
+
+- **E1 — the re-decision condition is the dominant free parameter.** The
+  headline, and it needs no new compute: four independent discoveries on four
+  code paths, 245 -> 53 and 11 -> 2 collisions per 500 at `d_sens = 4 m` from
+  one threshold, plus the complement result. Their planner never discusses when
+  it re-decides. Kill conditions fixed: two independent implementations required;
+  the claim dies if fast re-planning ever weakly dominates in *both* Table 2.2
+  columns; the discriminating 2x2 is the **sparse** one, not the ceilinged
+  moderate-density one in `## Status`.
+- **E2 — the manoeuvring-intruder prediction ablation.** The only genuinely new
+  experiment. Four predictors crossed with re-decision rate. Four readings fixed
+  in advance, including R1 — *rate substitutes for prediction model* — which is
+  the outcome most likely to tempt a favourable rewrite. Oracle arm is a ceiling,
+  never a claim. Demoted to a replication in writing if NPVO already ran it.
+- **E3 — a closed-loop reachable ACV** replacing their open-loop `e`.
+  **Contingent on 0--- scoring**; the guarantee swap (ICS-boundary ->
+  controller-specific) must be named in the text; a single scalar `tau` cannot
+  carry it and the precomputation survives only as a lookup.
+- **E4 — the quadrotor attainable-acceleration set.** A section, not a
+  contribution, because `ANISOTROPY.md` measured that the thrust asymmetry is not
+  what binds at Chapter 2's speeds.
+- **E5 — relax the constant-speed constraint** (added later the same day, owner's
+  proposal). The constraint is *measured* to bind: 91.5 % of turns saturate at
+  `pi/2` at 3 m, Eq (2.32)'s floor is 45° against the RL agent's 23°, and 23c
+  fails with no headroom left. "Allow speed changes" is **not novel** (RVO/ORCA,
+  GVO, ClearPath) — the defensible unit is what it buys in 3-D on a vehicle whose
+  escape response is measured anisotropic and rate-limited.
+  **Quick check run 2026-08-05, a check and not an experiment** (signed Eq (2.5),
+  `v_own = 0`, one coplanar geometry family, ownship 2 m/s at 10 m): **stopping
+  is inside the cone only for approach bearings below roughly `alpha_vo`** —
+  2.87° at `rpz = 0.5 m`, 5.80° at 1 m, 19.41° at 3 m. So stopping fails
+  precisely head-on, i.e. in the one geometry the repo has flown on the
+  hyperbolic branch (0.4° bearing), and is available everywhere else. Four kill
+  conditions in the file, including the time-to-goal cost.
+
+**One paper, not two.** All of it folds into `paper/multi_intruder.tex`, whose
+rewrite is already item 0.
+
+**Next.** Unchanged: **0---** still outranks everything. E1 is the cheapest real
+progress on the list.
+
+## Session 2026-08-05d (prior art in the VO line; the manoeuvring-intruder gap)
+
+**Did.** Read three Shiller papers the owner surfaced, in full text, and
+assessed them against this work. Recorded the prior-art position for `paper/`,
+one coverage gap in this repo, and the mapping of the `t_settle` direction onto
+their framework. **Reading and analysis only — no code written, no experiment
+run, no number measured. Nothing in this block is a result.**
+
+**Why.** The owner asked whether arXiv 2506.06255 supersedes the thesis. It does
+not, but it and its predecessors are prior art in exactly this paradigm from the
+paradigm's originator (Fiorini & Shiller 1998 is their own ref [4]), so `paper/`
+has to cite and position against them.
+
+**Verified** (by reading the full `pdftotext` of each, and the repo source):
+
+- **Stern & Shiller, *From NLVO to NAO*, arXiv 2506.06255v1, 6 Jun 2025.**
+  Extends NLVO to acceleration and nonlinear acceleration obstacles. **Planar by
+  stipulation** — "for simplicity, we consider planar robots and obstacles" —
+  point robot, acceleration as the control input, no vehicle dynamics and no
+  attitude loop. Validation is three figures (curved road; two roundabout
+  crossings with 30 vehicles): no tables, no Monte Carlo, no collision rate, no
+  hardware. Their own conclusions name 3D as future work: "The same approach can
+  be extended to three-dimensional and higher spaces to control autonomous
+  drones and air vehicles." arXiv flags text overlap with their April companion
+  2504.13637 — two papers, one contribution. No priority issue against a 2021
+  submission with ICUAS 2021 already published.
+- **Shiller, Gal & Fraichard, *The NLVO Revisited: the Optimal Time Horizon*,
+  ICRA 2010 Workshop on Safe Navigation.** Its contribution is the **minimum
+  safe time horizon**: truncate the VO at the smallest horizon whose boundary
+  conservatively approximates the inevitable-collision-state boundary, computed
+  per obstacle as a minimum-time problem solved along bang-bang extremals on
+  `|u| <= 1`, by common tangency with the obstacle. Planar point mass
+  (`x.. = u1, y.. = u2`), depth-first A* over a tessellated attainable-velocity
+  set, validation again by illustration (70 obstacles, four snapshots). Says the
+  point-mass model "is necessary for computational reasons, and is in no way a
+  limitation of this approach" — asserted, not tested.
+- **The prediction question is assumed away, and the two assumptions in the
+  paper do not match.** §II builds the NLVO for an obstacle "moving along a
+  general **known** trajectory `c(t)`" and states the guarantee with its
+  condition attached — one velocity outside the NLVO is safe "as long as the
+  obstacle stays on its current trajectory". The planner section then assumes
+  only "knowledge of the positions and velocities of the neighboring obstacles",
+  which yields a *linear* VO and does **not** supply `c(t)`. So NLVO's
+  generality lives in an oracle the paper never sources, and NAO's answer
+  (extrapolate current velocity and acceleration) is one more Taylor term, not a
+  predictor. **This is the substantive finding of the session.**
+- **Two horizons, one computed.** Their `t_h` is derived from the *robot's*
+  extremals — an ownship-side quantity. If `c(t)` is uncertain, the horizon over
+  which `c(t)` is trustworthy is an *obstacle*-side quantity and is normally
+  much shorter. Both ends are already measured here: `tau = 0.30 s` after
+  `0.10 s` dead time on the ownship side (`aas/predict.py`, off the `baseline`
+  CSV) and `/tracks` at 1 Hz dead-reckoned, clamped at 2 s, against the thesis's
+  1 m PX4 position drift. Usable window roughly 0.4-2 s, both ends from data.
+  Stated as `t_s < t_h < t_valid`. **Arithmetic on existing measurements, not a
+  new measurement.**
+- **Every intruder in this repo is constant-velocity and straight-line.** Read
+  all four constructions: `sim/` (Chapter 2's population), `scenario.py` (fixed
+  collision point), `stream.py` (aimed at the ownship's live velocity *at spawn*,
+  and its docstring says "thereafter it never reacts -- exactly the point-mass
+  intruder of Chapter 3") and `mission.py` (own waypoints). The 2021 flights and
+  every AAS run likewise. `grep` for acceleration/curvature across `multi/`,
+  `sim/` and `aas/` returns only prose. **Zero coverage of a manoeuvring
+  intruder**, which is precisely what this line of work generalises.
+
+**What they are ahead on, stated plainly.** Nonlinear obstacle trajectories
+(above), and the acceleration-domain formulation as the answer to a problem this
+repo has a measured negative on: `LAG_MARGIN.md` killed `mu = tau*||dv||`
+because inflating `rpz` widens `alpha_vo`, flips the conic hyperbolic and hands
+the encounter to Eq (2.30). They do not inflate the radius; they move the
+constraint set. That is a better idea for that specific problem than anything
+here, and the write-up should say so rather than score points.
+
+**What this repo has that they lack**, and the useful half is transferable
+findings, not an audit of their validation:
+
+- **The re-decide condition is a bigger lever than the avoidance geometry** —
+  found four times independently here (`ode4.m`'s 1e-5, D13's degrees-vs-m/s,
+  AAS's 0.25 m/s against PX4's vz bias, AAS's headless arming gate), with
+  3DVO-Dyn 245 -> 53 and I-3DVO 11 -> 2 at `d_sens = 4 m` from opening one
+  threshold. Their planner "generates one move at every time step" and never
+  discusses when it re-decides. This is a contribution *to* their framework.
+- **Margin and re-plan rate are complements** (`MARGIN_RATE.md`).
+- **Search breadth and exactness are both ablated** (plane family; `EXACT.md`) —
+  which tells whoever extends AO/NAO to 3D where not to spend effort, since
+  their tessellated ACV grid becomes cubic there.
+- **An independent convergence, which is worth more than any criticism**: their
+  obstacle enlargement `e = (dt^2/2)*sqrt(ux^2+uy^2)` is a margin that is
+  **constant** given `dt` and `u_max`, not manoeuvre-scaled. Two unrelated
+  routes to the same functional form; independent support for `LAG_MARGIN.md`.
+
+**On quadrotors, and the part worth keeping is the constraint set.** Their
+`|u1| <= 1, |u2| <= 1` box is wrong for a quadrotor in a specifiable way: with
+`a = (T/m)*n + g`, the attainable acceleration set is a **ball of radius
+`T_max/m` centred at `g`, intersected with the tilt limit** — floor at
+free-fall, ceiling at `T_max/m - g`, asymmetric in z. At the reproduction
+config's 30 N and 1 kg those are real numbers, and that asymmetry is exactly why
+contribution 3 restricts the escape to upward directions (D2). Anyone extending
+AO/NAO to 3D aerial vehicles needs that set. Note the tension with `0-`:
+`ANISOTROPY.md` measured that D2's *stated* justification is not operative at
+Chapter 2's speeds because the ±3 m/s clamp binds long before thrust does — so
+the asymmetry argument is right in general and is **not** what binds here.
+Separately: acceleration control does not remove the lag, it moves it from the
+velocity loop to the attitude loop — a smaller residual rather than none, so do
+not write it as a wash and do not write it as elimination. **How much smaller is
+an expectation, not a measurement**: the usual loop-separation argument says the
+attitude loop is several times faster than the `tau = 0.30 s` velocity response,
+but `ANISOTROPY.md` found the horizontal axis rate-limited rather than
+first-order — the velocity loop's output *is* the roll setpoint and pegs at the
+±3 clamp for a 0.5° turn — so where the bottleneck actually sits on this vehicle
+is not settled by bandwidth reasoning. Measure it before quoting a factor.
+
+**A correction to how this session first answered the owner.** The reply framed
+`t_settle` guiding the ownship's dynamics as an idea not yet in this repo. That
+is wrong and the log already says so: the **forward projection** (Session
+2026-08-05b, `results/chapter2/PROJECTED.md`) *is* that idea — advance both
+aircraft by `t_settle(turn, phi)` and re-solve the cone — and it is the live
+direction at `## Next` item **0---**. `T_SETTLE_HEURISTIC.md` and
+`ANISOTROPY.md` already measured which forms of it fail. Anything written about
+this must start from those, not from a blank page.
+
+**Where `t_settle` would enter Shiller's framework, if it were taken there.**
+Analysis, unbuilt, unmeasured:
+
+- **The ACV is the clean insertion point, because they left the slot open.**
+  They write that all velocities in `ACV(t)` are assumed reached at `t` "when in
+  fact they are reached at `t + dt`" and patch it with the open-loop `e` above.
+  Under a tracking controller the reachable set over `dt` is
+  `v + (v_cmd - v)*(1 - exp(-dt/tau))` — a contraction toward the command, not a
+  box translate. One physically-grounded set replaces both their box and their
+  error term.
+- **The time horizon is the valuable insertion point but it swaps the
+  guarantee.** `t_h` is minimum-time under maximum authority, which is what
+  makes it an ICS-boundary approximation ("no inevitable collision for *any*
+  admissible control"). A closed-loop settling response gives "no collision
+  *under this controller*" — controller-specific reachability, a weaker claim,
+  and a reviewer will catch the swap if it is not named. The direction of the
+  error is favourable: settling time always exceeds minimum time, so **their
+  `t_h` is optimistic for any closed-loop vehicle**, whichever guarantee is
+  claimed.
+- **Precomputation answers their own stated constraint** (they cite computation
+  as the reason for staying planar): a closed-form settling model makes the
+  tangency condition analytic or a lookup.
+- **Two things that would bite.** A single precomputed scalar is a
+  linearisation that saturation dominates — D15 (±3 vs ±10 m/s: 11/500 vs
+  140/500 at 4 m, 70 vs 370 at 3 m) and `ANISOTROPY.md`'s finding that the
+  horizontal axis is rate-limited rather than first-order, with no linear regime
+  to linearise about. The *precomputation* survives that as a lookup over
+  (`||dv||`, direction); the *scalar* does not. And it competes with re-planning
+  faster, so it cannot be tested standalone: the arm belongs in
+  `experiment_margin_rate`'s existing grid. The 2×2 it has to beat is the
+  **sparse** one (`N = 4`, `d_sens = 10 m`, `n = 80`, `margin_rate_sparse.json`)
+  — re-planning at 20 Hz alone 36/80, `const 0.50 m` commit-once alone 80/80,
+  both 0/80 — **not** the moderate-density 2×2 in `## Status` (80/80, 80/80,
+  1/80), whose no-margin arm is at a ceiling and cannot discriminate.
+- **It is not `LAG_MARGIN.md` again, and the reason is causal, not semantic.**
+  The measured negative inflated `rpz`, which widens `alpha_vo`. Restricting the
+  *commandable velocity set* cannot widen `alpha_vo` and never touches the cone
+  geometry — but only for as long as it enters as a feasible-set restriction and
+  never as a radius.
+
+**Next.** `## Next` item **0+**, new. Item **0---** is unchanged and still
+outranks it — the projection is pre-registration-and-score work, this is
+citation-and-coverage work.
 
 ## Session 2026-08-05c (three reporting errors corrected; the `w` retune removed)
 
