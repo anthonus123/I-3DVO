@@ -1,9 +1,15 @@
 # The preprint
 
-`preprint.pdf` (11 pp) is built from `preprint.tex`, the figures in `figures/`
-and `references.bib`. It covers the velocity obstacle, I-3DVO's three
-contributions, what reproduces on this machine, and the forward-projection
-replacement for the Eq (2.32) overturn heuristic.
+`preprint.pdf` (13 pp) is built from `preprint.tex`, the figures in `figures/`
+and `references.bib`. It covers the velocity obstacle and
+I-3DVO's three contributions, the definition and measurement of the closed-loop
+settling time, the forward-projection replacement for the Eq (2.32) overturn
+heuristic derived as a fixed point and carried through a worked example, the
+simulation results, and the method's limitations and future work.
+
+The worked example of Section 5.4, including its table of iterates, is printed
+by `python3 -m paper.figure_data --worked`; its numbers come from the same `sim/`
+calls the Monte Carlo uses.
 
 **Every number in it is produced by a committed runner**; nothing is typed into
 the text by hand. Rebuild end to end:

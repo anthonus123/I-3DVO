@@ -512,7 +512,7 @@ stay here even though the code does not:
 
 ## The preprint and the settling-time line
 
-`paper/preprint.tex` → `paper/preprint.pdf` (11 pp) is the current write-up: the
+`paper/preprint.tex` → `paper/preprint.pdf` (13 pp) is the current write-up: the
 velocity obstacle, I-3DVO's three contributions, the reproduction, and the
 forward-projection replacement for Eq (2.32), with seven figures. It supersedes
 the four-page `paper/projected.{tex,pdf}`, which is deleted (same tag recovers

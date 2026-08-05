@@ -16,9 +16,11 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   four thesis ports, the reproduction, the AAS/SITL path (the owner named it as
   the next step), and the settling-time line. The four findings from `multi/`
   that must not be re-derived are preserved in `CLAUDE.md` rather than in code.
-  **`paper/preprint.pdf`, 11 pp, 7 figures** — the velocity obstacle, the three
-  contributions, the reproduction, and the forward projection, with every figure
-  generated from `paper/figures/run_data.json` by `paper/make_figures.py`.
+  **`paper/preprint.pdf`, 13 pp, 7 figures** — the velocity obstacle, the three
+  contributions, the settling time defined and measured, the forward projection
+  derived as a fixed point with a worked example, the results, and explicit
+  limitations and future work. Every figure is generated from
+  `paper/figures/run_data.json` by `paper/make_figures.py`.
   The regenerated per-run data reproduces `projected_n200.json` **cell for
   cell**. The claim is **still unscored** — item **0---** is unchanged.
 - **Repo holds `i3dvo/` + `flight/` + `rl/` + `sim/` + `aas/` + `ros2/`**,

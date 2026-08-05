@@ -202,7 +202,7 @@ All four stages are ported: the core law (`i3dvo/`), the MAVSDK flight layer
 A fifth stage, `aas/` + `ros2/`, carries the law into the aerial-autonomy-stack
 simulator.
 
-`paper/preprint.pdf` (11 pp) writes up the law, the reproduction and one
+`paper/preprint.pdf` (13 pp) writes up the law, the reproduction and one
 proposed improvement — a dynamics-aware overturn that replaces Eq (2.32)'s
 constant with a forward projection through a measured settling time. **That
 improvement is measured but not scored**: no acceptance criterion preceded the
