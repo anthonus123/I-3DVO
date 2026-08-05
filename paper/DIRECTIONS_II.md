@@ -11,6 +11,11 @@ is Session **2026-08-05d** in `SPIKE_LOG.md` and is not repeated; this file is
 only the *directions*, their kill conditions, and the bibliography facts
 established while writing it.
 
+**Paths note (2026-08-05f):** references below to `multi/` and `results/multi/`
+point at files removed in the cleanup. They are recoverable at tag
+`pre-cleanup-2026-08-05`, and the findings they carry are summarised in
+`CLAUDE.md` under "The multi-intruder extension was REMOVED".
+
 Three standing rules apply and are not negotiable below: no first-of-its-kind
 claim without a recorded search; the oracle arm of any prediction experiment is a
 ceiling and never a method; and measured negatives are results, not failures.
