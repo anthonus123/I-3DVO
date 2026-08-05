@@ -8,3 +8,9 @@ __pycache__/
 # ...but logs under results/ are evidence, not build noise: tests/test_sitl.py
 # parses the node logs to re-derive every committed SITL verdict offline.
 !results/**/*.log
+
+# LaTeX build artifacts. multi_intruder.bbl is kept: arXiv submissions need it
+# and the box has no system TeX, only TinyTeX.
+paper/*.aux
+paper/*.blg
+paper/*.out
