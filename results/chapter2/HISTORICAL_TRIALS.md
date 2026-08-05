@@ -75,6 +75,10 @@ margin left.
 **This is the opposite of the surviving method**, which uses `t_settle` as a
 constraint that can only push the turn *up*.
 
+The `uniform` control was a `w` blend and was removed with the rest of them on
+2026-08-05, so this comparison is no longer regenerable; see the harness note in
+`DIRECTION.md`.
+
 ## 4. Retune Eq (2.32)'s blend weight `w` — ABANDONED UNRUN, by decision
 
 `T_SETTLE_HEURISTIC.md` §4, `DIRECTION.md`. The pre-registration
@@ -97,8 +101,15 @@ and at `n = 500`, `DIRECTION.md`'s per-cell-calibrated `uniform` arm took
 same extra turn at 10 m, where the vehicle has four seconds and needs none, as
 at 3 m. It is dominated on both axes at once: `always90` collides no more
 often anywhere, and the projection reaches the same zero at less turn. As a
-control it therefore constrains nothing that `always90` does not, so the arm
-was removed from `sim/experiment_projected.py` rather than carried.
+control it therefore constrains nothing that `always90` does not.
+
+**Everything `w` is now out of the live code** (2026-08-05): the arm in
+`sim/experiment_projected.py`, the `uniform` arm and its bisection calibrator in
+`sim/experiment_direction.py`, the `w = 0.5` identity test in
+`tests/test_direction.py`, and the scratch sweeps `overturn.py` / `overturn2.py`
+in this directory. Recorded measurements are kept -- `direction.json` and the
+tables in this file -- because deleting evidence is not the same as retiring a
+technique.
 
 Two findings from that work outlive it:
 

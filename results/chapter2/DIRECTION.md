@@ -11,6 +11,13 @@ must-not-regress cells it is far worse (66/500 against 0/500 at 4 m, `z = 8.4`;
 
 `sim/experiment_direction.py`, `results/chapter2/direction.json`, 1011 s.
 
+**Harness note, 2026-08-05.** The `uniform` control was removed from
+`sim/experiment_direction.py` when the `w` blend was dropped from the repo, so
+the rows below are **no longer regenerable from that file** -- the two-arm
+harness reproduces `eq232` and `conditioned` only. The recorded result stands;
+the code that produced the control column is at commit `9fce24f`, and
+`direction.json` retains its numbers.
+
 ## The result
 
 Every arm flies the identical paired population; `eq232` is Eq (2.32) exactly.

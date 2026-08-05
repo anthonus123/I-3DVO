@@ -10,12 +10,9 @@ and are not negotiable here.
 ## The question this answers and the one it does not
 
 `results/chapter2/T_SETTLE_HEURISTIC.md` rejected two rules. Its clearance gate
-is infeasible and that finding stands. Its uniform blend `w` improved collisions
-but is confounded: a larger turn improves settling time and geometric miss
-together, and `w -> 1` is a degenerate always-90-degree rule that any
-turn-raising scheme would win on.
+is infeasible and that finding stands.
 
-Neither is the proposal. The proposal is that `ANISOTROPY.md`'s table -- which
+That is not the proposal. The proposal is that `ANISOTROPY.md`'s table -- which
 at a *fixed* 90 degree turn spans 0.595 s straight up against 2.360 s
 horizontal, a 4x spread -- should decide the commanded magnitude per encounter.
 `T_SETTLE_HEURISTIC.md` §3 identified exactly that rule and §5 then asserted
@@ -26,17 +23,18 @@ the same amount of turn over the same encounters and one collides less, the
 difference is in which encounters got the turn -- which is the only thing the
 settling table claims to know.
 
-## The three arms
+## The two arms
 
 * `eq232` -- `(|turn| + pi/2)/2`, Eq (2.32) exactly. The baseline, regenerated
-  in this harness so it is comparable to the arms rather than to a printed
-  table.
+  in this harness so it is comparable to the arm rather than to a printed table.
 * `conditioned` -- the magnitude in `[|turn|, pi/2]` the precomputed settling
   table calls fastest **in this encounter's plane**.
-* `uniform` -- `(1-w_u)|turn| + w_u*(pi/2)` with `w_u` calibrated so its median
-  commanded turn matches `conditioned`'s. This is the control, and it is not a
-  fixed `w`: its purpose is to spend the same turn budget while knowing nothing
-  about direction.
+
+**The `uniform` control that made this a three-arm experiment was removed on
+2026-08-05** (owner's decision to drop the `w` blend everywhere). It was the
+arm that spent the same turn budget knowing nothing about direction, so
+`DIRECTION.md`'s discriminating comparison is **no longer regenerable from this
+file**; the recorded result stands and the code for it is at commit `9fce24f`.
 
 The safe plane `phi` is whatever contribution 1 hands over, in every arm. This
 changes the turn magnitude and nothing else.
@@ -86,8 +84,7 @@ CANDIDATE_STEP = 2.5
 DISCRIMINATING = 3.0
 MUST_NOT_REGRESS = (4.0, 10.0)
 
-# Fixed by the criterion: matching tolerance and the ceiling that survives it.
-MATCH_TOLERANCE_DEG = 1.0
+# Fixed by the criterion.
 TURN_CEILING_DEG = 15.0
 
 # Set by the wrapper below for the duration of one `_compute_vr` call.
@@ -184,7 +181,7 @@ def rotate_about(n, angle):
             + np.sin(angle) * cpm(np.asarray(n, dtype=float)))
 
 
-def make_rule(arm, grid, w_uniform):
+def make_rule(arm, grid):
     """The turn-magnitude rule, as `rule(raw, bound)`.
 
     `raw` is the **signed** geometric turn the cone hands over and `bound` is
@@ -193,20 +190,14 @@ def make_rule(arm, grid, w_uniform):
     note the *signed* `raw`. Writing it as `sign(turn)*(|turn| + pi/2)/2` is
     equivalent on the bounding-lines path, where the law's own sign convention
     guarantees `sign(raw) == bound`, and **not** equivalent on the ellipse
-    path, where `arctan(y/x)` can carry the opposite sign to its bound.
-    `results/chapter2/overturn.py` takes the `abs` form for both, so its `w`
-    sweep is not exactly Eq (2.32) on elliptical encounters. That is a separate
-    defect from the one the baseline check caught here (a single seed across
-    distances) and is recorded rather than inherited.
+    path, where `arctan(y/x)` can carry the opposite sign to its bound. Any
+    re-magnitude rule must therefore take the signed form; the deleted `w`-sweep
+    scratch scripts took the `abs` form and were not exactly Eq (2.32) on
+    elliptical encounters.
     """
     if arm == "eq232":
         def rule(raw, bound):
             return (raw + bound * np.pi / 2) / 2
-        return rule
-
-    if arm == "uniform":
-        def rule(raw, bound):
-            return (1 - w_uniform) * raw + w_uniform * bound * np.pi / 2
         return rule
 
     def rule(raw, bound):
@@ -303,19 +294,19 @@ def _wrapped_compute_vr(c, phi, x_own, v_own, x_int, v_int, D_vo, d_vo,
     return solution
 
 
-def install(arm, grid, w_uniform):
+def install(arm, grid):
     """Install the arm. The law itself is never patched -- see the wrapper."""
-    _RULE[0] = None if arm == "eq232" else make_rule(arm, grid, w_uniform)
+    _RULE[0] = None if arm == "eq232" else make_rule(arm, grid)
     vo._compute_vr = _wrapped_compute_vr
 
 
 _WORKER = {}
 
 
-def _init_worker(arm, grid, w_uniform, d_sens):
+def _init_worker(arm, grid, d_sens):
     """Each worker installs the arm once; the law is patched per process."""
     np.seterr(all="ignore")
-    install(arm, grid, w_uniform)
+    install(arm, grid)
     _WORKER["params"] = Params(rpz=1.0, n_vertices=100, d_sens=d_sens)
 
 
@@ -345,8 +336,7 @@ def sample_population(runs, d_sens):
     return [sample_encounter(rng) for _ in range(runs)]
 
 
-def run_arm(arm, grid, d_sens, runs, w_uniform=0.0, workers=1,
-            population=None):
+def run_arm(arm, grid, d_sens, runs, workers=1, population=None):
     """One (arm, d_sens) cell, on the population every arm shares."""
     scenarios = (population if population is not None
                  else sample_population(runs, d_sens))
@@ -354,10 +344,10 @@ def run_arm(arm, grid, d_sens, runs, w_uniform=0.0, workers=1,
     if workers > 1:
         with multiprocessing.Pool(
                 workers, initializer=_init_worker,
-                initargs=(arm, grid, w_uniform, d_sens)) as pool:
+                initargs=(arm, grid, d_sens)) as pool:
             outcomes = pool.map(_fly, scenarios)
     else:
-        _init_worker(arm, grid, w_uniform, d_sens)
+        _init_worker(arm, grid, d_sens)
         outcomes = [_fly(s) for s in scenarios]
 
     collided, seps, gains, gain_runs, turns = 0, [], 0, 0, []
@@ -376,7 +366,6 @@ def run_arm(arm, grid, d_sens, runs, w_uniform=0.0, workers=1,
         "d_sens": d_sens,
         "runs": len(scenarios),
         "collisions": collided,
-        "w_uniform": round(w_uniform, 4) if arm == "uniform" else None,
         "turn_median_deg": round(float(np.median(commanded)), 3),
         "turn_iqr_deg": round(float(np.subtract(*np.percentile(commanded,
                                                                [75, 25]))), 3),
@@ -387,70 +376,10 @@ def run_arm(arm, grid, d_sens, runs, w_uniform=0.0, workers=1,
     }
 
 
-def turns_without_dynamics(population, d_sens, step=0.005, horizon=15.0):
-    """The turn each encounter commands, with no dynamics integrated.
-
-    Under `ode4.m`'s 1e-5 re-plan gate the ownship starts at its target, holds
-    it exactly while the law is not engaged, and after engagement never
-    re-crosses the gate -- so one escape is commanded per run and its turn is
-    decided by the straight-line geometry at first engagement. Stepping the
-    positions and asking the law is therefore enough, and it skips 3000 RK4
-    steps per encounter.
-
-    Used only to calibrate `w_u`, which is a scalar. Every scored number still
-    comes from the full rigid-body simulation. `--verify-fast` checks this
-    against it rather than assuming it.
-    """
-    params = Params(rpz=1.0, n_vertices=100, d_sens=d_sens)
-    turns = []
-    for scenario in population:
-        x_own = np.asarray(scenario.x_own, dtype=float)
-        v_own = np.asarray(scenario.v_own, dtype=float)
-        x_int = np.asarray(scenario.x_int, dtype=float)
-        v_int = np.asarray(scenario.v_int, dtype=float)
-
-        for i in range(int(round(horizon / step)) + 1):
-            t = i * step
-            here, there = x_own + v_own * t, x_int + v_int * t
-            if np.linalg.norm(there - here) > d_sens:
-                continue
-            solution = vo.escape_velocity_ch2(here, v_own, there, v_int, params)
-            if solution.engaged:
-                turns.append(abs(np.degrees(solution.turn_angle)))
-                break
-    return np.array(turns) if turns else np.array([np.nan])
-
-
-def calibrate_uniform(grid, d_sens, runs, target_median, workers=1):
-    """Find `w_u` whose median commanded turn matches the conditioned arm's.
-
-    Bisection on `w`: every commanded turn is monotone in it by construction,
-    so the median is too. Calibrated on a cheaper population than the sweep --
-    it fixes a scalar, and the matching is re-checked on the full run.
-    """
-    population = sample_population(runs, d_sens)
-    lo, hi = 0.0, 1.0
-    best = 0.5
-    for _ in range(14):
-        mid = (lo + hi) / 2
-        install("uniform", grid, mid)
-        median = float(np.median(turns_without_dynamics(population, d_sens)))
-        best = mid
-        if abs(median - target_median) <= MATCH_TOLERANCE_DEG / 10:
-            break
-        if median < target_median:
-            lo = mid
-        else:
-            hi = mid
-    return best
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=int, default=500)
     parser.add_argument("--workers", type=int, default=1)
-    parser.add_argument("--calibration-runs", type=int, default=100,
-                        help="cheap runs used only to match the turn medians")
     parser.add_argument("--out", default="results/chapter2/direction.json")
     parser.add_argument("--check-fold", action="store_true")
     args = parser.parse_args(argv)
@@ -479,16 +408,10 @@ def main(argv=None):
         population = sample_population(args.runs, d_sens)
         conditioned = run_arm("conditioned", grid, d_sens, args.runs,
                               workers=args.workers, population=population)
-        target = conditioned["turn_median_deg"]
-
-        w_u = calibrate_uniform(grid, d_sens, args.calibration_runs, target,
-                                workers=args.workers)
-        uniform = run_arm("uniform", grid, d_sens, args.runs, w_uniform=w_u,
-                          workers=args.workers, population=population)
         baseline = run_arm("eq232", grid, d_sens, args.runs,
                            workers=args.workers, population=population)
 
-        for cell in (baseline, conditioned, uniform):
+        for cell in (baseline, conditioned):
             cells.append(cell)
             print(f"  d_sens {cell['d_sens']:>4.0f} m  {cell['arm']:>12s}  "
                   f"coll {cell['collisions']:>4d}/{cell['runs']}  "
@@ -496,9 +419,6 @@ def main(argv=None):
                   f"IQR {cell['turn_iqr_deg']:>6.2f}  "
                   f"k>1 {cell['gain_runs']:>3d}  maxk {cell['max_gain']}")
 
-        gap = abs(conditioned["turn_median_deg"] - uniform["turn_median_deg"])
-        print(f"  --> turn match {gap:.2f} deg "
-              f"({'OK' if gap <= MATCH_TOLERANCE_DEG else 'VOID'})\n")
 
     results = {
         "generated": time.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -506,7 +426,6 @@ def main(argv=None):
         "python": platform.python_version(),
         "seed": SEED,
         "criterion": "results/chapter2/DIRECTION_CRITERION.md",
-        "match_tolerance_deg": MATCH_TOLERANCE_DEG,
         "turn_ceiling_deg": TURN_CEILING_DEG,
         "table_turns": list(TABLE_TURNS),
         "table_clocks": list(TABLE_CLOCKS),

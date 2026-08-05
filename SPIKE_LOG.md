@@ -610,12 +610,25 @@ decision. `PROJECTED.md`, `paper/projected.{tex,pdf}` and
   Eq (2.32) measures 500/500 (matching the regenerated table) and `always90`
   measures **374/500**.
 
-**Removed.** The `w` blend arm is gone from `sim/experiment_projected.py` and
-`RETUNE_CRITERION.md` is deleted (git retains it at `575b200`;
-`HISTORICAL_TRIALS.md` §4 keeps the measurement and the reason). It is a blind
-constant dominated on both axes at once. `sim/experiment_direction.py`'s
-`uniform` arm is **not** touched — it is the harness behind a committed result
-and removing it would make `DIRECTION.md` unreproducible.
+**Removed — everything `w`, on the owner's instruction.** The arm in
+`sim/experiment_projected.py`; the `uniform` arm, its bisection calibrator and
+`turns_without_dynamics` in `sim/experiment_direction.py`; the `w = 0.5`
+identity test in `tests/test_direction.py`; the scratch sweeps
+`results/chapter2/overturn{,2}.py`; and `RETUNE_CRITERION.md`. Git retains all
+of it (`575b200`, `9fce24f`) and `HISTORICAL_TRIALS.md` §4 keeps the
+measurements and the reason.
+
+**One consequence to know rather than rediscover:** `DIRECTION.md`'s
+discriminating comparison was `conditioned` against `uniform` at matched turn,
+so **that result is no longer regenerable from the harness** — the two-arm file
+reproduces `eq232` and `conditioned` only. The recorded rows and
+`direction.json` stand, and both documents carry a harness note. This was
+flagged before the removal and the removal was reaffirmed; the negative result
+itself ("the direction is decoration") is unaffected, only its reproducibility
+from source.
+
+Recorded measurements were kept throughout: deleting evidence is not the same as
+retiring a technique.
 
 **Next.** Item **0---**, unchanged in substance: pre-register the projection
 with `always90` as the control on *turn*, primary cells 10 m and 6 m.
