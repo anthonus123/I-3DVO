@@ -1,6 +1,7 @@
 """Seam test: swap the table lookup for the reduced model, change nothing else.
 
-    python3 -m results.chapter2.seam_settling --runs 200 --workers 8 --cells 10 6 4 3
+    PYTHONPATH=. python3 results/chapter2/seam_settling.py \
+        --runs 200 --workers 8 --cells 10 6 4 3
 
 Write-up in `results/chapter2/SETTLING_MODEL.md`.
 

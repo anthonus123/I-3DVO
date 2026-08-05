@@ -31,7 +31,14 @@ A step from steady flight then settles at
     t = ln(C |dv| / tol) / |lam_1|,     C = 1.4126
 
 with `C` the dominant mode's residue for `(e, e', e'') = (|dv|, 0, 0)`, taken
-from the Vandermonde solve -- derived, not fitted. This is accurate to ~0.02 s.
+from the Vandermonde solve -- derived, not fitted. It reproduces every
+unsaturated *horizontal* cell of the grid to within 0.031 s.
+
+**It is a single-axis horizontal formula and models no vertical channel.**
+Applied to an escape that also climbs it errs *short* -- `25 deg` at clock 90
+reads 0.000 s against a measured 0.415 s. Combining the axes means a scalar
+root find on a sum of exponentials; `response` below does that job by
+integrating, so this is left single-axis on purpose.
 
 **Its regime is small-signal only.** The velocity loops clamp their *own*
 outputs, so saturation begins per axis at `sat/kpv = 0.4286` m/s, and
@@ -93,11 +100,17 @@ def dominant_residue(poles=None):
 
 
 def small_signal_settle(dv, tol=TOLERANCE, sat=3.0, kpv=7.0):
-    """Closed-form `t_settle` for a horizontal step, or `None` if saturated.
+    """Closed-form `t_settle` for a step on ONE horizontal axis.
 
-    Returns `None` rather than a number once `kpv * dv` exceeds the clamp: past
-    that the splice is a bound and not a prediction, and reporting it as one is
-    how the projection would silently become `always90`.
+    `dv` is that axis' velocity change, not the norm -- the clamps are on each
+    velocity loop's own output, so an error split across two axes may leave both
+    unsaturated where the same total on one axis would not. Passing a norm here
+    reads the wrong regime.
+
+    Returns `None` once `kpv * dv` exceeds the clamp: past that the splice is a
+    bound and not a prediction, and reporting it as one is how the projection
+    would silently become `always90`. There is no vertical channel here -- see
+    the module docstring.
     """
     dv = abs(float(dv))
     if kpv * dv > sat:

@@ -80,20 +80,29 @@ Vandermonde solve gives the dominant mode's share directly:
 
     t_settle = ln(C·|Δv| / tol) / |λ₁|
 
-`C` is *derived*, not regressed. Against the measured grid, on the cells where
-the velocity loop never clamps:
+`C` is *derived*, not regressed. **This is a single-axis horizontal formula**:
+it models the cubic and nothing else, so it applies to the grid's horizontal
+escapes only. On every one of them that is also unsaturated — all 11, not a
+selection — the errors run **−0.031 to +0.026 s, median 0.000**:
 
 | turn | clock | \|Δv_h\| | formula | measured | error |
 |---|---|---|---|---|---|
+| 10 | 0 | 0.174 | 0.866 | 0.880 | −0.014 |
 | 15 | 0 | 0.261 | 1.294 | 1.310 | −0.016 |
 | 20 | 0 | 0.347 | 1.587 | 1.605 | −0.018 |
 | 25 | 0 | 0.433 | 1.809 | 1.825 | −0.016 |
-| 15 | 45 | 0.186 | 0.938 | 0.950 | −0.012 |
-| 30 | 45 | 0.378 | 1.670 | 1.690 | −0.020 |
-| 45 | 90 | 0.293 | 1.417 | 1.430 | −0.013 |
+| 25 | ±15 | 0.419 | 1.774 | 1.795 | −0.021 |
 
-The residual is a systematic −0.015 s and is the discretisation of the measured
-statistic (settling is recorded on the 0.005 s step grid). **Cost: 44 µs.**
+The residual is the discretisation of the measured statistic (settling is
+recorded on the 0.005 s step grid). **Cost: 44 µs.**
+
+**Applied outside that — to an escape that also climbs — it errs short**, which
+is the unsafe direction: `25°/±90` reads 0.000 s against a measured 0.415 s,
+because the vertical channel carrying 0.42 m/s of the change is not in the
+formula at all. `tests/test_settling_model.py` pins this as a limitation rather
+than leaving it to be rediscovered. Combining the two axes needs a scalar root
+find on a sum of exponentials; the reduced model below does the same job
+without the surface area, so the closed form is left single-axis deliberately.
 
 ### And its regime excludes the region the law operates in
 
@@ -197,11 +206,18 @@ the extreme tail moves (max 78.2° → 70.9°, largest single-command shift 7.27
 fraction 0.915 → 0.780 at 3 m and 0.595 → 0.565 at 4 m: the model resolves the
 fast large-turn responses that bilinear interpolation across a 5°/15° grid
 smears, so ~27 more runs at 3 m are judged to have time and are left unturned.
-Collisions stay 0/200 and survivor separation p5 stays well clear of `rpz`
-(1.228 m), but **it moved in the less-conservative direction and that must not
-be buried.** At `n = 200` a 0-vs-0 comparison cannot detect a change of this
-size; `CLAUDE.md`'s own rule about `n = 500` being small for low-percent rates
-applies with more force here.
+Collisions stay 0/200 and survivor separation p5 stays clear of `rpz`, but
+**it moved in the less-conservative direction and that must not be buried.**
+
+Stated as the quantity a scoring run would have to move: at 3 m the model
+leaves **27 more of 200 runs unturned** and survivor separation p5 falls
+**1.283 m → 1.228 m**. That is the specific number that must be shown not to
+degrade before the swap is defensible — and **a 0/200-vs-0/200 collision
+comparison cannot show it**, because at a 14 % baseline rate (`table_2_2.json`,
+70/500) `n = 200` has no power against a change of this size. `CLAUDE.md`'s
+rule that `n = 500` is already small for low-percent rates applies with more
+force here, not less. Until that run exists, the swap is unjustified at the
+short cells regardless of how well it does at 10 m.
 
 ---
 

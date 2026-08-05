@@ -49,19 +49,40 @@ def test_poles_match_the_numerical_linearisation():
 
 
 def test_small_signal_closed_form_matches_the_measured_grid(grid):
-    """Where the velocity loop never clamps, the closed form is the answer."""
-    checked = 0
+    """Every unsaturated *horizontal* cell of the grid, not a hand-picked few.
+
+    `small_signal_settle` is a single-axis horizontal formula: it models the
+    cubic and nothing else, so a cell whose escape also climbs is outside it by
+    construction, not by approximation. The horizontal cells are the ones it
+    claims, and it gets all of them.
+    """
+    checked = []
     for i, turn in enumerate(TURNS):
         for j, clock in enumerate(CLOCKS):
             dv = escape(turn, clock) - np.array([1.0, 0.0, 0.0])
-            if abs(dv[2]) > 0.05 or np.hypot(dv[0], dv[1]) < 0.15:
-                continue        # a horizontal escape, and past the 0.1 tolerance
-            predicted = small_signal_settle(np.hypot(dv[0], dv[1]))
+            if abs(dv[2]) > 0.05:
+                continue        # the vertical channel is not modelled here
+            predicted = small_signal_settle(max(abs(dv[0]), abs(dv[1])))
             if predicted is None:
-                continue        # saturated: the closed form is a bound there
-            assert predicted == pytest.approx(grid[i, j], abs=0.05)
-            checked += 1
-    assert checked >= 4
+                continue        # saturated: the closed form declines to answer
+            assert predicted == pytest.approx(grid[i, j], abs=0.05), \
+                f"turn {turn} clock {clock}"
+            checked.append(predicted - grid[i, j])
+    assert len(checked) >= 10
+    assert abs(np.median(checked)) < 0.02
+
+
+def test_small_signal_is_horizontal_only_and_the_bound_is_recorded(grid):
+    """Applied where the escape climbs, it errs SHORT -- the unsafe direction.
+
+    Recorded as a test so the limitation cannot quietly turn into a claim. The
+    reduced model is the general answer; this formula is not.
+    """
+    i, j = TURNS.index(25), CLOCKS.index(90)        # a near-vertical escape
+    dv = escape(25, 90) - np.array([1.0, 0.0, 0.0])
+    predicted = small_signal_settle(max(abs(dv[0]), abs(dv[1])))
+    assert predicted is not None
+    assert predicted < grid[i, j] - 0.3
 
 
 def test_small_signal_declines_to_answer_once_saturated():
@@ -90,13 +111,23 @@ def test_reduced_model_reports_none_when_it_has_not_settled():
 
 
 def test_reduced_model_covers_what_the_table_cannot(grid):
-    """The grid is measured at `v0 = [1,0,0]`; the model takes any cruise speed.
+    """The hole the table has always had is `k > 1`, and this is it.
 
-    Chapter 2's own scaling note (D6) says the law is not scale-free, so a
-    settling time taken at 1 m/s must not be reused at 2 m/s. Same turn, twice
-    the speed, is twice the velocity change and takes measurably longer.
+    Under Eq (2.30) the law returns `v_target = k * rotate(...) @ v_own`, so the
+    escape is **not** speed-preserving: the commanded velocity is `k` times
+    cruise while `v0` stays at cruise. The grid is 234 speed-preserving turns
+    from `[1,0,0]` and cannot express that at all -- it fires 204/500 at
+    `d_sens = 2 m` (`results/chapter2/SPEED_GAIN.md`). The model just answers.
     """
-    slow = response(escape(60, 0), v0=(1.0, 0.0, 0.0))
-    fast = response(2.0 * escape(60, 0), v0=(2.0, 0.0, 0.0))
-    assert slow == pytest.approx(grid[TURNS.index(60), CLOCKS.index(0)], abs=0.05)
-    assert fast > slow + 0.3
+    preserving = response(escape(60, 0), v0=(1.0, 0.0, 0.0))
+    assert preserving == pytest.approx(grid[TURNS.index(60), CLOCKS.index(0)],
+                                       abs=0.05)
+
+    gained = response(2.0 * escape(60, 0), v0=(1.0, 0.0, 0.0))
+    assert gained is not None
+    assert gained > preserving
+
+    # And any other cruise speed, which D6 says is a different encounter.
+    scaled = response(2.0 * escape(60, 0), v0=(2.0, 0.0, 0.0))
+    assert scaled is not None
+    assert scaled > preserving + 0.3
