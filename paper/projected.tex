@@ -1,0 +1,254 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+
+\newcommand{\rpz}{r_{pz}}
+\newcommand{\dsens}{d_{\mathrm{sens}}}
+\newcommand{\tset}{t_{\mathrm{settle}}}
+\newcommand{\tcpa}{t_{\mathrm{cpa}}}
+\newcommand{\avo}{\alpha_{vo}}
+\newcommand{\doi}{d_{oi}}
+\newcommand{\vown}{\mathbf{v}_o}
+\newcommand{\vint}{\mathbf{v}_i}
+\newcommand{\xown}{\mathbf{x}_o}
+\newcommand{\xint}{\mathbf{x}_i}
+
+\title{Dynamics-aware overturn by forward projection\\
+\large A replacement for Eq.~(2.32)'s fixed blend in I-3DVO}
+\author{}
+\date{Measured 5 August 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+I-3DVO's third contribution overturns every escape by a fixed blend,
+$\tfrac{1}{2}(|\varphi| + \pi/2)$, justified as absorbing the ownship's
+transient --- but the ownship's response appears nowhere in it. This note
+replaces the constant with a forward projection: advance both aircraft by the
+settling time of the turn about to be commanded, and ask what the collision cone
+demands \emph{at that configuration}. The dynamics enter through the geometry
+rather than as a correction term, the fixed point converges in a median of one
+iteration, and there is no search over candidate angles.
+
+Measured over $n = 200$ paired encounters per cell, the method collides zero
+times at every sensing distance tested, against Eq.~(2.32)'s $0/0/1/27$, while
+commanding $29.6^\circ$ less turn at $\dsens = 10\,$m than an always-$90^\circ$
+rule with identical collision performance. At $10\,$m it adds nothing at all,
+which is the point: minimum turn --- the objective the parent method and
+I-3DVO's first contribution both exist to serve --- is preserved wherever the
+vehicle's dynamics do not threaten it. A tuned constant cannot do that, because
+it spends the same turn everywhere.
+
+\textbf{Status: measured, not scored.} No acceptance criterion preceded the
+harness and the method's form was corrected twice against the population it was
+measured on. Section~\ref{sec:limits} states what that costs and what would fix
+it.
+\end{abstract}
+
+\section{The problem}
+
+Equation~(2.32) of the thesis sets the commanded turn from the geometric turn
+$\varphi$ that the collision cone requires:
+%
+\begin{equation}
+\varphi' \;=\; \frac{|\varphi| + \pi/2}{2}.
+\label{eq:eq232}
+\end{equation}
+%
+Section~2.2 justifies this as overturning to absorb the ownship's transient, and
+it is a real effect: removing the term entirely collapses the $\dsens = 3\,$m
+cell from $12/60$ collisions to $38/60$. But \eqref{eq:eq232} is a
+\emph{constant}. It applies the same overturn at $\dsens = 10\,$m, where the
+vehicle has roughly four seconds to settle before closest approach, as at
+$3\,$m, where it has under one. Nothing in it refers to the airframe, the
+controller, or the time available.
+
+The consequence is that the term is simultaneously too generous and too mean.
+Section~4.3.2 of the thesis flags I-3DVO as possibly over-conservative --- the
+blend puts a hard $45^\circ$ floor under every turn --- while the same constant
+is not enough at short sensing, where the dynamic column collapses.
+
+\section{The method}
+
+A velocity obstacle constrains the velocity the ownship \emph{achieves}. The
+ownship commands $\vown^{\mathrm{cmd}}$ and arrives at it some time later. The
+proposal is to evaluate the cone at the configuration the encounter will be in
+by then.
+
+\begin{algorithm}[h]
+\caption{Dynamics-aware overturn}
+\label{alg:projected}
+\begin{algorithmic}[1]
+\State $\varphi \gets$ the turn the law commands now, in plane $\phi$
+\Repeat
+  \State $t_s \gets \tset(\varphi, \phi)$ \Comment{precomputed table}
+  \If{$t_s \ge \tcpa$}
+    \State \Return $\pi/2$ \Comment{decided before the escape is reached}
+  \EndIf
+  \State $\xown \gets \xown + \vown t_s$,\quad $\xint \gets \xint + \vint t_s$
+  \State $\varphi \gets \max\bigl(\varphi,\ \text{cone solution at }
+         (\xown, \xint)\bigr)$
+\Until{$\varphi$ stops growing}
+\State \Return $\varphi$
+\end{algorithmic}
+\end{algorithm}
+
+Advancing the two aircraft shrinks the range $\doi$, which widens the cone
+half-angle
+%
+\begin{equation}
+\avo \;=\; \arctan\!\left(\frac{r_{vo}}{d_{vo}}\right),
+\qquad
+r_{vo} = \frac{\rpz\sqrt{\doi^2 - \rpz^2}}{\doi},
+\quad
+d_{vo} = \frac{\doi^2 - \rpz^2}{\doi},
+\end{equation}
+%
+so the re-solve returns a larger turn \emph{directly}. There is no scan over
+candidate angles: the only loop is the fixed point between the turn and its own
+settling time, and it is monotone by construction.
+
+Three properties follow.
+
+\paragraph{It converges in a median of one iteration} (capped at four), so the
+cost is about twice Eq.~(2.32)'s.
+
+\paragraph{The avoidance plane is untouched.} $\phi$ is whatever the closed-form
+optimal-plane selection --- I-3DVO's first contribution --- hands over. This
+changes the turn magnitude and nothing else.
+
+\paragraph{Saturation is an honest failure signal.} When $\tset \ge \tcpa$ no
+commandable turn is flown in time; the method returns $\pi/2$ and records the
+fact. The saturated fraction is reported with every result, because a rule that
+saturates everywhere is an always-$90^\circ$ rule wearing a projection.
+
+\subsection{The precomputed table}
+
+$\tset(\varphi, \phi)$ is an $18 \times 13$ grid over turn magnitude
+($5$--$90^\circ$) and plane angle ($-90$ to $+90^\circ$), measured once by
+flying the step response of the Chapter~2 cascade at the $3\,$m/s velocity-loop
+saturation the Monte Carlo actually used, from $\vown = [1,0,0]\,$m/s.
+
+Settling is the time after which the velocity error is within $0.1\,$m/s
+\emph{and never leaves again} --- not first crossing, since four of the
+$90^\circ$ cells dip inside the tolerance and come back out. No cell is censored
+inside the $10\,$s horizon, and the build refuses to return one that is. The
+table is measured, never fitted: no parameter of it is tuned against a collision
+outcome.
+
+The law rotates $\vown$ about the plane normal $[0, -\sin\phi, \cos\phi]$, which
+carries
+%
+\begin{equation*}
+[1,0,0] \;\longmapsto\;
+[\,\cos\varphi,\ \sin\varphi\cos\phi,\ \sin\varphi\sin\phi\,].
+\end{equation*}
+%
+The table's clock angle is therefore $\phi$ itself, and no calibration connects
+the two.
+
+\section{Results}
+
+All arms fly the identical encounter population, so every comparison is paired.
+\texttt{always90} commands $\pi/2$ unconditionally; $w = 0.75$ is the tuned
+blind blend $\varphi' = (1-w)|\varphi| + w\pi/2$, of which \eqref{eq:eq232} is
+the case $w = 0.5$.
+
+\begin{table}[h]
+\centering
+\caption{Collisions out of 200 --- median commanded turn, degrees.
+Seed 20260727, paired.}
+\begin{tabular}{lcccc}
+\toprule
+$\dsens$ & Eq.~(2.32) & \textbf{projection} & \texttt{always90} & $w = 0.75$ \\
+\midrule
+$10$ m & $0$ --- $60.45$ & $\mathbf{0}$ --- $\mathbf{60.45}$ & $0$ --- $90.00$ & $0$ --- $75.23$ \\
+$6$ m  & $0$ --- $64.09$ & $\mathbf{0}$ --- $\mathbf{65.91}$ & $0$ --- $90.00$ & $0$ --- $77.05$ \\
+$4$ m  & $1$ --- $69.96$ & $\mathbf{0}$ --- $90.00$ & $0$ --- $90.00$ & $0$ --- $79.98$ \\
+$3$ m  & $27$ --- $75.00$ & $\mathbf{0}$ --- $90.00$ & $0$ --- $90.00$ & $2$ --- $82.50$ \\
+\bottomrule
+\end{tabular}
+\label{tab:results}
+\end{table}
+
+McNemar's exact test, one-sided, against Eq.~(2.32) at $\dsens = 3\,$m: the
+projection saves $27$ encounters and loses $0$, $p = 7.5 \times 10^{-9}$.
+
+\paragraph{Baseline check.} The Eq.~(2.32) arm gives $13.5\,\%$ at $3\,$m
+against the regenerated table's $70/500 = 14.0\,\%$, and $1/200$ against
+$11/500$ at $4\,$m. The harness is flying Chapter~2's law.
+
+\subsection{What the table says}
+
+\paragraph{The method matches the safest blind rule at materially less turn.}
+\texttt{always90} also collides $0/200$ everywhere; the projection achieves that
+at $29.6^\circ$ less turn at $10\,$m and $24.1^\circ$ less at $6\,$m. Against
+the tuned blind rule $w = 0.75$ it is equal or better on collisions ($0$ against
+$2$ at $3\,$m) at $14.8^\circ$ less turn at $10\,$m.
+
+\paragraph{At 10\,m it adds nothing, and that is the result.} Its median is
+$60.45^\circ$ --- Eq.~(2.32)'s own, to two decimals. Four seconds of budget
+against $1.4\,$s of settling correctly demands no overturn at all.
+
+\paragraph{At 4\,m it resolves per encounter, not per cell:} $59.5\,\%$ of runs
+saturate and the commanded-turn interquartile range is $16.8^\circ$. At $3\,$m,
+$91.5\,\%$ saturate.
+
+So minimum turn is preserved wherever the dynamics do not threaten it. A tuned
+constant cannot do this, because it spends the same turn everywhere; that is
+precisely the difference the $10\,$m row measures.
+
+\section{Limits}
+\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{Not scored.} No acceptance criterion existed before the harness,
+and the method's form was corrected twice against this population. A
+pre-registration and a scoring run on a disjoint seed are required before any
+claim is made.
+
+\item \textbf{$n = 200$.} Five hundred samples per cell is already small for
+rates in the low percent. The $1$-versus-$0$ at $4\,$m is nothing; only the
+$27$-versus-$0$ at $3\,$m is large.
+
+\item \textbf{It supplements Eq.~(2.32); it does not replace it.} The floor at
+the law's own turn is load-bearing --- removed, the method collides
+$3/8/9/11$. The overturn term is doing achieved-miss work, and the projection
+adds the dynamics on top of it.
+
+\item \textbf{$\dsens = 8\,$m and $2\,$m were not run.} The $2\,$m cell lies
+outside the table's validity: the speed-increase gain fires in $204/500$ runs
+there, which takes the encounter off the fixed-speed response the table was
+measured from.
+
+\item \textbf{Chapter~2 only.} $\tset$ is per-vehicle. The simulator work on
+this project measured the \emph{vertical} axis as the sloppy one, the opposite
+sign from this table, so the constant must not be carried onto that path.
+\end{itemize}
+
+\section{Scoring it}
+
+The discriminating comparison is against \texttt{always90}, \emph{on turn at
+equal collisions} --- not against Eq.~(2.32), which every arm beats at $3\,$m. A
+method whose claim is ``the same safety, more cheaply'' cannot be scored on
+collisions alone. Tune on one seed, score on another, $n = 500$, the full
+sensing column, with \texttt{always90} and $w = 0.75$ as mandatory controls.
+
+\vspace{1em}
+\noindent\rule{\linewidth}{0.4pt}\\
+\small\sloppy
+Harness \texttt{sim/experiment\_projected.py}; data
+\texttt{results/chapter2/projected\_n200.json} and
+\texttt{settling\_table.json}. Superseded approaches and the mechanisms that
+killed them are recorded separately in\\
+\texttt{results/chapter2/HISTORICAL\_TRIALS.md}.
+
+\end{document}

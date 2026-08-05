@@ -14,3 +14,5 @@ __pycache__/
 paper/*.aux
 paper/*.blg
 paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
