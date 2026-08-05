@@ -12,6 +12,19 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   `pyproject.toml`, **341 passing tests**, the thesis PDF, `CLAUDE.md` and this log. **All four
   thesis stages are ported**, plus a fifth bridging them to a simulator and a sixth
   (`multi/` + `paper/`) extending the law beyond one intruder.
+- **THE ONE LIVE IMPROVEMENT CLAIM IS THE Eq (2.32) RETUNE, AND IT IS NOW
+  PRE-REGISTERED AND UNRUN (2026-08-05).** `results/chapter2/RETUNE_CRITERION.md`,
+  committed before any harness exists. The claim: Eq (2.32)'s fixed 50/50 blend
+  is undertuned, and a single `w` held fixed across the table cuts collisions in
+  the I-3DVO-Dyn column at short sensing. The evidence pointing at it is real —
+  `DIRECTION.md`'s `uniform` control took `d_sens = 4 m` from **11/500 to
+  0/500** — and **inadmissible as it stands**, because that `w` was calibrated
+  per cell on the population it was scored on. The criterion fixes selection on
+  a disjoint tuning seed, two controls that cannot win but constrain the wording
+  (`always90`, `floor`), a paired McNemar test, a 15° turn ceiling that binds at
+  10 m, and the reading that agreement with Table 2.2's printed zeros would be a
+  **reconstruction** finding (D6 / M4 / M7 again) as much as an improvement.
+  See `## Next` item **0--**.
 - **THE DIRECTIONS HAVE BEEN RUN, AND THREE OF THEM ARE DEAD BY THEIR OWN
   PRE-REGISTERED TESTS (2026-08-02).** `paper/DIRECTIONS.md` held five candidate
   directions, each with the experiment that would refute it and the reading of
@@ -293,6 +306,42 @@ a large result — and it is a single designed encounter.
 
 ## Next
 
+**0--. Score the Eq (2.32) retune. The criterion is written and committed
+(`results/chapter2/RETUNE_CRITERION.md`, 2026-08-05, commit `575b200`); the
+harness is not.** This is the only live improvement claim left in Chapter 2 —
+`DIRECTION.md`'s `uniform` control took `d_sens = 4 m` from **11/500 to 0/500**
+and 3 m from 70/500 to 58/500, and the direction-conditioned rule it was a
+control *for* is dead. What is missing is not a measurement but a legitimate
+one: that `w` was calibrated per cell on the scored population, and
+`T_SETTLE_HEURISTIC.md` §4's `w = 0.75` was picked from a three-point grid on
+the scoring seed through a harness with a known `abs()` defect. Neither is
+admissible.
+
+Two runs, in this order, and the second only after the first:
+
+1. **Tuning**, seed **20260805** (per-distance `seed + i`, exactly as
+   `cell_jobs` does — seeding every cell alike is the defect that voided a
+   `DIRECTION.md` run), `w in {0.55 … 0.80}`, cells 10/6/4/3 m, `n = 500`,
+   I-3DVO only. The selection rule is fixed in the criterion: apply the 15°
+   ceiling first, then the smallest `w` with zero collisions at 4, 6 and 10 m.
+   **Write `w*` into the results document before the scoring run starts.**
+2. **Scoring**, seed **20260727** (the frozen population), four arms
+   (`eq232`, `retune`, `always90`, `floor`), all six cells, plus 3DVO-Dyn at
+   4 and 3 m. Paired, so **McNemar exact**, Bonferroni 0.025 over the two
+   primary cells.
+
+Reuse `sim/experiment_direction.py`'s wrapper rather than writing a second one:
+the law must run **unpatched** and the arm re-magnitudes the turn it already
+selected, because patching `dynamics_heuristic` or `ellipse_turns` silently
+overrides `_select_ellipse_turn`'s availability dead-band and side selection as
+well as magnitude. Budget ~1.5 h on this box.
+
+Two things not to get wrong when it lands: **the blend is on the *signed* raw**
+(`(1-w)*raw + w*bound*pi/2`), since on the ellipse path `arctan(y/x)` can carry
+the opposite sign to its bound; and if it ships, `w` is a parameter defaulting
+to **0.5** and **bit-identical when unasked**, on the `lag_tau` / `plan_margin`
+precedent — `i3dvo.dynamics_heuristic` is on the 47-run bit-exact golden path.
+
 **0-. The escape response IS direction-dependent, and the anisotropy lives below
 Eq (2.32)'s floor (2026-08-02, exploratory).** `sim/experiment_anisotropy.py`,
 `results/chapter2/ANISOTROPY.md`. A 15° vertical escape settles in **0.210 s
@@ -526,6 +575,67 @@ for the constant-speed constraint.
 ---
 
 ## Session history
+
+## Session 2026-08-05 (the Eq (2.32) retune, pre-registered)
+
+**Did.** Wrote and committed `results/chapter2/RETUNE_CRITERION.md` — the
+acceptance rule for the one thing left standing after the direction-conditioned
+rule died. Nothing was measured, no harness was written, no law changed. The
+commit (`575b200`) deliberately precedes any code, as
+`results/chapter2/CRITERION.md`, `DIRECTION_CRITERION.md` and
+`results/multi/SCENARIO_CRITERION.md` all did.
+
+**Why.** `DIRECTION.md`'s `uniform` control gives **0/500 at `d_sens = 4 m`
+against Eq (2.32)'s 11/500**, on a correct implementation whose baseline arm
+reproduces `table_2_2.json` exactly. That number is real and it is **not yet a
+claim**: its `w` was calibrated *per cell* (0.547 / 0.633 / 0.680) to match
+another arm's median turn on the very population it was then scored on.
+`CRITERION.md` already fixed the standard — per-cell tuning is a curve fit, not
+an explanation. The same objection kills `T_SETTLE_HEURISTIC.md` §4's `w = 0.75`
+(grid `{0, 0.5, 0.75}` on seed 20260727, the scoring seed, through a harness
+with a known `abs()` defect on the ellipse path). So the retune had two
+independent pieces of favourable evidence and **no admissible one**.
+
+**Verified.** Only arithmetic and code reading; there is no measurement in this
+session and nothing here should be read as one.
+
+- **The 15° turn ceiling binds at 10 m, not at the short cells.** From
+  `DIRECTION.md`'s medians, the recovered raw turn at 10 m is ~30.9°, so
+  `w = 0.75` commands +14.8° over Eq (2.32) (just inside) and `w = 0.80`
+  commands +17.7° (out). At 4 m and 3 m the same `w` costs only +10.2 and
+  +7.3°, because the cone already forces a large turn there. Predicted, not
+  measured — the selection uses the tuning run's own medians.
+- **`_turns_from_bounding_lines_ch2` is shared** between `_twelve_planes` and
+  the optimal-plane path, so a global change to Eq (2.32) moves the
+  **3DVO-Dyn** column too — although the thesis lists the dynamics heuristic as
+  contribution 3 of *I-3DVO*, which the Jenie [27] baseline does not have. The
+  archived Matlab shares the code; the thesis text does not share the
+  contribution. The criterion scopes the claim to the I-3DVO column and reports
+  3DVO-Dyn alongside, and fixes in advance that a comparable move there
+  *weakens* the framing.
+- **I-3DVO regenerates 0/0/0/11/70/500** at 10/8/6/4/3/2 m
+  (`results/table_2_2.json`), which is what the `eq232` arm must reproduce
+  exactly — `DIRECTION.md` achieved exactness with this wrapper, so exactness is
+  demanded rather than agreement within noise.
+
+**The three readings fixed in advance that will constrain the wording**, because
+they are the ones most likely to tempt a favourable rewrite later:
+
+- **Degeneracy.** If the `always90` control (`w = 1`) is not significantly worse
+  at *any* cell, the finding is "abandon minimum turn", not "retune". A `w` may
+  only be called tuned if turning further measurably costs something.
+- **Mechanism.** If a `floor` control (`turn' = max(|turn|, T)`) matches the
+  retune everywhere, the blend's proportionality to the raw turn carries
+  nothing, and the simpler rule is the finding.
+- **Improvement or reconstruction.** Table 2.2 prints **0** at 4 m and 3 m where
+  this box regenerates 11 and 70. If `w*` brings the I-3DVO column into
+  agreement, the honest reading is at least as much that the archived Matlab is
+  again *near* rather than identical to what produced the published numbers —
+  the D6 / M4 / M7 pattern for a third time — as that anything was improved.
+  `w = 0.5` is what the thesis prints, so any `w* != 0.5` is unattested.
+
+**Next.** Build the tuning harness and run it (item **0--**). The criterion is
+frozen; do not edit it to fit what the tuning run returns.
 
 ## Session 2026-08-04 (can `t_settle` choose the turn angle? evaluated)
 
