@@ -8,6 +8,52 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
 
 ## Status
 
+- **`t_settle` IS NOW DERIVED, NOT TABULATED — AND THE SWAP DOES NOT MOVE THE
+  METHOD (2026-08-05g, exploratory).** `sim/settling_model.py`,
+  `results/chapter2/SETTLING_MODEL.md`, `results/chapter2/seam_settling.py`,
+  `tests/test_settling_model.py`. Answering "can the step response be obtained
+  online instead of from a discretised table". Two routes, both derived from
+  `(m, J, g, the six gains, sat)` with **nothing fitted to the measured grid**:
+  - **Closed-form poles, exact.** The cascade linearises by hand into a cubic
+    per horizontal axis (dominant root **−0.9959 /s**), a first-order vertical
+    axis (**−4.6667 /s**, its output being a *force* added to the collective),
+    and a decoupled yaw pair (**−0.375 ± 1.536j**). Every pole in a numerical
+    linearisation of the full discrete 21-state closed loop is accounted for.
+    Small-signal settling is `t = ln(C·|Δv|/tol)/|λ₁|` with `C = 1.4126` from
+    the Vandermonde residue — matches the grid to **−0.015 s**, costs 44 µs.
+  - **Its regime excludes the law.** The velocity loops clamp their *own*
+    outputs, so saturation starts per axis at `sat/kpv = 0.4286` m/s, which
+    `Δv_x = cos(turn) − 1` passes at a turn of **55.1°** — and the law's
+    commanded turns have a p10 of 56.5–63.3° everywhere. **>90 % of its own
+    escapes are saturated**; a hand-spliced saturated phase drifts +1.0 to
+    +1.5 s, so `small_signal_settle` returns `None` there rather than a bound.
+  - **A five-state reduced model covers everything**: same `sim.pid.PID`
+    objects (imported, never re-implemented), every clamp, the one-step cascade
+    lag, the tilt/thrust coupling. Reproduces all 234 measured cells at
+    **RMS 0.020 s, 225/234 within 0.05 s, worst 0.175 s**. Costs 39.8 ms in
+    Python at a 6 s horizon — 1670× the lookup, and the honest cost of the
+    trade.
+  - **Seam test, `projected_floor`, `n = 200`, identical population.** The table
+    arm reproduces `PROJECTED.md` cell for cell. **At `d_sens = 10 m`, where the
+    29.6°-less-turn claim lives, the two are indistinguishable** — 0/200 both,
+    survivor p5 identical to four decimals, saturation flags 200/200, median
+    turn 60.5° both. At 3 m and 4 m the model **saturates less** (0.915 → 0.780,
+    0.595 → 0.565) because it resolves fast large-turn cells the 5°/15° grid
+    smears; collisions stay 0/200 but it moved in the **less-conservative**
+    direction and `n = 200` cannot detect a change of that size.
+  - **The payoff is validity, not speed.** A lookup is 23.8 µs; nothing needs to
+    be faster. The table is undefined at `k > 1` (204/500 at `d_sens = 2 m`) and
+    at any cruise speed other than 1 m/s; the model is not.
+  - **`experiment_projected.py` is untouched** — item **0---** pre-registers the
+    projection with the table it was measured with, and an unscored substitution
+    must not drift inside the thing being scored. Sequencing is the owner's call.
+  - **Two by-products.** The grid is knife-edge in exactly the cells the closed
+    form misses: at tolerance 0.09 four of 234 cells move >0.5 s, all of them
+    fast large-turn cells — including `90/+90`, **0.595 s → 1.435 s**, which is
+    the cell `T_SETTLE_HEURISTIC.md` §3's ridge sentence opens on. That finding
+    was already negative, so nothing downstream changes, but the 0.595 s must
+    not be quoted as a vehicle property. And `lag_margin`'s 0.43 s is neither
+    time constant: horizontal is **1.004 s**, vertical **0.214 s**.
 - **THE REPO WAS CLEANED AND THE PREPRINT WRITTEN (2026-08-05f, owner's
   instruction).** Branch **`cleanup-and-preprint`**; `main` is untouched and the
   pre-cleanup tree is tagged **`pre-cleanup-2026-08-05`**. Removed: `multi/`,
@@ -638,6 +684,60 @@ for the constant-speed constraint.
 ---
 
 ## Session history
+
+## Session 2026-08-05g (`t_settle` derived from the cascade, not tabulated)
+
+**Did.** Answered the owner's question — can the step response be obtained
+online, as a formula in the vehicle dynamics and the control law, instead of a
+discretised table. Added `sim/settling_model.py` (closed-form poles + the
+small-signal law + a five-state reduced model), `tests/test_settling_model.py`
+(6 tests), `results/chapter2/seam_settling.py`, and the write-up
+`results/chapter2/SETTLING_MODEL.md`. `experiment_projected.py`,
+`settling_table.json` and the law are all untouched.
+
+**Why.** The table's cost was never the problem — a bilinear lookup is 23.8 µs.
+Its *validity* is: it is measured at `v0 = [1,0,0]` m/s, so it is undefined
+whenever Eq (2.30) has raised the speed (`k > 1`, 204/500 at `d_sens = 2 m`),
+at any other cruise speed, and on any other airframe. A derivation
+parameterised by `(v0, v_cmd, m, J, g, gains, sat)` has none of those holes.
+
+**Verified.**
+
+- **Poles against a numerical linearisation of the full discrete closed loop**
+  (differencing the real 21-state step map about hover, so the one-step cascade
+  lag and the raw-difference D-terms are included): horizontal −0.9959 against
+  −0.9935, second −3.4963 against −3.4618, vertical −4.6667 against −4.6831,
+  yaw −0.375 ± 1.536j against −0.3733 ± 1.5395j. Every mode accounted for.
+- **Small-signal law against the held-out grid**: −0.012 to −0.020 s on the
+  unsaturated cells, a systematic residual that is the 0.005 s discretisation
+  of the measured statistic. `C = 1.4126` is the Vandermonde residue, computed.
+- **Reduced model against all 234 measured cells**: RMS 0.020 s, median 0.000,
+  225/234 within 0.05 s, worst 0.175 s. Full suite **294 passed**.
+- **Seam test** (`projected_floor`, `n = 200`, seed 20260727 per cell): the
+  table arm reproduces `PROJECTED.md` cell for cell (0/200 everywhere,
+  saturated 0.000/0.025/0.595/0.915, 45.3/60.5/78.2° at 10 m), so the harness
+  is the published one. Swapping in the model leaves 10 m indistinguishable and
+  makes 3 m/4 m less conservative — recorded, not smoothed over.
+- **Grid tolerance sensitivity**, rebuilt at 0.09 and 0.11: 4 and 2 cells of
+  234 move by >0.5 s, all of them the fast large-turn cells.
+
+**Two things found rather than built.**
+
+- **A dip-and-re-exit hazard in the model's own contract**, caught by the test
+  that passes `t_cpa` as the horizon. Several large-turn responses dip inside
+  tolerance and come back out; "last time outside" then reports a truncated run
+  as having settled *exactly in time*. `response` now returns `None` whenever
+  the error is outside at the final step, never `t_max`. Same shape as D14 and
+  the four AAS gate findings.
+- **Why `65°/+90` settles in 1.255 s and `55°/+60` in 2.140 s** on
+  near-identical horizontal error (0.577 vs 0.591 m/s): the clamps are on each
+  velocity loop's *own output*. `65/+90` puts it all on one axis, which clamps;
+  `55/+60` splits it 0.426/0.410 and neither does. A model on the error norm
+  cannot see this, which is why the first attempt failed on those cells.
+
+**Next.** Unchanged — item **0---**. The sequencing decision the owner has to
+make is whether `settling_model` is inside the pre-registered method or a
+follow-on after scoring. Default taken here: follow-on, nothing swapped.
 
 ## Session 2026-08-05f (repo cleaned to the thesis line; the preprint written)
 
