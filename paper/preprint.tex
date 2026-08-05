@@ -35,7 +35,7 @@
 \noindent
 The improved three-dimensional velocity obstacle (I-3DVO) turns the ownship onto
 the cheapest velocity outside a collision cone and then overturns it by a fixed
-blend, $\varepsilon = \tfrac{1}{2}(\chi + \pi/2)$, to allow for the vehicle's
+blend, $\varepsilon = \tfrac{1}{2}(|\chi| + \pi/2)$, to allow for the vehicle's
 transient. The blend contains no property of the vehicle and no measure of the
 time remaining, so the same overturn is applied when four seconds are available
 and when less than one is.
@@ -55,6 +55,11 @@ fixed blend, while commanding $29.6^\circ$ less turn at $10$~m than an
 always-$90^\circ$ rule with the same collision performance. The method assumes
 two vehicles moving at constant velocity; Section~\ref{sec:limits} states what
 that costs and Section~\ref{sec:future} states how it could be removed.
+
+The comparison is measured but not yet scored: no acceptance criterion was fixed
+before the harness was built, and the rule's form was corrected twice against
+the population it is evaluated on. Section~\ref{sec:limits} states what would
+settle it.
 \end{abstract}
 
 \section{Introduction}
@@ -170,7 +175,7 @@ transient its velocity is inside the obstacle. I-3DVO answers this by
 overturning,
 %
 \begin{equation}
-\varepsilon = \frac{\chi + \pi/2}{2} ,
+\varepsilon = \frac{|\chi| + \pi/2}{2} ,
 \label{eq:eq232}
 \end{equation}
 %
@@ -179,7 +184,9 @@ effective: removing it entirely raises the collision count at $\dsens = 3$~m fro
 $12$ to $38$ per $60$ encounters in the reproduction used here. It is nevertheless a constant.
 It contains no property of the airframe, no property of the controller and no
 measure of the time remaining, and by construction it places a floor of
-$45^\circ$ under every command.
+$45^\circ$ under the commanded turn. The floor is visible in the results below:
+the smallest command observed over $800$ encounters is $44.1^\circ$, in a single
+run in which the escape does not pass through Eq.~\eqref{eq:eq232}.
 
 \begin{figure}[t]
 \centering
@@ -384,17 +391,23 @@ G(\varepsilon) \;=\;
 \begin{cases}
 \pi/2, & \ts(\varepsilon,\phi) \ge \tcpa \ \ \text{or} \ \
          \doi\big(\ts(\varepsilon,\phi)\big) \le \rpz, \\[3pt]
-\chi\big(\ts(\varepsilon,\phi)\big), & \text{otherwise,}
+\big|\chi\big(\ts(\varepsilon,\phi)\big)\big|, & \text{otherwise,}
 \end{cases}
 \label{eq:demand}
 \end{equation}
 %
-and the iteration
+The guard is written on $\tcpa$ rather than on the $t_{\mathrm{budget}}$ of
+Eq.~\eqref{eq:budget} because $\tcpa$ is the instant beyond which
+Eq.~\eqref{eq:range} no longer decreases, so a configuration projected past it
+would appear safe merely because the vehicles are separating again. It is the
+looser of the two --- $1.785$ against $1.339$~s in the example of
+Section~\ref{sec:example} --- and the protected zone enters through the second
+condition, $\doi(\ts) \le \rpz$. The iteration is then
 %
 \begin{equation}
 \varepsilon_{k+1} = \max\big\{\varepsilon_k,\ G(\varepsilon_k)\big\},
 \qquad
-\varepsilon_0 = \frac{\chi(0) + \pi/2}{2} ,
+\varepsilon_0 = \frac{|\chi(0)| + \pi/2}{2} ,
 \label{eq:iteration}
 \end{equation}
 %
@@ -402,7 +415,7 @@ seeded at the turn Eq.~\eqref{eq:eq232} would have commanded. The commanded turn
 $\varepsilon^\star$ is the limit of Eq.~\eqref{eq:iteration} and the escape
 velocity is $\vcmd(\varepsilon^\star, \phi)$.
 
-\paragraph{The sequence is non-decreasing and bounded, so it converges.}
+\paragraph{Convergence.}
 The maximum in Eq.~\eqref{eq:iteration} gives
 $\varepsilon_{k+1} \ge \varepsilon_k$ by construction, and the first branch of
 Eq.~\eqref{eq:demand} bounds every iterate by $\pi/2$. A non-decreasing bounded
@@ -412,11 +425,10 @@ Section~\ref{sec:results} the median number of iterations is one. The cost of
 the fixed point is therefore one table lookup and one cone solution in the
 median case, and there is no search over candidate angles at any point.
 
-\paragraph{The command never falls below the heuristic's.}
-Since $\varepsilon_0$ is Eq.~\eqref{eq:eq232}'s command and the sequence is
-non-decreasing, $\varepsilon^\star \ge \varepsilon_0$: the projection
-\emph{supplements} the existing overturn rather than replacing it. This is not
-cosmetic. With the floor removed, so that the projection supplies the whole
+\paragraph{Lower bound.} The command never falls below the heuristic's. Since $\varepsilon_0$ is Eq.~\eqref{eq:eq232}'s command and the sequence is
+non-decreasing, $\varepsilon^\star \ge \varepsilon_0$, so the projection
+\emph{supplements} the existing overturn rather than replacing it. The floor is
+load-bearing: with it removed, so that the projection supplies the whole
 overturn, the method collides $3$, $8$, $9$ and $11$ times per $200$ encounters
 at $\dsens = 10, 6, 4$ and $3$~m. The reason is that on the elliptical path a
 near-zero geometric turn is returned as a sentinel meaning that one side of the
@@ -424,11 +436,11 @@ conic is unavailable, and $\ts$ of a near-zero turn is near zero, so an
 unfloored iteration concludes that time is available precisely on the encounters
 that have none.
 
-\paragraph{Saturation is reported, not hidden.} The first branch of
+\paragraph{Saturation.} The first branch of
 Eq.~\eqref{eq:demand} is the case in which no turn commanded now can be flown in
 time. The method returns $\pi/2$, the hardest turn available, and records that
-it did so. The saturated fraction is reported with every result below, because a
-rule that saturates everywhere is an always-$90^\circ$ rule under another name.
+it did so. The saturated fraction is reported with every result below, since a
+rule that saturates in every encounter is the always-$90^\circ$ rule.
 
 \subsection{Algorithm}
 
@@ -440,7 +452,7 @@ rule that saturates everywhere is an always-$90^\circ$ rule under another name.
          from Eqs.~\eqref{eq:plane}--\eqref{eq:escape}; table $\ts$
 \State $\tcpa \gets -\,\Delta\mathbf{x}\cdot\Delta\mathbf{v}
         \,/\, \|\Delta\mathbf{v}\|^2$ \Comment{Eq.~\eqref{eq:tcpa}}
-\State $\varepsilon \gets \tfrac{1}{2}\big(\chi(0) + \pi/2\big)$
+\State $\varepsilon \gets \tfrac{1}{2}\big(|\chi(0)| + \pi/2\big)$
        \Comment{Eq.~\eqref{eq:eq232}}
 \For{$k = 1$ to $4$}
   \State $t \gets \ts(\varepsilon, \phi)$
@@ -449,7 +461,7 @@ rule that saturates everywhere is an always-$90^\circ$ rule under another name.
      \State \Return $\pi/2$, saturated
      \Comment{Eq.~\eqref{eq:demand}, first branch}
   \EndIf
-  \State $\varepsilon' \gets \max\big\{\varepsilon,\ \chi(t)\big\}$
+  \State $\varepsilon' \gets \max\big\{\varepsilon,\ |\chi(t)|\big\}$
          \Comment{cone solved at $\xown(t), \xint(t)$}
   \If{$\varepsilon' \ge \pi/2$} \State \Return $\pi/2$, saturated \EndIf
   \If{$\varepsilon' - \varepsilon \le 0.5^\circ$} \State \Return $\varepsilon'$ \EndIf
@@ -466,6 +478,10 @@ three interventions instead of one.
 
 \subsection{Worked example}
 \label{sec:example}
+
+The encounter below is chosen because its fixed point is interior, so the
+iteration takes the maximum four passes and each one can be shown; over the
+population of Section~\ref{sec:results} the median is one pass.
 
 Take an encounter from the $\dsens = 4$~m population, with the ownship starting
 at $[-10,\, 0,\, 0]^{\!\top}$~m and $\vown = [1,\, 0,\, 0]^{\!\top}$~m/s and the
@@ -526,8 +542,10 @@ $\avo(\ts)$ [deg] & $\varepsilon_{k+1}$ [deg] \\
 \caption{The iteration of Eq.~\eqref{eq:iteration} for the worked example.
 (a) The demand map $G$ against the identity; the staircase is the sequence
 $\varepsilon_k$ and the plateau at $90^\circ$ is the saturated branch of
-Eq.~\eqref{eq:demand}. (b) The cone half-angle along the projection horizon,
-which is what makes $G$ increasing.}
+Eq.~\eqref{eq:demand}. (b) The cone half-angle along the projection horizon.
+Its growth is why $G$ lies above the identity over the range the iteration
+visits; $G$ itself is not monotone at small turns, where the side selected on
+the conic changes, and the convergence argument does not require that it be.}
 \label{fig:fixedpoint}
 \end{figure}
 
@@ -610,7 +628,7 @@ not inert there, since its maximum command is $78.2^\circ$ against the
 heuristic's $62.3^\circ$; it resolves per encounter. At $4$~m it saturates in
 $59.5\,\%$ of encounters and spreads the remainder over $67$ to $88^\circ$. At
 $3$~m it saturates in $91.5\,\%$ of runs and is therefore the always-$90^\circ$
-rule; that cell does not discriminate between the two and is reported as such.
+rule, and that cell does not discriminate between the two.
 The mechanism at $3$~m is that about $0.9$~s remain to closest approach, the
 turn never completes, and what matters is the lateral displacement accumulated
 during the transient. Every command saturates the inner loop, so only the
