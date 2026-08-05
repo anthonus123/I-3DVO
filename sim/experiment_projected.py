@@ -4,7 +4,14 @@
 
 **Exploratory. No criterion was fixed in advance, so nothing here is scored.**
 It is a first look at the owner's rule, to decide whether it earns a
-pre-registration. `results/chapter2/RETUNE_CRITERION.md` is untouched by it.
+pre-registration.
+
+Arms: `eq232` (the law unmodified), `projected_floor` (the method),
+`projected` (kept only because its failure located a defect -- see
+`HISTORICAL_TRIALS.md` section 5), and `always90`, the single control that
+matters. The blind `w` blend was measured and then removed on 2026-08-05: it is
+dominated by `always90` on collisions and by the projection on turn, so it
+constrains nothing that `always90` does not.
 
 ## The rule
 
@@ -211,12 +218,13 @@ def _projected_law(x_own, v_own, x_int, v_int, params, method, tau=0.0,
             # degrees, while its 189 saturated runs collide 0 times.
             turn = base.turn_angle
     else:
-        # The two blind controls. `always90` is where the projected arm ends up
-        # whenever it saturates, so it decides whether the projection is adding
-        # anything at the short cells; `w75` is the retune of RETUNE_CRITERION.
-        raw, bound = raw_from_eq232(base.turn_angle)
-        w = 1.0 if _ARM[0] == "always90" else 0.75
-        turn, iterations, saturated = (1 - w) * raw + w * bound * np.pi / 2, 0, False
+        # `always90`, the one control that matters: it is where the projection
+        # ends up whenever it saturates, so it decides whether the projection
+        # adds anything at the short cells, and it bounds the turn cost from
+        # above. The blind `w` blend was also measured and is removed -- see
+        # `results/chapter2/HISTORICAL_TRIALS.md` section 4.
+        bound = 1.0 if base.turn_angle >= 0 else -1.0
+        turn, iterations, saturated = bound * np.pi / 2, 0, False
 
     v_target = rotate_about(plane_normal(base.phi), turn) @ np.asarray(v_own,
                                                                       dtype=float)
@@ -337,7 +345,7 @@ def main():
     rows = []
     for d_sens in CELLS:
         by_arm = {}
-        for arm in ("eq232", "projected", "projected_floor", "always90", "w75"):
+        for arm in ("eq232", "projected", "projected_floor", "always90"):
             row = run_arm(arm, grid, d_sens, args.runs, workers=args.workers)
             by_arm[arm] = row
             rows.append(row)
@@ -348,7 +356,7 @@ def main():
                   f"p5 {row['survivor_sep_p5']:6.3f}  "
                   f"sat {row['saturated_frac']}  "
                   f"iters {row['iterations_median']}")
-        for arm in ("projected", "projected_floor", "always90", "w75"):
+        for arm in ("projected", "projected_floor", "always90"):
             b_a, b_b, p = mcnemar(by_arm["eq232"]["collided_per_run"],
                                   by_arm[arm]["collided_per_run"])
             print(f"  {d_sens:5.1f} m  McNemar eq232 vs {arm:9s}: "

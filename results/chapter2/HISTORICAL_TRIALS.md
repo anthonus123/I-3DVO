@@ -75,30 +75,40 @@ margin left.
 **This is the opposite of the surviving method**, which uses `t_settle` as a
 constraint that can only push the turn *up*.
 
-## 4. Retune Eq (2.32)'s blend weight `w` — SUPERSEDED, still live as a control
+## 4. Retune Eq (2.32)'s blend weight `w` — ABANDONED UNRUN, by decision
 
-`T_SETTLE_HEURISTIC.md` §4, `DIRECTION.md`, `RETUNE_CRITERION.md`.
+`T_SETTLE_HEURISTIC.md` §4, `DIRECTION.md`. The pre-registration
+`RETUNE_CRITERION.md` was committed 2026-08-05 (commit `575b200`) and **deleted
+the same day, unrun**; git history retains it.
 
-`turn' = (1-w)|turn| + w*(pi/2)`, so `w = 0.5` is Eq (2.32) exactly. Raising `w`
-works: `DIRECTION.md`'s `uniform` arm took `d_sens = 4 m` from **11/500 to
-0/500**, and at `n = 200` `w = 0.75` gives 0/0/0/2.
+`turn' = (1-w)|turn| + w*(pi/2)`, so `w = 0.5` is Eq (2.32) exactly. Raising
+`w` works. Measured, and these rows stand:
 
-**Not superseded because it fails — because it is blind.** It spends the same
-extra turn at 10 m, where the vehicle has four seconds and needs none, as at
-3 m. The projection matches or beats it on collisions at **14.8 deg less turn at
-10 m**. `RETUNE_CRITERION.md` (committed 2026-08-05, before any harness) remains
-valid and its `w75` and `always90` arms are now the projection's controls, so
-scoring both shares most of its compute.
+| arm | 10 m | 6 m | 4 m | 3 m |
+|---|---|---|---|---|
+| Eq (2.32) | 0/200 | 0/200 | 1/200 | 27/200 |
+| `w = 0.75` | 0/200 — 75.23 deg | 0/200 — 77.05 | 0/200 — 79.98 | 2/200 — 82.50 |
+| `always90` | 0/200 — 90.00 | 0/200 — 90.00 | 0/200 — 90.00 | 0/200 — 90.00 |
 
-Two things established there that carry forward:
+and at `n = 500`, `DIRECTION.md`'s per-cell-calibrated `uniform` arm took
+`d_sens = 4 m` from 11/500 to **0/500**.
+
+**Dropped because it is a blind constant, not because it fails.** It spends the
+same extra turn at 10 m, where the vehicle has four seconds and needs none, as
+at 3 m. It is dominated on both axes at once: `always90` collides no more
+often anywhere, and the projection reaches the same zero at less turn. As a
+control it therefore constrains nothing that `always90` does not, so the arm
+was removed from `sim/experiment_projected.py` rather than carried.
+
+Two findings from that work outlive it:
 
 - **The 15 deg turn ceiling binds at 10 m, not at the short cells** — the cone
-  already forces a large turn at 3 m. `always90` breaches it by +29.6 deg, which
-  is what stops the degeneracy reading from firing against the retune.
-- **`eps` is an achieved-miss margin, not a dynamics margin.** `T_SETTLE_
-  HEURISTIC.md` §4's pre-registered kill fired in Eq (2.32)'s favour: removing
-  it collapses 3 m to 38/60. This is why the projection **supplements** Eq (2.32)
-  rather than replacing it.
+  already forces a large turn at 3 m, so a fixed blend costs most where it is
+  least needed. That is the observation the projection exploits.
+- **`eps` is an achieved-miss margin, not a dynamics margin.**
+  `T_SETTLE_HEURISTIC.md` section 4's pre-registered kill fired in Eq (2.32)'s
+  favour: removing it collapses 3 m to 38/60. This is why the projection
+  **supplements** Eq (2.32) rather than replacing it.
 
 ## 5. Two implementation defects in the projection harness — FIXED
 

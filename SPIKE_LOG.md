@@ -28,19 +28,6 @@ by updating `## Status` + `## Next` and appending a `## Session YYYY-MM-DD` bloc
   Eq (2.32) rather than replacing it (the unfloored arm collides 3/8/9/11), and
   `eps` remains an achieved-miss margin, so the dynamics story explains the
   *increment*, never the base.
-- **THE ONE LIVE IMPROVEMENT CLAIM IS THE Eq (2.32) RETUNE, AND IT IS NOW
-  PRE-REGISTERED AND UNRUN (2026-08-05).** `results/chapter2/RETUNE_CRITERION.md`,
-  committed before any harness exists. The claim: Eq (2.32)'s fixed 50/50 blend
-  is undertuned, and a single `w` held fixed across the table cuts collisions in
-  the I-3DVO-Dyn column at short sensing. The evidence pointing at it is real —
-  `DIRECTION.md`'s `uniform` control took `d_sens = 4 m` from **11/500 to
-  0/500** — and **inadmissible as it stands**, because that `w` was calibrated
-  per cell on the population it was scored on. The criterion fixes selection on
-  a disjoint tuning seed, two controls that cannot win but constrain the wording
-  (`always90`, `floor`), a paired McNemar test, a 15° turn ceiling that binds at
-  10 m, and the reading that agreement with Table 2.2's printed zeros would be a
-  **reconstruction** finding (D6 / M4 / M7 again) as much as an improvement.
-  See `## Next` item **0--**.
 - **THE DIRECTIONS HAVE BEEN RUN, AND THREE OF THEM ARE DEAD BY THEIR OWN
   PRE-REGISTERED TESTS (2026-08-02).** `paper/DIRECTIONS.md` held five candidate
   directions, each with the experiment that would refute it and the reading of
@@ -322,66 +309,38 @@ a large result — and it is a single designed encounter.
 
 ## Next
 
-**0---. Pre-register and score the forward projection.** It is now the better of
-the two live candidates and it displaces the `w` retune as the headline: at
-`n = 200` it is 0/200 in all four cells and costs **14.8 degrees less turn at
-10 m than `w = 0.75` and 29.6 less than `always90`**, at equal or better
-collisions. Evidence and full caveats in `results/chapter2/PROJECTED.md`.
+**0---. Pre-register and score the forward projection.** The only live
+candidate. At `n = 200` it is 0/200 in all four cells, and at `d_sens = 10 m` it
+commands **29.6 degrees less turn than `always90`** at identical collisions,
+because it never saturates there. Evidence and full caveats in
+`results/chapter2/PROJECTED.md`.
 
-What the criterion has to fix, beyond copying `RETUNE_CRITERION.md`'s machinery:
+What the criterion has to fix:
 
    - **The discriminating comparison is against `always90`, on TURN at equal
-     collisions.** Not against Eq (2.32) — every arm beats that at 3 m. The
-     projection's whole claim is that it buys the same safety more cheaply, so
-     collisions alone cannot score it.
+     collisions**, and the **primary cells are 10 m and 6 m**. Not 3 m: the
+     method saturates there in 91.5 % of runs, so its zero is `always90`'s and
+     that cell says nothing about the method. Not against Eq (2.32) either —
+     every arm beats that at 3 m.
    - **A disjoint population.** The rule has no free constant, but its *form*
      was fixed twice while looking at seed 20260727. Tune on 20260805, score on
-     20260727, exactly as the retune does.
-   - **`n = 500`, and cells 8 m and 2 m added** to complete the column. 2 m is
-     reported-not-scored: 204/500 gain firings put it outside the settling
-     table's fixed-speed validity.
+     20260727.
+   - **`n = 500`, and cell 8 m added.** 2 m stays out for the projection: 204/500
+     gain firings put it outside the settling table's fixed-speed validity.
+   - **Report the saturated fraction and the unsaturated tail, never a median
+     and IQR.** The commanded-turn distribution piles up at `pi/2`, so an IQR of
+     0.00 hides an 8.5 % tail. This was caught by the owner reading the first
+     write-up, after it had been committed and typeset.
    - **Both defects stay in the harness as regression tests** — the `t_cpa`
      clamp and the eq232 seeding. The raw-seeded arm is kept for the same reason
      `DIRECTION.md` kept its void rows.
 
-Run the retune's scoring anyway (item 0-- below): `w75` and `always90` are this
-rule's controls, so the two experiments share most of their compute.
-
-**0--. Score the Eq (2.32) retune. The criterion is written and committed
-(`results/chapter2/RETUNE_CRITERION.md`, 2026-08-05, commit `575b200`); the
-harness is not.** This is the only live improvement claim left in Chapter 2 —
-`DIRECTION.md`'s `uniform` control took `d_sens = 4 m` from **11/500 to 0/500**
-and 3 m from 70/500 to 58/500, and the direction-conditioned rule it was a
-control *for* is dead. What is missing is not a measurement but a legitimate
-one: that `w` was calibrated per cell on the scored population, and
-`T_SETTLE_HEURISTIC.md` §4's `w = 0.75` was picked from a three-point grid on
-the scoring seed through a harness with a known `abs()` defect. Neither is
-admissible.
-
-Two runs, in this order, and the second only after the first:
-
-1. **Tuning**, seed **20260805** (per-distance `seed + i`, exactly as
-   `cell_jobs` does — seeding every cell alike is the defect that voided a
-   `DIRECTION.md` run), `w in {0.55 … 0.80}`, cells 10/6/4/3 m, `n = 500`,
-   I-3DVO only. The selection rule is fixed in the criterion: apply the 15°
-   ceiling first, then the smallest `w` with zero collisions at 4, 6 and 10 m.
-   **Write `w*` into the results document before the scoring run starts.**
-2. **Scoring**, seed **20260727** (the frozen population), four arms
-   (`eq232`, `retune`, `always90`, `floor`), all six cells, plus 3DVO-Dyn at
-   4 and 3 m. Paired, so **McNemar exact**, Bonferroni 0.025 over the two
-   primary cells.
-
-Reuse `sim/experiment_direction.py`'s wrapper rather than writing a second one:
-the law must run **unpatched** and the arm re-magnitudes the turn it already
-selected, because patching `dynamics_heuristic` or `ellipse_turns` silently
-overrides `_select_ellipse_turn`'s availability dead-band and side selection as
-well as magnitude. Budget ~1.5 h on this box.
-
-Two things not to get wrong when it lands: **the blend is on the *signed* raw**
-(`(1-w)*raw + w*bound*pi/2`), since on the ellipse path `arctan(y/x)` can carry
-the opposite sign to its bound; and if it ships, `w` is a parameter defaulting
-to **0.5** and **bit-identical when unasked**, on the `lag_tau` / `plan_margin`
-precedent — `i3dvo.dynamics_heuristic` is on the 47-run bit-exact golden path.
+**The `w` retune is abandoned unrun and removed from the implementation
+(2026-08-05, owner's decision).** `RETUNE_CRITERION.md` is deleted; git retains
+it at `575b200`, and `HISTORICAL_TRIALS.md` §4 keeps the measurement and the
+reason. It is a blind constant, dominated on both axes at once — `always90`
+collides no more often anywhere, and the projection reaches the same zero at
+less turn — so as a control it constrained nothing `always90` does not.
 
 **0-. The escape response IS direction-dependent, and the anisotropy lives below
 Eq (2.32)'s floor (2026-08-02, exploratory).** `sim/experiment_anisotropy.py`,
@@ -616,6 +575,50 @@ for the constant-speed constraint.
 ---
 
 ## Session history
+
+## Session 2026-08-05c (three reporting errors corrected; the `w` retune removed)
+
+**Did.** Answered a challenge to the 3 m row, which found a real reporting
+defect; re-ran 3 m at `n = 500` and 2 m as a control; deleted the `w` retune
+from the implementation and its pre-registration from the repo, on the owner's
+decision. `PROJECTED.md`, `paper/projected.{tex,pdf}` and
+`HISTORICAL_TRIALS.md` §4 all updated.
+
+**Verified.**
+
+- **Median and IQR were the wrong statistics** for the commanded turn: the
+  distribution piles up at `pi/2`, so an IQR of 0.00 at 3 m hid an **8.5 % tail
+  at 74.8-86.0 deg**. Every write-up now reports the saturated fraction and the
+  tail instead. The exact figures: 0 % saturated at 10 m, 59.5 % at 4 m, 91.5 %
+  at 3 m.
+- **The 3 m cell does not discriminate**, and the earlier framing put its
+  `p = 7.5e-9` against Eq (2.32) at the visual centre of the results. At 3 m the
+  method *is* `always90` in 91.5 % of runs. The primary cells are 10 m and 6 m.
+- **The zeros are real, at `n = 500`**: Eq (2.32) returns **exactly 70/500** at
+  3 m — the regenerated `table_2_2.json` value — against 0/500 for both the
+  projection and `always90`. Survivor p1 separation 1.021 m (50 runs inside
+  1.1 m) against 1.175 m (none).
+- **Why hard turns win at short range, and it is not a dynamics argument.** At
+  3 m there is ~0.9 s to CPA and the turn never completes, so only lateral
+  displacement during the transient matters. `ANISOTROPY.md` measured that the
+  velocity loop's output *is* the roll setpoint in radians and pegs at the ±3 m/s
+  clamp for a **0.5 deg** turn, so every command saturates the inner loop and
+  only the *duration* differs, scaling with commanded magnitude.
+- **A reconstruction hypothesis is closed.** `always90` gives 0/500 at 4 m and
+  3 m, where the thesis prints 0 and this box regenerates 11 and 70 — so "the
+  thesis turned harder" was live. **False:** at 2 m the thesis prints 9/500,
+  Eq (2.32) measures 500/500 (matching the regenerated table) and `always90`
+  measures **374/500**.
+
+**Removed.** The `w` blend arm is gone from `sim/experiment_projected.py` and
+`RETUNE_CRITERION.md` is deleted (git retains it at `575b200`;
+`HISTORICAL_TRIALS.md` §4 keeps the measurement and the reason). It is a blind
+constant dominated on both axes at once. `sim/experiment_direction.py`'s
+`uniform` arm is **not** touched — it is the harness behind a committed result
+and removing it would make `DIRECTION.md` unreproducible.
+
+**Next.** Item **0---**, unchanged in substance: pre-register the projection
+with `always90` as the control on *turn*, primary cells 10 m and 6 m.
 
 ## Session 2026-08-05b (the forward projection: built, measured, not scored)
 

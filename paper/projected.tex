@@ -41,11 +41,16 @@ iteration, and there is no search over candidate angles.
 Measured over $n = 200$ paired encounters per cell, the method collides zero
 times at every sensing distance tested, against Eq.~(2.32)'s $0/0/1/27$, while
 commanding $29.6^\circ$ less turn at $\dsens = 10\,$m than an always-$90^\circ$
-rule with identical collision performance. At $10\,$m it adds nothing at all,
-which is the point: minimum turn --- the objective the parent method and
-I-3DVO's first contribution both exist to serve --- is preserved wherever the
-vehicle's dynamics do not threaten it. A tuned constant cannot do that, because
-it spends the same turn everywhere.
+rule with identical collision performance. At $10\,$m it never saturates and
+adds nothing at all, which is the point: minimum turn --- the objective the
+parent method and I-3DVO's first contribution both exist to serve --- is
+preserved wherever the vehicle's dynamics do not threaten it. No constant can do
+that, because a constant spends the same turn everywhere.
+
+The claim is correspondingly narrow. At $\dsens = 3\,$m the method saturates in
+$91.5\,\%$ of encounters and is therefore the always-$90^\circ$ rule; that cell
+does not discriminate, and only $10$ and $6\,$m, where it never saturates, speak
+for the method itself.
 
 \textbf{Status: measured, not scored.} No acceptance criterion preceded the
 harness and the method's form was corrected twice against the population it was
@@ -158,53 +163,83 @@ the two.
 \section{Results}
 
 All arms fly the identical encounter population, so every comparison is paired.
-\texttt{always90} commands $\pi/2$ unconditionally; $w = 0.75$ is the tuned
-blind blend $\varphi' = (1-w)|\varphi| + w\pi/2$, of which \eqref{eq:eq232} is
-the case $w = 0.5$.
 
 \begin{table}[h]
 \centering
-\caption{Collisions out of 200 --- median commanded turn, degrees.
-Seed 20260727, paired.}
-\begin{tabular}{lcccc}
+\caption{Collisions. Seed 20260727, paired. \texttt{always90} commands $\pi/2$
+unconditionally: it is what the projection \emph{becomes} on saturation, so it
+bounds both the safety and the turn cost from above.}
+\begin{tabular}{lccc}
 \toprule
-$\dsens$ & Eq.~(2.32) & \textbf{projection} & \texttt{always90} & $w = 0.75$ \\
+$\dsens$ & Eq.~(2.32) & \textbf{projection} & \texttt{always90} \\
 \midrule
-$10$ m & $0$ --- $60.45$ & $\mathbf{0}$ --- $\mathbf{60.45}$ & $0$ --- $90.00$ & $0$ --- $75.23$ \\
-$6$ m  & $0$ --- $64.09$ & $\mathbf{0}$ --- $\mathbf{65.91}$ & $0$ --- $90.00$ & $0$ --- $77.05$ \\
-$4$ m  & $1$ --- $69.96$ & $\mathbf{0}$ --- $90.00$ & $0$ --- $90.00$ & $0$ --- $79.98$ \\
-$3$ m  & $27$ --- $75.00$ & $\mathbf{0}$ --- $90.00$ & $0$ --- $90.00$ & $2$ --- $82.50$ \\
+$10$ m & $0/200$ & $\mathbf{0/200}$ & $0/200$ \\
+$6$ m  & $0/200$ & $\mathbf{0/200}$ & $0/200$ \\
+$4$ m  & $1/200$ & $\mathbf{0/200}$ & $0/200$ \\
+$3$ m  & $27/200$ & $\mathbf{0/200}$ & $0/200$ \\
+$3$ m, $n = 500$ & $\mathbf{70/500}$ & $\mathbf{0/500}$ & $0/500$ \\
 \bottomrule
 \end{tabular}
 \label{tab:results}
 \end{table}
 
-McNemar's exact test, one-sided, against Eq.~(2.32) at $\dsens = 3\,$m: the
-projection saves $27$ encounters and loses $0$, $p = 7.5 \times 10^{-9}$.
-
-\paragraph{Baseline check.} The Eq.~(2.32) arm gives $13.5\,\%$ at $3\,$m
-against the regenerated table's $70/500 = 14.0\,\%$, and $1/200$ against
+\paragraph{Baseline check.} The Eq.~(2.32) arm returns \emph{exactly} $70/500$
+at $3\,$m --- the regenerated Monte Carlo's own value --- and $1/200$ against
 $11/500$ at $4\,$m. The harness is flying Chapter~2's law.
 
-\subsection{What the table says}
+The zeros have margin. Survivor minimum separation at $3\,$m, $n = 500$, against
+$\rpz = 1\,$m: Eq.~(2.32) has $p_1 = 1.021\,$m with \textbf{50 runs inside
+$1.1\,$m}; the projection has $p_1 = 1.175\,$m with \textbf{none}.
 
-\paragraph{The method matches the safest blind rule at materially less turn.}
-\texttt{always90} also collides $0/200$ everywhere; the projection achieves that
-at $29.6^\circ$ less turn at $10\,$m and $24.1^\circ$ less at $6\,$m. Against
-the tuned blind rule $w = 0.75$ it is equal or better on collisions ($0$ against
-$2$ at $3\,$m) at $14.8^\circ$ less turn at $10\,$m.
+\subsection{The commanded turn, which is where the method differs}
 
-\paragraph{At 10\,m it adds nothing, and that is the result.} Its median is
-$60.45^\circ$ --- Eq.~(2.32)'s own, to two decimals. Four seconds of budget
-against $1.4\,$s of settling correctly demands no overturn at all.
+A median and interquartile range are the wrong summary here: the distribution
+piles up at the $\pi/2$ boundary, and a zero IQR says only that the middle half
+sits on it. The saturated fraction and the tail:
 
-\paragraph{At 4\,m it resolves per encounter, not per cell:} $59.5\,\%$ of runs
-saturate and the commanded-turn interquartile range is $16.8^\circ$. At $3\,$m,
-$91.5\,\%$ saturate.
+\begin{table}[h]
+\centering
+\caption{Commanded turn. ``The rest'' is the unsaturated remainder, degrees.}
+\begin{tabular}{lcc}
+\toprule
+$\dsens$ & at exactly $90^\circ$ & the rest: min / median / max \\
+\midrule
+$10$ m & $\mathbf{0\,\%}$ & $45.3$ / $\mathbf{60.5}$ / $78.2$ \\
+$4$ m & $59.5\,\%$ & $66.9$ / $72.8$ / $88.1$ \\
+$3$ m & $91.5\,\%$ & $74.8$ / $77.2$ / $86.0$ \\
+\bottomrule
+\end{tabular}
+\label{tab:turns}
+\end{table}
 
-So minimum turn is preserved wherever the dynamics do not threaten it. A tuned
-constant cannot do this, because it spends the same turn everywhere; that is
-precisely the difference the $10\,$m row measures.
+\paragraph{At 10\,m the method adds nothing, and that is the whole result.} It
+never saturates, and its median of $60.5^\circ$ is Eq.~(2.32)'s own to two
+decimals: four seconds of budget against $1.4\,$s of settling correctly demands
+no overturn. That is $29.6^\circ$ less turn than \texttt{always90} at identical
+collisions.
+
+\paragraph{At 4\,m it resolves per encounter,} $59.5\,\%$ saturated with the
+remainder spread over $67$--$88^\circ$.
+
+\paragraph{At 3\,m it is the always-$90^\circ$ rule,} in $91.5\,\%$ of runs, and
+that row is \emph{not} evidence for the method: turning maximally resolves the
+cell on its own and the projection merely agrees. The mechanism is that there is
+about $0.9\,$s to closest approach and the turn never completes, so what matters
+is lateral displacement during the transient. The velocity loop's output
+\emph{is} the roll setpoint in radians and it pegs at the $\pm 3\,$m/s clamp for
+a $0.5^\circ$ turn, so every command saturates the inner loop and only the
+\emph{duration} of saturation differs --- which scales with commanded magnitude.
+Bigger is better, with no dynamics reasoning involved.
+
+\subsection{One hypothesis this closes}
+
+\texttt{always90} gives $0/500$ at both $4$ and $3\,$m, where the thesis
+\emph{prints} zero and this machine regenerates $11$ and $70$ --- which made
+``the thesis effectively commanded much harder turns'' a live reconstruction
+hypothesis. It is false. At $\dsens = 2\,$m the thesis prints $9/500$; measured
+here, Eq.~(2.32) gives $500/500$ (matching the regenerated table) and
+\texttt{always90} gives $\mathbf{374/500}$. Turning maximally does not reach the
+printed column.
 
 \section{Limits}
 \label{sec:limits}
@@ -215,19 +250,25 @@ and the method's form was corrected twice against this population. A
 pre-registration and a scoring run on a disjoint seed are required before any
 claim is made.
 
-\item \textbf{$n = 200$.} Five hundred samples per cell is already small for
-rates in the low percent. The $1$-versus-$0$ at $4\,$m is nothing; only the
-$27$-versus-$0$ at $3\,$m is large.
+\item \textbf{$n = 200$}, except at $3\,$m which was re-run at $500$. Five
+hundred samples per cell is already small for rates in the low percent, and the
+$1$-versus-$0$ at $4\,$m is nothing.
+
+\item \textbf{The $3\,$m cell does not discriminate.} The method is the
+always-$90^\circ$ rule there in $91.5\,\%$ of runs, so its zero is that rule's.
+Only $10$ and $6\,$m, where it never saturates, and $4\,$m, where it is mixed,
+speak for the method itself.
 
 \item \textbf{It supplements Eq.~(2.32); it does not replace it.} The floor at
 the law's own turn is load-bearing --- removed, the method collides
 $3/8/9/11$. The overturn term is doing achieved-miss work, and the projection
 adds the dynamics on top of it.
 
-\item \textbf{$\dsens = 8\,$m and $2\,$m were not run.} The $2\,$m cell lies
-outside the table's validity: the speed-increase gain fires in $204/500$ runs
-there, which takes the encounter off the fixed-speed response the table was
-measured from.
+\item \textbf{$\dsens = 8\,$m was not run, and the projection was not run at
+$2\,$m.} The $2\,$m cell lies outside the table's validity: the speed-increase
+gain fires in $204/500$ runs there, which takes the encounter off the
+fixed-speed response the table was measured from. The $2\,$m figures quoted
+above are Eq.~(2.32) and \texttt{always90}, which read no table.
 
 \item \textbf{Chapter~2 only.} $\tset$ is per-vehicle. The simulator work on
 this project measured the \emph{vertical} axis as the sloppy one, the opposite
@@ -239,8 +280,11 @@ sign from this table, so the constant must not be carried onto that path.
 The discriminating comparison is against \texttt{always90}, \emph{on turn at
 equal collisions} --- not against Eq.~(2.32), which every arm beats at $3\,$m. A
 method whose claim is ``the same safety, more cheaply'' cannot be scored on
-collisions alone. Tune on one seed, score on another, $n = 500$, the full
-sensing column, with \texttt{always90} and $w = 0.75$ as mandatory controls.
+collisions alone, and the primary cells must be $10$ and $6\,$m, where the
+method does not saturate. Tune on one seed, score on another, $n = 500$, the
+full sensing column, \texttt{always90} the mandatory control. Report the
+saturated fraction and the unsaturated tail, never a median and IQR --- the
+distribution piles up at $\pi/2$ and those two statistics hide it.
 
 \vspace{1em}
 \noindent\rule{\linewidth}{0.4pt}\\
