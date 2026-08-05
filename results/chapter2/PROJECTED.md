@@ -1,151 +1,125 @@
-# Projecting the encounter forward by `t_settle` to set the overturn
+# Dynamics-aware overturn by forward projection
 
-**Exploratory, measured 2026-08-05 on this box at `n = 200` per arm per cell.
-No criterion was fixed in advance and nothing here is scored.** The rule's form
-was corrected twice while looking at these very numbers, so this population
-cannot also be its evidence. What it establishes is that the direction is worth
-a pre-registration; it does not establish that it works.
+**Status: measured, not scored.** `n = 200` per arm per cell, this box,
+2026-08-05, seed 20260727. No criterion preceded the harness, so this is
+evidence that the method is worth pre-registering, not evidence that it works.
+See `## Limits`.
 
-`sim/experiment_projected.py`, `results/chapter2/projected_n200.json`, seed
-20260727, 438 s.
+`sim/experiment_projected.py` · `projected_n200.json` · `settling_table.json`
 
-## The rule
+---
 
-Eq (2.32) overturns by a fixed blend, `(|turn| + pi/2)/2`, in which the
-ownship's actual response appears nowhere. The proposal puts the response in,
-and it enters through the **geometry** rather than as a correction term:
+## The problem
 
-> the cone says 40 degrees — but you will not *be* at 40 degrees for `t_settle`
-> seconds, so ask what the cone demands at the configuration you will be in by
-> then.
+Eq (2.32) sets the commanded turn as a fixed blend,
 
-Holding the safe plane `phi` that contribution 1 chose:
+    turn' = (|turn| + pi/2) / 2
+
+Section 2.2 justifies this as absorbing the ownship's transient — but the
+ownship's response appears nowhere in it. It is a constant, applied identically
+at `d_sens = 10 m`, where the vehicle has four seconds to settle, and at `3 m`,
+where it has under one.
+
+## The method
+
+The cone constrains the velocity the ownship *achieves*. It commands `v_cmd`
+and arrives some time later. So evaluate the cone at the configuration the
+encounter will be in by then:
 
     turn <- what the law commands now
-    repeat:
-        t_s  <- t_settle(turn, phi)              # ANISOTROPY.md's table, as-is
-        if t_s >= t_cpa: turn <- pi/2; stop      # decided before you get there
+    loop:
+        t_s <- t_settle(turn, phi)                  # precomputed table
+        if t_s >= t_cpa:  return pi/2               # decided before you arrive
         advance both aircraft by t_s on their current courses
-        turn <- max(turn, what the cone demands THERE)
+        turn <- max(turn, what the cone demands at that configuration)
+        until turn stops growing
 
-`d_oi` shrinks under the projection, so `alpha_vo` widens and the re-solve hands
-back a larger turn directly. **There is no scan over candidate angles**: the only
-loop is the fixed point between `turn` and `t_settle(turn)`, monotone by
-construction, and it converges in a median of **1 iteration**.
+Advancing shrinks `d_oi`, which widens `alpha_vo = arctan(r_vo/d_vo)`, so the
+re-solve returns a larger turn **directly**. There is no scan over candidate
+angles: the only loop is the fixed point between the turn and its own settling
+time, and it is monotone by construction.
+
+Three properties:
+
+- **Converges in a median of 1 iteration**, capped at 4. Cost is ~2x Eq (2.32).
+- **`phi` is untouched.** The safe plane is whatever contribution 1 chose, so
+  this changes the turn magnitude and nothing else.
+- **Saturation is the honest failure signal.** When `t_settle >= t_cpa` no
+  commandable turn is flown in time; the method returns `pi/2` and records it.
+
+### The precomputed table
+
+`t_settle(turn, phi)` is an 18 x 13 grid over turn magnitude (5-90 deg) and
+plane angle (-90 to +90 deg), measured once from the Table 2.1 cascade at the
+D15 saturation of 3 m/s, `v0 = [1,0,0]` m/s. Settling is time-to-within-0.1 m/s
+*and never leaving again*; no cell is censored inside the 10 s horizon. It is
+`ANISOTROPY.md`'s measurement, unchanged, and it is measured, never fitted.
+
+The law rotates `v_own` about `plane_normal(phi) = [0, -sin phi, cos phi]`,
+which carries `[1,0,0]` to `[cos t, sin t cos phi, sin t sin phi]` — so the
+table's clock angle *is* `phi`, and no calibration connects the two.
 
 ## The result
 
-Paired; every arm flies the identical population. `w75` is the retune of
-`RETUNE_CRITERION.md` at a fixed `w = 0.75`; `always90` is its degeneracy
-control. Turn is the median commanded, in degrees.
+Paired; every arm flies the identical population. Collisions — median commanded
+turn, degrees.
 
-| `d_sens` | `eq232` | `projected` | `always90` | `w75` |
+| `d_sens` | Eq (2.32) | **projection** | `always90` | `w = 0.75` |
 |---|---|---|---|---|
-| **10 m** | 0/200 — 60.45° | **0/200 — 60.45°** | 0/200 — 90.00° | 0/200 — 75.23° |
-| **6 m** | 0/200 — 64.09° | **0/200 — 65.91°** | 0/200 — 90.00° | 0/200 — 77.05° |
-| **4 m** | 1/200 — 69.96° | **0/200 — 90.00°** | 0/200 — 90.00° | 0/200 — 79.98° |
-| **3 m** | 27/200 — 75.00° | **0/200 — 90.00°** | 0/200 — 90.00° | 2/200 — 82.50° |
+| **10 m** | 0/200 — 60.45 | **0/200 — 60.45** | 0/200 — 90.00 | 0/200 — 75.23 |
+| **6 m** | 0/200 — 64.09 | **0/200 — 65.91** | 0/200 — 90.00 | 0/200 — 77.05 |
+| **4 m** | 1/200 — 69.96 | **0/200 — 90.00** | 0/200 — 90.00 | 0/200 — 79.98 |
+| **3 m** | 27/200 — 75.00 | **0/200 — 90.00** | 0/200 — 90.00 | 2/200 — 82.50 |
 
-McNemar exact, one-sided, against `eq232`: at 3 m the projection saves **27
-encounters and loses 0**, `p = 7.5e-9`.
+McNemar exact, one-sided, against Eq (2.32) at 3 m: **27 encounters saved, 0
+lost, `p = 7.5e-9`.**
 
-**The baseline arm reproduces the population.** `eq232` gives 27/200 = 13.5 % at
-3 m against `results/table_2_2.json`'s 70/500 = 14.0 %, and 1/200 against
-11/500 at 4 m. So the harness is flying Chapter 2's law.
+**Baseline check.** The Eq (2.32) arm gives 13.5 % at 3 m against
+`results/table_2_2.json`'s 70/500 = 14.0 %, and 1/200 against 11/500 at 4 m. The
+harness is flying Chapter 2's law.
 
-### What the table says
+### What the numbers say
 
-**The projection matches `always90` on collisions — zero everywhere — at a
-median 29.6 degrees less turn at 10 m and 24.1 less at 6 m.** At 10 m it adds
-*nothing at all*: 60.45° is Eq (2.32)'s own median, i.e. the projection looked at
-4 s of budget against 1.4 s of settling and correctly asked for no overturn. At
-3 m it saturates in 91.5 % of runs and asks for everything. That is the
-"spend it only where it is needed" profile, and it is the axis on which both
-blind rules lose:
+**The method matches the safest blind rule at materially less turn.**
+`always90` also collides 0/200 everywhere; the projection does it at **29.6 deg
+less turn at 10 m** and 24.1 less at 6 m. Against the tuned blind rule
+`w = 0.75`, it is equal or better on collisions (0 against 2 at 3 m) at
+**14.8 deg less turn at 10 m**.
 
-- against **`w75`** — equal or better collisions (0 against 2 at 3 m) at
-  **14.8 degrees less turn at 10 m** and 11.1 less at 6 m;
-- against **`always90`** — identical collisions at 29.6 degrees less at 10 m.
+**At 10 m it adds nothing, and that is the result.** Its median is 60.45 deg —
+Eq (2.32)'s own, to two decimals. Four seconds of budget against 1.4 s of
+settling correctly demands no overturn.
 
-At `d_sens = 4 m` the commanded-turn **IQR is 16.82** with 59.5 % saturated, so
-the arm is genuinely resolving per encounter there rather than switching on
-`d_sens`.
+**At 4 m it resolves per encounter, not per cell**: 59.5 % saturated, commanded
+turn IQR 16.8 deg. At 3 m, 91.5 % saturated.
 
-**Minimum turn is preserved where the dynamics do not threaten it**, which is
-the objective the parent method [27] and contribution 1 both exist to serve, and
-which the `w` retune abandons uniformly.
+So minimum turn — the objective the parent method [27] and contribution 1 both
+exist to serve — is preserved wherever the dynamics do not threaten it. A tuned
+constant cannot do that: it spends the same turn everywhere.
 
-## Two defects found on the way, both mine, both recorded
+## Limits
 
-Neither is a property of the idea. Both produced a *silent wrong answer* rather
-than an error, and the second is why the first version of this file would have
-reported the direction dead.
-
-- **Projecting past closest approach.** Separation *grows* again after `t_cpa`,
-  so an advanced configuration taken from beyond it looks clear when what
-  actually happened is that the encounter was decided while the ownship was
-  still turning. Caught by smoke test: a 3 m encounter that should saturate
-  reported no overturn at all. Fixed by clamping the projection at `t_cpa`.
-- **Seeding the fixed point at the inverted raw turn.** `raw = 2*turn -
-  sign(turn)*pi/2` is exact to 1e-15, but on the ellipse path a near-zero raw is
-  `_select_ellipse_turn`'s **sentinel** for "this side is unavailable"
-  (`DEAD_BAND = 0.1` rad), not a geometric escape. Two things then go wrong at
-  once: the arm commands the sentinel (~4°) as if it were a turn, and
-  `t_settle(sentinel) ~ 0` makes the projection conclude there is time to spare.
-  Measured at 3 m: the 7.5 % of runs left unsaturated held **11 of that arm's 11
-  collisions** — a 73 % rate against 13.5 % for the cell. `DIRECTION.md` had
-  already documented this trap and it was walked into anyway.
-
-  Fixed by seeding at the turn the law commands, which is also the literal form
-  of the proposal ("if I command *this*, will I have got there in time?").
-
-The raw-seeded arm is kept in the harness as `projected` and its numbers are
-reported here, because they are the measurement that located the sentinel:
-
-| `d_sens` | `projected` (raw-seeded) | median turn |
-|---|---|---|
-| 10 m | 3/200 | 38.18° |
-| 6 m | 8/200 | 70.98° |
-| 4 m | 9/200 | 90.00° |
-| 3 m | 11/200 | 90.00° |
-
-At 10 m it under-turns to 38° and collides where Eq (2.32) does not. That is
-`T_SETTLE_HEURISTIC.md` §4's kill reading firing for a third time: `eps` buys
-**achieved-miss margin**, not transient absorption, so any rule that reclaims it
-on dynamics grounds gives the margin away.
-
-## What this does NOT establish
-
-- **It is not scored.** No criterion existed before the harness. The rule's form
-  was corrected twice against this population — that is exactly the
-  researcher-degrees-of-freedom problem `CRITERION.md`,
-  `DIRECTION_CRITERION.md` and `MARGIN_CRITERION.md` exist to prevent, and it
-  disqualifies these rows as evidence for the rule. **A pre-registration and a
-  scoring run on a disjoint population are required before any claim.**
-- **`n = 200`, not 500.** `CLAUDE.md` already calls 500 small for rates in the
-  low percent. The 1-vs-0 at 4 m is nothing; only the 27-vs-0 at 3 m is large.
-- **The projection SUPPLEMENTS Eq (2.32); it does not replace it.** The floor at
-  the law's own turn is load-bearing — removing it is the `projected` column
-  above. So this is not "the vehicle's response replaces the constant", which
-  was the original framing. Eq (2.32) is still doing the achieved-miss work and
-  the projection adds the dynamics on top.
-- **2 m is not run**, and the settling table is invalid there anyway: 204/500
-  gain firings (`SPEED_GAIN.md`) put the encounter outside the fixed-speed
+- **Not scored.** No criterion existed before the harness, and the method's form
+  was corrected twice against this population (`HISTORICAL_TRIALS.md` §5). A
+  pre-registration and a scoring run on a disjoint seed are required before any
+  claim. `SPIKE_LOG.md` item **0---**.
+- **`n = 200`.** `CLAUDE.md` calls 500 small for rates in the low percent. The
+  1-vs-0 at 4 m is nothing; only 27-vs-0 at 3 m is large.
+- **It supplements Eq (2.32); it does not replace it.** The floor at the law's
+  own turn is load-bearing — removed, the method collides 3/8/9/11. So `eps`
+  still does the achieved-miss work and the projection adds the dynamics on top.
+- **`d_sens = 8 m` and `2 m` are not run.** 2 m is outside the table's validity:
+  204/500 gain firings (`SPEED_GAIN.md`) put the encounter off the fixed-speed
   response the table was measured from.
-- **Nothing here transfers to `aas/` or to the flight path.** `t_settle` is
-  per-vehicle, AAS measured the *vertical* axis as the sloppy one (+0.555 m in
-  5 s, the opposite sign from this table), and `i3dvo.dynamics_heuristic` is on
-  the 47-run bit-exact golden path.
+- **Chapter 2 only.** `t_settle` is per-vehicle; AAS measured the *vertical*
+  axis as the sloppy one (+0.555 m in 5 s), the opposite sign from this table.
+  `i3dvo.dynamics_heuristic` is on the 47-run bit-exact golden path, so any
+  shipped form takes a parameter defaulting to the unmodified law.
 
-## What a pre-registration would have to fix
+## To score it
 
-- **A disjoint tuning/scoring split**, as `RETUNE_CRITERION.md` does — the rule
-  has no free constant, but it now has a *form* that was chosen here.
-- **The turn ceiling applies to this arm too.** It passes trivially at 10 m
-  (+0.0°) but the ceiling must still be declared, or the arm is scoring itself
-  on a metric `always90` maximises.
-- **`always90` and `w75` are the controls**, both mandatory. The interesting
-  comparison is no longer against Eq (2.32) — every arm beats it at 3 m — but
-  against `always90` **on turn at equal collisions**, which is the only axis
-  where the projection claims anything.
-- **`d_sens = 8 m` and `2 m`** to complete the column, and `n = 500`.
+The discriminating comparison is **against `always90`, on turn at equal
+collisions** — not against Eq (2.32), which every arm beats at 3 m. A rule whose
+claim is "same safety, less turn" cannot be scored on collisions alone.
+Tune on seed 20260805, score on 20260727, `n = 500`, full column, with
+`always90` and `w = 0.75` as mandatory controls.
