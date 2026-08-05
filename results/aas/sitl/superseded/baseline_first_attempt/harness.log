@@ -1,0 +1,29 @@
+# baseline: the control: the branch the 47 golden logs validate, from committed files
+# started 2026-08-01 13:52:49
+[13:52:49] launching sim_run.sh (headless, 2 quads)
+[13:52:53] stack: four containers running
+[13:52:54] host overlay 960f57d86f22
+[13:52:55] building the overlay in aircraft-container-inst0_1
+[13:52:58] aircraft-container-inst0_1 overlay 960f57d86f22
+[13:52:58] building the overlay in aircraft-container-inst0_2
+[13:53:01] aircraft-container-inst0_2 overlay 960f57d86f22
+[13:53:01] overlay: overlay 960f57d86f22 verified in both aircraft
+[13:53:24] autopilots: both autopilots have a global origin, pass preflight, and /tracks is up
+[13:53:25] intruder mission: i3dvo_intruder.yaml running on Drone2
+[13:54:12] station: the intruder take station
+[13:54:16] recorders: recording both aircraft
+[13:54:19] node: avoidance node up on the ownship
+[13:54:19] ownship mission: i3dvo_ownship.yaml running on Drone1
+[13:54:45] offboard: the ownship enter offboard
+[13:54:45] arming the encounter in 5 s
+[13:54:53] fired: approach bearing 35.9 deg
+[13:54:53] trigger: bearing 35.9 deg
+[13:55:09] engaged; recording 25 s more
+[13:55:34] encounter: engaged
+[13:55:38] artifacts: artifacts in /home/anthony/Documents/GitRepos/I-3DVO/results/aas/sitl/baseline
+[13:55:38] VERDICT VOID
+[13:55:38]   ok   V1: source manifest inside the containers matches the host
+[13:55:38]   ok   V3: approach bearing 35.9 deg, required 11-90 deg for baseline
+[13:55:38]   FAIL V2: counterfactual minimum separation 1.067 m against rpz 1.00 m
+[13:55:38]   ok   V4: ownship flew 2.003 m/s over the 5 s before detection against a commanded 2.00 m/s
+[13:55:38] tearing down

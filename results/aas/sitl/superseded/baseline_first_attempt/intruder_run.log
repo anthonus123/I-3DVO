@@ -1,0 +1,3 @@
+[INFO] [1785606893.211215069] [Drone2.i3dvo_intruder_run]: intercept in 17.3 s at N=+47.8 E=-2.1 (local), 34.7 m out, bearing 35.9 deg off the ownship's track -> ellipse
+[INFO] [1785606893.211578047] [Drone2.i3dvo_intruder_run]: reposition: north +19.5 east -22.1 altitude 20.0
+[INFO] [1785606893.214415227] [Drone2.i3dvo_intruder_run]: intruder is running at the ownship

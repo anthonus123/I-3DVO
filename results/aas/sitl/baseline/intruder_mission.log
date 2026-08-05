@@ -1,0 +1,533 @@
+[INFO] [1785608438.490706796] [Drone2.mission_node]: Loading conops from: i3dvo_intruder.yaml
+[INFO] [1785608438.496518770] [Drone2.mission_node]: Loaded mission plan.
+[INFO] [1785608439.989683767] [Drone2.mission_node]: Discovered new drone: subscribing to /state_sharing_drone_1
+[INFO] [1785608439.990464092] [Drone2.mission_node]: 
+Current node time: 21.76 seconds
+Active step: Initializing
+Global Position:
+  lat: 45.54775 lon: 8.93888 alt: 179.20 (msl)
+YOLO Detections: [No data]
+State Sharing: [No data]
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.26
+  Id 2, lat: 45.54775 lon: 8.93888 alt (msl): 179.20
+
+[INFO] [1785608439.998272625] [Drone2.mission_node]: [Takeoff to 20.0m, 0.5m below the ownship] Waiting for action server...
+[INFO] [1785608440.706059336] [Drone2.mission_node]: [Takeoff to 20.0m, 0.5m below the ownship] Sending goal...
+[INFO] [1785608440.723434782] [Drone2.mission_node]: [Takeoff to 20.0m, 0.5m below the ownship] Feedback: Taking off in MC mode
+[INFO] [1785608442.207573506] [Drone2.mission_node]: 
+Current node time: 24.00 seconds
+Active step: Takeoff to 20.0m, 0.5m below the ownship
+Global Position:
+  lat: 45.54775 lon: 8.93888 alt: 179.25 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.26 (px4: msl, ap: ell.), hdg: 90.7deg, vel: [0.0, 0.0, -0.0](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.26
+  Id 2, lat: 45.54775 lon: 8.93888 alt (msl): 179.25
+
+[INFO] [1785608445.207577850] [Drone2.mission_node]: 
+Current node time: 27.00 seconds
+Active step: Takeoff to 20.0m, 0.5m below the ownship
+Global Position:
+  lat: 45.54775 lon: 8.93888 alt: 179.36 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.26 (px4: msl, ap: ell.), hdg: 90.3deg, vel: [0.0, 0.0, -0.0](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.26
+  Id 2, lat: 45.54775 lon: 8.93888 alt (msl): 179.28
+
+[INFO] [1785608448.208051020] [Drone2.mission_node]: 
+Current node time: 30.00 seconds
+Active step: Takeoff to 20.0m, 0.5m below the ownship
+Global Position:
+  lat: 45.54775 lon: 8.93888 alt: 182.72 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.25 (px4: msl, ap: ell.), hdg: 90.0deg, vel: [0.0, -0.0, -0.0](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.25
+  Id 2, lat: 45.54775 lon: 8.93888 alt (msl): 182.40
+
+[INFO] [1785608451.208107395] [Drone2.mission_node]: 
+Current node time: 33.00 seconds
+Active step: Takeoff to 20.0m, 0.5m below the ownship
+Global Position:
+  lat: 45.54775 lon: 8.93888 alt: 186.89 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.26 (px4: msl, ap: ell.), hdg: 89.9deg, vel: [0.0, -0.0, 0.0](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.26
+  Id 2, lat: 45.54775 lon: 8.93888 alt (msl): 186.55
+
+[INFO] [1785608454.208721980] [Drone2.mission_node]: 
+Current node time: 36.00 seconds
+Active step: Takeoff to 20.0m, 0.5m below the ownship
+Global Position:
+  lat: 45.54775 lon: 8.93888 alt: 192.59 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.22 (px4: msl, ap: ell.), hdg: 90.1deg, vel: [0.0, -0.0, -0.0](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.22
+  Id 2, lat: 45.54775 lon: 8.93888 alt (msl): 191.75
+
+[INFO] [1785608456.588729811] [Drone2.mission_node]: [Takeoff to 20.0m, 0.5m below the ownship] Feedback: Takeoff completed, hovering
+[INFO] [1785608456.708101735] [Drone2.mission_node]: [Takeoff to 20.0m, 0.5m below the ownship] Action successful!
+[INFO] [1785608456.708546711] [Drone2.mission_node]: [Transit quickly to take station] Requesting speed change...
+[INFO] [1785608457.208175539] [Drone2.mission_node]: [Transit quickly to take station] Speed set successfully.
+[INFO] [1785608457.208316174] [Drone2.mission_node]: 
+Current node time: 39.00 seconds
+Active step: Transit quickly to take station
+Global Position:
+  lat: 45.54775 lon: 8.93888 alt: 197.75 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.23 (px4: msl, ap: ell.), hdg: 90.0deg, vel: [0.0, -0.0, -0.0](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.23
+  Id 2, lat: 45.54775 lon: 8.93888 alt (msl): 197.57
+
+[INFO] [1785608457.208865402] [Drone2.mission_node]: [Wait 2s for the speed to be set] Starting wait for 2.0s...
+[INFO] [1785608459.212452624] [Drone2.mission_node]: [Wait 2s for the speed to be set] Wait complete.
+[INFO] [1785608459.212815429] [Drone2.mission_node]: [Take station 76m north, 18m east: ~27 deg off the ownship's track] Requesting reposition...
+[INFO] [1785608459.719655254] [Drone2.mission_node]: [Take station 76m north, 18m east: ~27 deg off the ownship's track] Service successful. Monitoring position...
+[INFO] [1785608460.219764187] [Drone2.mission_node]: 
+Current node time: 42.00 seconds
+Active step: Take station 76m north, 18m east: ~27 deg off the ownship's track
+Global Position:
+  lat: 45.54775 lon: 8.93888 alt: 198.86 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.24 (px4: msl, ap: ell.), hdg: 89.9deg, vel: [-0.0, 0.0, -0.0](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.24
+  Id 2, lat: 45.54775 lon: 8.93888 alt (msl): 198.81
+
+[INFO] [1785608463.229587470] [Drone2.mission_node]: 
+Current node time: 45.00 seconds
+Active step: Take station 76m north, 18m east: ~27 deg off the ownship's track
+Global Position:
+  lat: 45.54797 lon: 8.93895 alt: 199.06 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.29 (px4: msl, ap: ell.), hdg: 89.7deg, vel: [0.0, -0.0, -0.1](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.29
+  Id 2, lat: 45.54795 lon: 8.93894 alt (msl): 199.07
+
+[INFO] [1785608466.237909060] [Drone2.mission_node]: 
+Current node time: 48.00 seconds
+Active step: Take station 76m north, 18m east: ~27 deg off the ownship's track
+Global Position:
+  lat: 45.54820 lon: 8.93903 alt: 199.01 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.35 (px4: msl, ap: ell.), hdg: 89.6deg, vel: [0.0, 0.0, -0.1](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.34
+  Id 2, lat: 45.54819 lon: 8.93902 alt (msl): 199.00
+
+[INFO] [1785608469.254942323] [Drone2.mission_node]: 
+Current node time: 51.00 seconds
+Active step: Take station 76m north, 18m east: ~27 deg off the ownship's track
+Global Position:
+  lat: 45.54831 lon: 8.93906 alt: 199.10 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.39 (px4: msl, ap: ell.), hdg: 89.7deg, vel: [0.0, 0.0, -0.1](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.39
+  Id 2, lat: 45.54830 lon: 8.93906 alt (msl): 199.10
+
+[INFO] [1785608472.263431320] [Drone2.mission_node]: 
+Current node time: 54.00 seconds
+Active step: Take station 76m north, 18m east: ~27 deg off the ownship's track
+Global Position:
+  lat: 45.54836 lon: 8.93908 alt: 199.10 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.46 (px4: msl, ap: ell.), hdg: 89.5deg, vel: [0.0, -0.0, -0.2](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.45
+  Id 2, lat: 45.54836 lon: 8.93908 alt (msl): 199.10
+
+[INFO] [1785608475.268765131] [Drone2.mission_node]: 
+Current node time: 57.00 seconds
+Active step: Take station 76m north, 18m east: ~27 deg off the ownship's track
+Global Position:
+  lat: 45.54839 lon: 8.93909 alt: 199.13 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.49 (px4: msl, ap: ell.), hdg: 89.6deg, vel: [0.0, 0.0, -0.2](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.48
+  Id 2, lat: 45.54839 lon: 8.93909 alt (msl): 199.12
+
+[INFO] [1785608478.267813001] [Drone2.mission_node]: 
+Current node time: 60.00 seconds
+Active step: Take station 76m north, 18m east: ~27 deg off the ownship's track
+Global Position:
+  lat: 45.54841 lon: 8.93910 alt: 199.16 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.50 (px4: msl, ap: ell.), hdg: 89.7deg, vel: [-0.0, 0.0, -0.2](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.49
+  Id 2, lat: 45.54841 lon: 8.93910 alt (msl): 199.15
+
+[INFO] [1785608481.272125852] [Drone2.mission_node]: 
+Current node time: 63.00 seconds
+Active step: Take station 76m north, 18m east: ~27 deg off the ownship's track
+Global Position:
+  lat: 45.54842 lon: 8.93910 alt: 199.17 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.45 (px4: msl, ap: ell.), hdg: 89.8deg, vel: [-0.0, -0.0, -0.1](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.45
+  Id 2, lat: 45.54842 lon: 8.93910 alt (msl): 199.17
+
+[INFO] [1785608482.271219062] [Drone2.mission_node]: [Take station 76m north, 18m east: ~27 deg off the ownship's track] Destination reached.
+[INFO] [1785608482.271610375] [Drone2.mission_node]: [Close at 2 m/s, matching the ownship] Requesting speed change...
+[INFO] [1785608482.772662331] [Drone2.mission_node]: [Close at 2 m/s, matching the ownship] Speed set successfully.
+[INFO] [1785608482.773144365] [Drone2.mission_node]: [Hold station until i3dvo_intruder_run fires the encounter] Starting wait for 900.0s...
+[INFO] [1785608484.274121271] [Drone2.mission_node]: 
+Current node time: 66.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.19 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.39 (px4: msl, ap: ell.), hdg: 90.0deg, vel: [-0.0, -0.0, -0.1](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.40
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.18
+
+[INFO] [1785608487.284577444] [Drone2.mission_node]: 
+Current node time: 69.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.19 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.39 (px4: msl, ap: ell.), hdg: 89.8deg, vel: [-0.0, 0.0, -0.1](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.39
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.19
+
+[INFO] [1785608490.303361414] [Drone2.mission_node]: 
+Current node time: 72.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.20 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.37 (px4: msl, ap: ell.), hdg: 89.4deg, vel: [-0.0, 0.0, -0.1](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.37
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.20
+
+[INFO] [1785608493.308791838] [Drone2.mission_node]: 
+Current node time: 75.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.20 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.36 (px4: msl, ap: ell.), hdg: 89.2deg, vel: [0.0, 0.0, -0.1](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.36
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.20
+
+[INFO] [1785608496.357726745] [Drone2.mission_node]: 
+Current node time: 78.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.22 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 179.37 (px4: msl, ap: ell.), hdg: 89.0deg, vel: [0.0, -0.0, -0.1](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 179.37
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.22
+
+[INFO] [1785608499.364950822] [Drone2.mission_node]: 
+Current node time: 81.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.20 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 181.32 (px4: msl, ap: ell.), hdg: 89.2deg, vel: [0.0, -0.1, -1.3](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 180.99
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.20
+
+[INFO] [1785608502.431418268] [Drone2.mission_node]: 
+Current node time: 84.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.22 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 183.90 (px4: msl, ap: ell.), hdg: 88.7deg, vel: [-0.0, -0.0, -1.4](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 184.33
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.22
+
+[INFO] [1785608505.480949572] [Drone2.mission_node]: 
+Current node time: 87.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.18 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 189.50 (px4: msl, ap: ell.), hdg: 88.6deg, vel: [-0.0, -0.0, -1.5](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 189.09
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.18
+
+[INFO] [1785608508.487223727] [Drone2.mission_node]: 
+Current node time: 90.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.18 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 195.21 (px4: msl, ap: ell.), hdg: 88.8deg, vel: [-0.0, -0.0, -2.9](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 196.60
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.18
+
+[INFO] [1785608511.510723395] [Drone2.mission_node]: 
+Current node time: 93.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.18 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 198.81 (px4: msl, ap: ell.), hdg: 88.8deg, vel: [0.0, 0.0, -0.6](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 199.17
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.18
+
+[INFO] [1785608514.510559220] [Drone2.mission_node]: 
+Current node time: 96.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.19 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54773 lon: 8.93885, alt: 199.60 (px4: msl, ap: ell.), hdg: 88.7deg, vel: [0.0, 0.0, -0.2](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54773 lon: 8.93885 alt (msl): 199.63
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.18
+
+[INFO] [1785608517.510993777] [Drone2.mission_node]: 
+Current node time: 99.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.21 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54775 lon: 8.93886, alt: 199.67 (px4: msl, ap: ell.), hdg: -7.2deg, vel: [1.9, 0.0, 0.0](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54775 lon: 8.93886 alt (msl): 199.66
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.20
+
+[INFO] [1785608520.535796603] [Drone2.mission_node]: 
+Current node time: 102.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.22 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54780 lon: 8.93885, alt: 199.64 (px4: msl, ap: ell.), hdg: 0.1deg, vel: [2.1, -0.0, -0.0](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54781 lon: 8.93885 alt (msl): 199.65
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.22
+
+[INFO] [1785608523.547751646] [Drone2.mission_node]: 
+Current node time: 105.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54843 lon: 8.93911 alt: 199.22 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54788 lon: 8.93885, alt: 199.68 (px4: msl, ap: ell.), hdg: -0.0deg, vel: [2.0, -0.0, -0.0](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54787 lon: 8.93885 alt (msl): 199.68
+  Id 2, lat: 45.54843 lon: 8.93911 alt (msl): 199.22
+
+[INFO] [1785608526.609331382] [Drone2.mission_node]: 
+Current node time: 108.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54841 lon: 8.93909 alt: 199.19 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54793 lon: 8.93885, alt: 199.69 (px4: msl, ap: ell.), hdg: 0.0deg, vel: [2.0, 0.0, -0.0](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54793 lon: 8.93885 alt (msl): 199.68
+  Id 2, lat: 45.54842 lon: 8.93909 alt (msl): 199.19
+
+[INFO] [1785608529.609054542] [Drone2.mission_node]: 
+Current node time: 111.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54837 lon: 8.93904 alt: 199.16 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54798 lon: 8.93885, alt: 199.67 (px4: msl, ap: ell.), hdg: 0.0deg, vel: [2.0, -0.0, -0.0](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54798 lon: 8.93885 alt (msl): 199.67
+  Id 2, lat: 45.54837 lon: 8.93905 alt (msl): 199.17
+
+[INFO] [1785608532.605656133] [Drone2.mission_node]: 
+Current node time: 114.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54833 lon: 8.93900 alt: 199.12 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54804 lon: 8.93885, alt: 199.66 (px4: msl, ap: ell.), hdg: -0.0deg, vel: [2.0, -0.0, -0.0](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54803 lon: 8.93885 alt (msl): 199.66
+  Id 2, lat: 45.54833 lon: 8.93900 alt (msl): 199.12
+
+[INFO] [1785608535.645926254] [Drone2.mission_node]: 
+Current node time: 117.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54828 lon: 8.93895 alt: 199.12 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54809 lon: 8.93885, alt: 199.68 (px4: msl, ap: ell.), hdg: 0.0deg, vel: [2.0, 0.0, -0.0](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54809 lon: 8.93885 alt (msl): 199.68
+  Id 2, lat: 45.54829 lon: 8.93896 alt (msl): 199.12
+
+[INFO] [1785608538.650002524] [Drone2.mission_node]: 
+Current node time: 120.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54824 lon: 8.93891 alt: 199.09 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54813 lon: 8.93885, alt: 199.70 (px4: msl, ap: ell.), hdg: 0.0deg, vel: [2.0, -0.0, 0.0](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54813 lon: 8.93885 alt (msl): 199.70
+  Id 2, lat: 45.54825 lon: 8.93892 alt (msl): 199.09
+
+[INFO] [1785608541.651715847] [Drone2.mission_node]: 
+Current node time: 123.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54820 lon: 8.93886 alt: 199.09 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54818 lon: 8.93886, alt: 203.51 (px4: msl, ap: ell.), hdg: 0.0deg, vel: [1.2, 0.3, -1.6](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54818 lon: 8.93886 alt (msl): 203.05
+  Id 2, lat: 45.54820 lon: 8.93886 alt (msl): 199.10
+
+[INFO] [1785608544.695967144] [Drone2.mission_node]: 
+Current node time: 126.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54815 lon: 8.93881 alt: 199.06 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54821 lon: 8.93887, alt: 206.67 (px4: msl, ap: ell.), hdg: 0.0deg, vel: [1.2, 0.3, -1.6](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54821 lon: 8.93887 alt (msl): 207.80
+  Id 2, lat: 45.54816 lon: 8.93882 alt (msl): 199.06
+
+[INFO] [1785608547.699880501] [Drone2.mission_node]: 
+Current node time: 129.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54812 lon: 8.93877 alt: 199.03 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54824 lon: 8.93887, alt: 211.46 (px4: msl, ap: ell.), hdg: -0.0deg, vel: [1.2, 0.3, -1.6](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54824 lon: 8.93888 alt (msl): 211.95
+  Id 2, lat: 45.54812 lon: 8.93878 alt (msl): 199.04
+
+[INFO] [1785608550.701670327] [Drone2.mission_node]: 
+Current node time: 132.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54809 lon: 8.93874 alt: 199.01 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54828 lon: 8.93889, alt: 217.78 (px4: msl, ap: ell.), hdg: -0.0deg, vel: [1.2, 0.2, -1.6](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54827 lon: 8.93889 alt (msl): 216.69
+  Id 2, lat: 45.54810 lon: 8.93875 alt (msl): 199.02
+
+[INFO] [1785608553.713184406] [Drone2.mission_node]: 
+Current node time: 135.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54808 lon: 8.93873 alt: 199.04 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54830 lon: 8.93890, alt: 220.94 (px4: msl, ap: ell.), hdg: 0.0deg, vel: [1.2, 0.3, -1.6](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54831 lon: 8.93890 alt (msl): 222.05
+  Id 2, lat: 45.54808 lon: 8.93873 alt (msl): 199.04
+
+[INFO] [1785608556.709318786] [Drone2.mission_node]: 
+Current node time: 138.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54807 lon: 8.93872 alt: 199.03 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54834 lon: 8.93890, alt: 225.68 (px4: msl, ap: ell.), hdg: 0.1deg, vel: [1.2, 0.2, -1.6](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54834 lon: 8.93891 alt (msl): 226.17
+  Id 2, lat: 45.54807 lon: 8.93873 alt (msl): 199.03
+
+[INFO] [1785608559.716049837] [Drone2.mission_node]: 
+Current node time: 141.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54807 lon: 8.93872 alt: 199.03 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54838 lon: 8.93892, alt: 232.04 (px4: msl, ap: ell.), hdg: -0.0deg, vel: [1.2, 0.2, -1.6](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54838 lon: 8.93892 alt (msl): 231.58
+  Id 2, lat: 45.54807 lon: 8.93872 alt (msl): 199.03
+
+[INFO] [1785608562.712796733] [Drone2.mission_node]: 
+Current node time: 144.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54807 lon: 8.93872 alt: 199.02 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54840 lon: 8.93892, alt: 235.24 (px4: msl, ap: ell.), hdg: 0.0deg, vel: [1.2, 0.2, -1.5](seen 1.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54841 lon: 8.93892 alt (msl): 235.74
+  Id 2, lat: 45.54807 lon: 8.93872 alt (msl): 199.01
+
+[INFO] [1785608565.724530612] [Drone2.mission_node]: 
+Current node time: 147.00 seconds
+Active step: Hold station until i3dvo_intruder_run fires the encounter
+Global Position:
+  lat: 45.54807 lon: 8.93872 alt: 199.03 (msl)
+YOLO Detections: [No data]
+State Sharing:
+  Id 1, lat: 45.54844 lon: 8.93894, alt: 241.64 (px4: msl, ap: ell.), hdg: -0.1deg, vel: [1.2, 0.2, -1.5](seen 0.0s ago)
+Ground Tracks:
+  Id 1, lat: 45.54844 lon: 8.93893 alt (msl): 241.18
+  Id 2, lat: 45.54807 lon: 8.93872 alt (msl): 199.03
+

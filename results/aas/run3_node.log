@@ -1,0 +1,12 @@
+[INFO] [1785482003.951030196] [Drone1.i3dvo_avoidance]: I-3DVO referencing as 'i3dvo' (rpz=1.0 m, d_sens=10.0 m)
+[INFO] [1785482116.685035194] [Drone1.i3dvo_avoidance]: holding: near-level encounter (-1.97 deg): optimal plane singular, D12
+[INFO] [1785482116.706212949] [Drone1.i3dvo_avoidance]: holding: near-level encounter (-1.98 deg): optimal plane singular, D12
+[INFO] [1785482116.826201305] [Drone1.i3dvo_avoidance]: holding: near-level encounter (-1.99 deg): optimal plane singular, D12
+[INFO] [1785482116.945985581] [Drone1.i3dvo_avoidance]: holding: near-level encounter (-2.00 deg): optimal plane singular, D12
+[INFO] [1785482117.005837136] [Drone1.i3dvo_avoidance]: ellipse turn=-0.960 rad k=1 v_target=[ 1.088  0.151 -1.674]
+[INFO] [1785482117.025566714] [Drone1.i3dvo_avoidance]: holding: settling onto previous target
+[INFO] [1785482117.546185936] [Drone1.i3dvo_avoidance]: holding: settling onto previous target (|v-v_targ|=0.395)
+[INFO] [1785482117.724570833] [Drone1.i3dvo_avoidance]: holding: not imminent
+[INFO] [1785482119.557321979] [Drone1.i3dvo_avoidance]: holding: not imminent (|v-v_targ|=0.075)
+[INFO] [1785482120.137871335] [Drone1.i3dvo_avoidance]: holding: intruder not ahead (delta_x <= 0): azimuth quadrant lost, D8
+[INFO] [1785482121.577376390] [Drone1.i3dvo_avoidance]: holding: intruder not ahead (delta_x <= 0): azimuth quadrant lost, D8 (|v-v_targ|=0.098)

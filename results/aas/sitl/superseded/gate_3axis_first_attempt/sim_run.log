@@ -1,0 +1,44 @@
+Desktop environment: gnome
+AUTOPILOT=px4
+HEADLESS=false
+CAMERA=true
+LIDAR=true
+ODOM=none
+SIM_SUBNET=10.42
+AIR_SUBNET=10.22
+SIM_ID=100
+GROUND_ID=101
+NUM_QUADS=2
+NUM_VTOLS=0
+NUM_TAILS=0
+WORLD=impalpable_greyness
+DEV=false
+HITL=false
+GND_CONTAINER=true
+RTF=1.0
+START_AS_PAUSED=false
+INSTANCE=0
+PLOT=false
+160833d0b19c35add55aede37112471faf39f1622e677c35af882e20b3474b02
+49ee919d0d51d00ec3a685173273674c3b3f40344931b3299fe267a5fde5c688
+non-network local connections being added to access control list
+Detected display: 1920x1080
+Fly, my pretties, fly!
+Press any key to stop all containers and close the terminals...
+Copying the latest log of 2 drone(s) to /home/anthony/Documents/GitRepos/I-3DVO/third_party/aerial-autonomy-stack/tools_and_docs/logs/postmortem_2026-08-01_14-08-35...
+Copied drone 1 log: 18_06_07.ulg
+Copied drone 2 log: 18_06_07.ulg
+Stopping Docker containers (this will take a few seconds)...
+Removing simulation-container-inst0...
+Removing ground-container-inst0...
+Removing aircraft-container-inst0_2...
+Removing aircraft-container-inst0_1...
+Killing terminal process 48190
+Killing terminal process 48630
+Killing terminal process 49228
+Killing terminal process 49964
+aas-sim-network-inst0
+Removed aas-sim-network-inst0
+aas-air-network-inst0
+Removed aas-air-network-inst0
+All-clear

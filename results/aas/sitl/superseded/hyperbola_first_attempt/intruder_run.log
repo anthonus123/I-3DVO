@@ -1,0 +1,5 @@
+[INFO] [1785618455.557672725] [Drone2.i3dvo_intruder_run]: intercept in 15.3 s at N=+45.4 E=-2.0 (local), 30.6 m out, bearing 0.3 deg off the ownship's track -> HYPERBOLA (uncovered branch)
+[INFO] [1785618455.558035036] [Drone2.i3dvo_intruder_run]: altitude 19.98 m, from the ownship's tracked 20.48 m less a 0.50 m split (this drone is at 21.76 m)
+[INFO] [1785618455.558312488] [Drone2.i3dvo_intruder_run]: reposition: north +14.8 east -2.0 altitude 20.0
+[INFO] [1785618455.559250317] [Drone2.i3dvo_intruder_run]: intruder is running at the ownship
+[ERROR] [1785618464.507999004] [Drone2.i3dvo_intruder_run]: meeting point is only 13.5 m away, under the 15.0 m needed for a settled approach; the ownship has already come too far north

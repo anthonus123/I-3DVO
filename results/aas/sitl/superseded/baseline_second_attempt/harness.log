@@ -1,0 +1,37 @@
+# baseline: the control: the branch the 47 golden logs validate, from committed files
+# started 2026-08-01 13:58:00
+[13:58:00] launching sim_run.sh (headless, 2 quads)
+[13:58:05] stack: four containers running
+[13:58:05] host overlay ab5a49a6f9f4
+[13:58:06] building the overlay in aircraft-container-inst0_1
+[13:58:09] aircraft-container-inst0_1 overlay ab5a49a6f9f4
+[13:58:09] building the overlay in aircraft-container-inst0_2
+[13:58:12] aircraft-container-inst0_2 overlay ab5a49a6f9f4
+[13:58:12] overlay: overlay ab5a49a6f9f4 verified in both aircraft
+[13:58:27] autopilots: both autopilots have a global origin, pass preflight, and /tracks is up
+[13:58:27] intruder mission: i3dvo_intruder.yaml running on Drone2
+[13:59:14] station: the intruder take station
+[13:59:21] recorders: recording both aircraft
+[13:59:24] node: avoidance node up on the ownship
+[13:59:24] ownship mission: i3dvo_ownship.yaml running on Drone1
+[13:59:50] offboard: the ownship enter offboard
+[13:59:50] arming the encounter in 5 s
+[13:59:57] aimed: approach bearing 34.7 deg; re-aiming in 6 s
+[14:00:06] re-aimed: approach bearing 36.1 deg (first aim was 34.7)
+[14:00:06] trigger: bearing 36.1 deg
+[14:00:14] engaged; recording 25 s more
+[14:00:39] encounter: engaged
+[14:00:43] artifacts: artifacts in /home/anthony/Documents/GitRepos/I-3DVO/results/aas/sitl/baseline
+[14:00:43] VERDICT PASS
+[14:00:43]   ok   V1: source manifest inside the containers matches the host
+[14:00:43]   ok   V3: approach bearing 36.1 deg, required 11-90 deg for baseline
+[14:00:43]   ok   V2: counterfactual minimum separation 0.451 m against rpz 1.00 m
+[14:00:43]   ok   V4: ownship flew 1.995 m/s over the 5 s before detection against a commanded 2.00 m/s
+[14:00:43]   ok   U1: no non-finite component in any commanded velocity (D14)
+[14:00:43]   ok   U2: |v_target| 2.0011 m/s against k=1 x cruise 2.00 = 2.00 m/s
+[14:00:43]   ok   U3: escape down-component -1.529 m/s (climb), D2
+[14:00:43]   ok   U4: flown minimum separation 4.265 m against rpz 1.00 m
+[14:00:43]   ok   U5: improvement +3.814 m over the counterfactual, required >= 1.0 m
+[14:00:43]   ok   U6: every held cycle carries a reason aas.scenario can emit
+[14:00:43]   ok   S1: conic at first engagement 'ellipse', required 'ellipse'
+[14:00:43] tearing down

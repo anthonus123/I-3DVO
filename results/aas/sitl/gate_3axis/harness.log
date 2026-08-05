@@ -1,0 +1,30 @@
+# gate_3axis: Next item 2: the faithful three-axis re-plan gate, a falsifiable prediction
+# started 2026-08-01 14:22:57
+[14:22:57] launching sim_run.sh (2 quads, HEADLESS=false)
+[14:23:02] stack: four containers running
+[14:23:02] host overlay 5870f1f34b78
+[14:23:03] building the overlay in aircraft-container-inst0_1
+[14:23:05] aircraft-container-inst0_1 overlay 5870f1f34b78
+[14:23:05] building the overlay in aircraft-container-inst0_2
+[14:23:08] aircraft-container-inst0_2 overlay 5870f1f34b78
+[14:23:08] overlay: overlay 5870f1f34b78 verified in both aircraft
+[14:23:21] autopilots: both autopilots have a global origin, pass preflight, and /tracks is up
+[14:23:21] intruder mission: i3dvo_intruder.yaml running on Drone2
+[14:24:08] station: the intruder take station
+[14:24:12] recorders: recording both aircraft
+[14:24:15] node: avoidance node up on the ownship
+[14:24:15] ownship mission: i3dvo_ownship.yaml running on Drone1
+[14:24:41] offboard: the ownship enter offboard
+[14:24:41] arming the encounter in 5 s
+[14:24:49] aimed: approach bearing 37.7 deg; re-aiming in 6 s
+[14:24:57] re-aimed: approach bearing 37.9 deg (first aim was 37.7)
+[14:24:57] trigger: bearing 37.9 deg
+[14:25:03] engaged; recording 25 s more
+[14:25:28] encounter: engaged
+[14:25:32] artifacts: artifacts in /home/anthony/Documents/GitRepos/I-3DVO/results/aas/sitl/gate_3axis
+[14:25:32] VERDICT VOID
+[14:25:32]   ok   V1: source manifest inside the containers matches the host
+[14:25:32]   ok   V3: approach bearing 37.9 deg, required 11-90 deg for gate_3axis
+[14:25:32]   FAIL V2: counterfactual minimum separation 1.367 m against rpz 1.00 m
+[14:25:32]   ok   V4: ownship flew 1.999 m/s over the 5 s before detection against a commanded 2.00 m/s
+[14:25:32] tearing down

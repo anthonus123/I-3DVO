@@ -1,0 +1,8 @@
+[INFO] [1785619296.362046778] [Drone2.i3dvo_intruder_run]: intercept in 22.1 s at N=+55.8 E=-2.1 (local), 44.3 m out, bearing 0.4 deg off the ownship's track -> HYPERBOLA (uncovered branch)
+[INFO] [1785619296.362704562] [Drone2.i3dvo_intruder_run]: altitude 19.81 m, from the ownship's tracked 20.31 m less a 0.50 m split (this drone is at 21.95 m)
+[INFO] [1785619296.363244230] [Drone2.i3dvo_intruder_run]: reposition: north +11.5 east -2.2 altitude 19.8
+[INFO] [1785619296.365773542] [Drone2.i3dvo_intruder_run]: intruder is running at the ownship
+[INFO] [1785619305.346173217] [Drone2.i3dvo_intruder_run]: intercept in 13.8 s at N=+56.7 E=-2.0 (local), 27.6 m out, bearing 0.1 deg off the ownship's track -> HYPERBOLA (uncovered branch)
+[INFO] [1785619305.346537701] [Drone2.i3dvo_intruder_run]: altitude 19.77 m, from the ownship's tracked 20.27 m less a 0.50 m split (this drone is at 21.97 m)
+[INFO] [1785619305.346874416] [Drone2.i3dvo_intruder_run]: reposition: north +29.2 east -2.0 altitude 19.8
+[INFO] [1785619305.348306768] [Drone2.i3dvo_intruder_run]: intruder is running at the ownship

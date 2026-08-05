@@ -1,0 +1,37 @@
+# hyperbola: Next item 3: the short-sensing branch, which has no golden-log coverage
+# started 2026-08-01 17:09:58
+[17:09:58] launching sim_run.sh (2 quads, HEADLESS=false)
+[17:10:02] stack: four containers running
+[17:10:02] host overlay 5870f1f34b78
+[17:10:03] building the overlay in aircraft-container-inst0_1
+[17:10:06] aircraft-container-inst0_1 overlay 5870f1f34b78
+[17:10:06] building the overlay in aircraft-container-inst0_2
+[17:10:09] aircraft-container-inst0_2 overlay 5870f1f34b78
+[17:10:09] overlay: overlay 5870f1f34b78 verified in both aircraft
+[17:10:22] autopilots: both autopilots have a global origin, pass preflight, and /tracks is up
+[17:10:22] intruder mission: i3dvo_intruder_headon.yaml running on Drone2
+[17:11:09] station: the intruder take station
+[17:11:13] recorders: recording both aircraft
+[17:11:16] node: avoidance node up on the ownship
+[17:11:16] ownship mission: i3dvo_ownship.yaml running on Drone1
+[17:11:42] offboard: the ownship enter offboard
+[17:11:42] arming the encounter in 5 s
+[17:11:49] aimed: approach bearing 0.4 deg; re-aiming in 6 s
+[17:11:58] re-aimed: approach bearing 0.4 deg (first aim was 0.4)
+[17:11:58] trigger: bearing 0.4 deg
+[17:12:09] engaged; recording 25 s more
+[17:12:34] encounter: engaged
+[17:12:38] artifacts: artifacts in /home/anthony/Documents/GitRepos/I-3DVO/results/aas/sitl/hyperbola
+[17:12:38] VERDICT PASS
+[17:12:38]   ok   V1: source manifest inside the containers matches the host
+[17:12:38]   ok   V3: approach bearing 0.4 deg, required 0-8 deg for hyperbola
+[17:12:38]   ok   V2: counterfactual minimum separation 0.401 m against rpz 1.00 m
+[17:12:38]   ok   V4: ownship flew 1.995 m/s over the 5 s before detection against a commanded 2.00 m/s
+[17:12:38]   ok   U1: no non-finite component in any commanded velocity (D14)
+[17:12:38]   ok   U2: |v_target| 1.9976 m/s against k=1 x cruise 2.00 = 2.00 m/s
+[17:12:38]   ok   U3: escape down-component -0.007 m/s (climb), D2
+[17:12:38]   ok   U4: flown minimum separation 3.334 m against rpz 1.00 m
+[17:12:38]   ok   U5: improvement +2.933 m over the counterfactual, required >= 1.0 m
+[17:12:38]   ok   U6: every held cycle carries a reason aas.scenario can emit
+[17:12:38]   ok   S1: conic at first engagement 'hyperbola', required 'hyperbola'
+[17:12:38] tearing down
